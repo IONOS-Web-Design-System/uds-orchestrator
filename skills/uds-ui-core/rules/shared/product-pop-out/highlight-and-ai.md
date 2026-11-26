@@ -63,20 +63,22 @@ hero) is in `product-pop-out/character.md`.
 
    ```jsx
    // OUTER: left/top/width/height are the contract's four literals. S = simple, F = full.
-   <div style={{ position:'absolute', left:X, top:Y, width:W, height:H, boxSizing:'border-box',
+   // Numbers are IONOS (hugs: fit-content, maxWidth W). STRATO S: width W, flex:1, gap W*.044,
+   // padL W*.0576, padR W*.0177, font H*.236/H*.306
+   <div style={{ position:'absolute', left:X, top:Y, width:IONOS?'fit-content':W, maxWidth:W, height:H, boxSizing:'border-box',
      display:'flex', ...(S ? { alignItems:'center', gap:W*0.0273,
                                paddingLeft:W*0.05, paddingRight:W*0.0136,
                                borderRadius:9999 }
                           : { flexDirection:'column', gap:W*0.0371, padding:W*0.0494,
                                borderRadius:W*0.0309 }) }}>
-     <span style={{ flex:1, minWidth:0, overflow:'hidden', color:<brand on-surface text>,
+     <span style={{ flex:IONOS?'0 1 auto':1, minWidth:0, overflow:'hidden', color:<brand on-surface text>,
        ...(S ? { whiteSpace:'nowrap', textOverflow:'ellipsis', fontFamily:<brand UI face>,
                  fontSize:W*0.034, lineHeight:`${W*0.0455}px` }
              : { display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical',
                  fontFamily:<brand display face>, fontSize:W*0.0448, lineHeight:`${W*0.0556}px` })
      }}>{promptText}</span>
      {/* F only: two outlined round buttons (gradient ring, transparent centre), grouped left */}
-     {/* send: AI circle, white glyph (IONOS filled-paper-plane at 50%) */}
+     {/* send: AI circle, white glyph (IONOS paper-plane 50%, no leading icon) */}
    </div>
    ```
 
@@ -98,12 +100,10 @@ hero) is in `product-pop-out/character.md`.
    | | `prompt-simple` | `prompt-full` |
    |---|---|---|
    | shape | pill bar, one line of text | rounded card, up to 3 lines |
-   | controls | ONE send circle, IONOS `H*0.786`, **fully inside the bar** (never overhangs) | row `justifyContent:'space-between'`: two outlined buttons `W*0.0833` grouped left with `gap:W*0.0154`, send button `W*0.084` right |
+   | controls | ONE send circle (IONOS `H*0.786`, STRATO `80.6%`), **fully inside the bar** | row `justifyContent:'space-between'`: two outlined buttons `W*0.0833` grouped left with `gap:W*0.0154`, send button `W*0.084` right |
    | surface | IONOS solid `#FFFFFF` + AI glow `0 0 24px rgba(215,70,245,.35)`; STRATO glass | same |
 
-   Only STRATO's window is glass — a narrow exception to the opaque Floating Highlight rule
-   (which governs every hand-built accent); IONOS's is solid. IONOS hugs its text: `width`
-   `'fit-content'`, `maxWidth:W`, no `flex:1`, one line, ellipsis. Text colour, gradient and
+   Only STRATO's window is glass, a narrow exception to the opaque Floating Highlight rule; IONOS's is solid. Text colour, gradient and
    faces are brand values from the brand's AI rule (e.g. `ionos/product-pop-out/prompt-window.md`),
    never invented here. On the import path the component applies them.
 
