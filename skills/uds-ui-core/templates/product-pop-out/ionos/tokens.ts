@@ -70,3 +70,8 @@ export const TEXT_INVERT = '#FFFFFF';
 export const RADIUS_INLINE = 8;
 /** `ionos/purple-100`: pale AI fill of the inline AI thinking block. */
 export const AI_PALE_FILL = '#FAE7FE';
+
+/** `ionos/blue-400`: Visual/Button fill (IllustrationButton, concept default) */
+export const BUTTON_BLUE = '#1474C4';
+/** `rounded/md`: Visual/Button radius */
+export const RADIUS_BUTTON = 8;
