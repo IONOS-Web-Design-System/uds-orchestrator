@@ -56,3 +56,12 @@ export const IONOS_FLOAT_SHADOW =
 /** `elevation/md`: 0/4 blur 6 (spread -1) + 0/2 blur 4 (spread -2); drop-shadow has no spread, so it is dropped. */
 export const ELEVATION_MD_FILTER =
   'drop-shadow(0px 4px 6px rgba(0,0,0,0.1)) drop-shadow(0px 2px 4px rgba(0,0,0,0.1))';
+
+/** `ionos/cool-grey-400`: browser-window bar dots */
+export const BROWSER_DOT = '#8896AA';
+/** `ionos/cool-grey-500`: browser-window URL text */
+export const BROWSER_URL_TEXT = '#718095';
+/** `accent`: app-window bar fill */
+export const ACCENT = '#003D8F';
+/** `text/base-invert`: product name on the app-window bar */
+export const TEXT_INVERT = '#FFFFFF';

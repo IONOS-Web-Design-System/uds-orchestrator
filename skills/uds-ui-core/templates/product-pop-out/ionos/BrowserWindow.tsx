@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+import {
+  BROWSER_DOT, BROWSER_URL_TEXT, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, SURFACE_SUBTLE,
+} from './tokens';
+
+/** Sheet §browser-window `770:9491`. Bar and dots are fixed px; the caller owns width and height. */
+const BAR_HEIGHT = 28;
+
+const dot = (key: string) => (
+  <div key={key} style={{ width: 8, height: 8, flexShrink: 0, borderRadius: '50%', backgroundColor: BROWSER_DOT }} />
+);
+
+export function BrowserWindow({ url, width, height, children }: {
+  url: string; width: number; height: number; children?: ReactNode;
+}) {
+  return (
+    <div style={{
+      width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+      borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden',
+    }}>
+      <div style={{
+        height: BAR_HEIGHT, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center',
+        paddingLeft: 14, paddingRight: 14, gap: 6, backgroundColor: SURFACE_SUBTLE, overflow: 'hidden',
+      }}>
+        {dot('a')}
+        {dot('b')}
+        {dot('c')}
+        <div style={{ width: 4, height: 4, flexShrink: 0 }} />
+        <div style={{
+          boxSizing: 'border-box', paddingTop: 2, paddingBottom: 2, paddingLeft: 10, paddingRight: 10,
+          borderRadius: 999, backgroundColor: SURFACE_BASE,
+          fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 10, lineHeight: '13px',
+          color: BROWSER_URL_TEXT, whiteSpace: 'nowrap',
+        }}>{url}</div>
+      </div>
+      <div style={{
+        height: height - BAR_HEIGHT, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
+      }}>{children}</div>
+    </div>
+  );
+}
