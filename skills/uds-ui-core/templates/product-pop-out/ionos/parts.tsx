@@ -7,26 +7,26 @@ import { AI_LINE_GRADIENT, ELEVATION_MD_FILTER, SKELETON, SUB_DARK_BAR, SUB_LIGH
 
 const TONE = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
 
-/** `Visual/Skeleton` Typ=Text: 8px pill, radius 999. */
-export function SkeletonBar({ width, tone }: { width: number; tone: 'grey' | 'dark' | 'light' }) {
+/** `Visual/Skeleton` pill, radius 999: Typ=Text 8px (default), Typ=Titel 12px. */
+export function SkeletonBar({ width, tone, height = 8 }: { width: number; tone: 'grey' | 'dark' | 'light'; height?: 8 | 12 }) {
   return (
-    <div style={{ width, height: 8, borderRadius: 999, backgroundColor: TONE[tone], flexShrink: 0 }} />
+    <div style={{ width, height, borderRadius: 999, backgroundColor: TONE[tone], flexShrink: 0 }} />
   );
 }
 
-/** Bar widths of `Visual/KI-Textlinien` as fractions of its 240px box: 240 / 240 / 130. */
-const LINE_FRACTIONS = [1, 1, 130 / 240];
+/** Third bar of `Visual/KI-Textlinien` is a fixed 130px (240/240/130 and 225/225/130), capped at width. */
+const SHORT_BAR = 130;
 
 /** `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. `shimmer` 0..1 shifts only the gradient position. */
 export function AiTextLines({ width, shimmer = 0 }: { width: number; shimmer?: number }) {
   const t = Math.min(1, Math.max(0, shimmer));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width }}>
-      {LINE_FRACTIONS.map((f, i) => (
+      {[width, width, Math.min(SHORT_BAR, width)].map((w, i) => (
         <div
           key={i}
           style={{
-            width: Math.round(width * f),
+            width: w,
             height: 8,
             borderRadius: 4,
             backgroundImage: AI_LINE_GRADIENT,

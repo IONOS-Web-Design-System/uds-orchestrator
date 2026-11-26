@@ -29,6 +29,15 @@ describe('SkeletonBar', () => {
   });
 });
 
+describe('SkeletonBar height', () => {
+  it('defaults to 8 and accepts 12 for the card title bar', () => {
+    expect(style(SkeletonBar({ width: 140, tone: 'dark' }) as StyledEl).height).toBe(8);
+    const s = style(SkeletonBar({ width: 140, tone: 'dark', height: 12 }) as StyledEl);
+    expect(s.height).toBe(12);
+    expect(s.borderRadius).toBe(999);
+  });
+});
+
 describe('AiTextLines', () => {
   const bars = (w: number, shimmer?: number) =>
     kids(AiTextLines({ width: w, shimmer }) as StyledEl);
@@ -42,7 +51,8 @@ describe('AiTextLines', () => {
       expect(style(x).height).toBe(8);
       expect(style(x).borderRadius).toBe(4);
     }
-    expect(bars(120).map((x) => style(x).width)).toEqual([120, 120, 65]);
+    expect(bars(225).map((x) => style(x).width)).toEqual([225, 225, 130]);
+    expect(bars(100).map((x) => style(x).width)).toEqual([100, 100, 100]);
   });
 
   it('shimmer moves only backgroundPosition', () => {
