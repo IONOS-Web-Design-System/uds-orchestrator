@@ -65,3 +65,8 @@ export const BROWSER_URL_TEXT = '#718095';
 export const ACCENT = '#003D8F';
 /** `text/base-invert`: product name on the app-window bar */
 export const TEXT_INVERT = '#FFFFFF';
+
+/** `rounded/md` (inline AI thinking block). */
+export const RADIUS_INLINE = 8;
+/** `ionos/purple-100`: pale AI fill of the inline AI thinking block. */
+export const AI_PALE_FILL = '#FAE7FE';
