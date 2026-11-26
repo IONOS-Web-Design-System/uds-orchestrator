@@ -64,19 +64,19 @@ hero) is in `product-pop-out/character.md`.
    ```jsx
    // OUTER: left/top/width/height are the contract's four literals. S = simple, F = full.
    <div style={{ position:'absolute', left:X, top:Y, width:W, height:H, boxSizing:'border-box',
-     display:'flex', ...(S ? { alignItems:'center', gap:W*0.044,
-                               paddingLeft:W*0.0576, paddingRight:W*0.0177,
+     display:'flex', ...(S ? { alignItems:'center', gap:W*0.0273,
+                               paddingLeft:W*0.05, paddingRight:W*0.0136,
                                borderRadius:9999 }
                           : { flexDirection:'column', gap:W*0.0371, padding:W*0.0494,
                                borderRadius:W*0.0309 }) }}>
      <span style={{ flex:1, minWidth:0, overflow:'hidden', color:<brand on-surface text>,
        ...(S ? { whiteSpace:'nowrap', textOverflow:'ellipsis', fontFamily:<brand UI face>,
-                 fontSize:H*0.236, lineHeight:`${H*0.306}px` }
+                 fontSize:W*0.034, lineHeight:`${W*0.0455}px` }
              : { display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical',
                  fontFamily:<brand display face>, fontSize:W*0.0448, lineHeight:`${W*0.0556}px` })
      }}>{promptText}</span>
      {/* F only: two outlined round buttons (gradient ring, transparent centre), grouped left */}
-     {/* send button — circle, AI-gradient fill, white glyph at 44% */}
+     {/* send: AI circle, white glyph (IONOS filled-paper-plane at 50%) */}
    </div>
    ```
 
@@ -98,15 +98,14 @@ hero) is in `product-pop-out/character.md`.
    | | `prompt-simple` | `prompt-full` |
    |---|---|---|
    | shape | pill bar, one line of text | rounded card, up to 3 lines |
-   | controls | ONE send button, `height:80.6%`, `aspectRatio:1`, **fully inside the bar** (equal clearance above and below — it does NOT overhang any edge) | row `justifyContent:'space-between'`: two outlined buttons `W*0.0833` grouped left with `gap:W*0.0154`, send button `W*0.084` right |
-   | surface | translucent glass, working blur | translucent glass, working blur |
+   | controls | ONE send circle, IONOS `H*0.786`, **fully inside the bar** (never overhangs) | row `justifyContent:'space-between'`: two outlined buttons `W*0.0833` grouped left with `gap:W*0.0154`, send button `W*0.084` right |
+   | surface | IONOS solid `#FFFFFF` + AI glow `0 0 24px rgba(215,70,245,.35)`; STRATO glass | same |
 
-   This window is glass by design — a narrow, named exception to the opaque Floating Highlight
-   surface rule of the direction skill's floating-highlight rule (which continues to govern every hand-built
-   accent). For the fallback only: the exact alpha/blur, the text colour, the gradient and the
-   type faces are brand values — take them from the brand's own AI rule (e.g.
-   `ionos/product-pop-out/prompt-window.md` for IONOS), never invent them here. On the import
-   path the component applies them for you.
+   Only STRATO's window is glass — a narrow exception to the opaque Floating Highlight rule
+   (which governs every hand-built accent); IONOS's is solid. IONOS hugs its text: `width`
+   `'fit-content'`, `maxWidth:W`, no `flex:1`, one line, ellipsis. Text colour, gradient and
+   faces are brand values from the brand's AI rule (e.g. `ionos/product-pop-out/prompt-window.md`),
+   never invented here. On the import path the component applies them.
 
    **(c) `generic` — a content-shaped accent** (every non-AI showroom). The contract gives an
    anchor and a `maxBox` CEILING, not a footprint. Choose the element's own size from the content

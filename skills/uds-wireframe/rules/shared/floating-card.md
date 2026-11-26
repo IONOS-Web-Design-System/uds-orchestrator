@@ -120,9 +120,7 @@ text/image-generation moments), never to this highlight element.
 
 **Exception — the shipped, designed prompt window.** `PromptWindow.tsx`
 (`product-pop-out`'s `prompt-simple` / `prompt-full` variants, imported rather than hand-built)
-IS glass by design: a translucent near-white surface plus a working `backdropFilter: blur(...)`
-— see `ionos/product-pop-out/prompt-window.md` for the exact values. That carve-out is narrow and
-total: it names one shipped component, not a category. Every hand-built Floating Highlight
+is the one exception: IONOS's is a solid white pill with an AI glow, STRATO's stays glass (`backdropFilter: blur(...)`); values in `ionos/product-pop-out/prompt-window.md`. It names one shipped component, not a category. Every hand-built Floating Highlight
 element in this file, however AI-flavored its content, stays opaque per the HARD RULE above.
 
 **Never nest a generation-area container inside this element.** Nesting a glass generation-area

@@ -9,8 +9,7 @@ motion: [animation]
 # Motion choreography (every animated wireframe)
 
 Applies to every animated demonstration wireframe — every brand, every canvas size. Brand rules
-add their own AI moments on top (the PromptWindow motion, `<brand>/ai-animations.md` where one
-exists). Typing, fades and text stability: remotion-best-practices `shared-motion-text.md`
+add their own AI moments on top (`<brand>/ai-animations.md` where it exists). Typing, fades and text stability: remotion-best-practices `shared-motion-text.md`
 (always in effect). All motion is driven by `useCurrentFrame()`; CSS transitions/keyframes fail
 the eslint gate, and no animation library is available (no GSAP, Framer Motion or Lottie player).
 
@@ -36,10 +35,8 @@ const T = { settle: 0, act: Math.round(D * 0.15), result: Math.round(D * 0.5), h
 
 - **Cause → effect.** The result appears at, or visibly connected to, the spot where the action
   happened: the clicked control changes; a flow line ends where the next icon lights up.
-  Unrelated parallel motion reads as noise.
 - **One focus at a time.** Move the camera OR the cursor OR one element group — never two
-  competing motions at once. Stagger related elements 4–8 frames apart instead of starting them
-  together.
+  competing motions at once. Stagger related elements 4–8 frames apart.
 - **The motion comes from the concept.** Pick the move that says what the brief says — sync:
   something travels between two devices and arrives; backup: a restore point is laid down and
   confirmed; security: a lock closes; generate: content types in. Do not put the same float or
@@ -105,8 +102,7 @@ const arrive = (start: number) => {
 ```
 
 **Cursor click (Act).** A pointer travels to the control, presses, and the control changes state
-on the SAME frame as the press; a ring ripples out once. The pointer glyph is a `div`-wrapped
-arrow icon (or a drawn arrow); only the wrapping `div` moves:
+on the SAME frame as the press; a ring ripples out once. The pointer is the cursor listed under "Brand elements" (`staticFile('cursor.png')`, `width:'auto'`), moved and pressed through its wrapping `div`; a plain arrow only when none is listed:
 
 ```tsx
 const travel = interpolate(frame, [T.act, T.act + 18], [0, 1], { easing: Easing.bezier(0.45, 0, 0.55, 1), ...clamp });

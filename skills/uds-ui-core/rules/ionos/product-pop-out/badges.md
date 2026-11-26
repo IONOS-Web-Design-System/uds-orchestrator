@@ -24,13 +24,13 @@ Layers 1-2 (root, interface) are in `product-pop-out/composition.md`; layer 3 (c
 
    **`unlimited`** — the supplied PNG, at its rect, in front of the interface. The contract
    gives the exact numbers for THIS render; transcribe them literally (below, `32.8%`,
-   `-8.35%`, `88.35%` are illustrative placeholders for whatever numbers the contract actually
+   `-8.35%`, `88.35%` are illustrative placeholders for whatever numbers the contract
    supplies — do not copy them verbatim):
 
    ```tsx
    <Img
      data-badge="unlimited"
-     src={staticFile('unlimited-badge.png')}
+     src={staticFile('unlimited-badge-m.png')}
      style={{
        position: 'absolute',
        left: '32.8%',           // the contract's x × 100, as a literal — NOT `${B.x * 100}%`

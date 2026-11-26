@@ -47,8 +47,8 @@ frame is the designed picture.
 
 **Morph moves** (the moment clause names one):
 - **unfold**: disc → card (mail disc → summary card)
-- **stretch**: disc → pill or bar (a disc from the clock → the live-call pill)
-- **split**: node → node through a liquid neck (call node → AI node)
+- **stretch**: disc → pill or bar
+- **split**: node → node through a liquid neck
 - **settle in**: disc → cell or slot (an appointment into the grid)
 - **launch**: the copy leaves on an arc (top offset `-h * Math.sin(Math.PI * t)` over its
   travel `t`), then stretches or unfolds
@@ -72,8 +72,7 @@ distance, rotated to their angle, `transformOrigin: '0 50%'`), thinning, gone at
 ## Interaction — a UI animation
 
 - Simplified UI, never a product window: one card, list, slot, button or grid.
-- ONE cursor acts on ONE control: travel 12–24 frames (move curve), press down 3–4 frames and
-  back 6–8; it leaves after the result.
+- ONE cursor (the "Brand elements" `cursor.png`, `width:'auto'`; else a plain arrow) acts on ONE control: travel 12–24 frames (move curve), press 3–4, back 6–8; it leaves after the result.
 - Beats: settle 0–15%; the cursor acts 15–50%; the results land 50–75%; hold ≥ 1 s.
 - One pattern:
   - **Drag and drop:** the cursor presses the item, carries it, and releases it over the slot;
