@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'vitest';
+import { AiTextLines, BadgeSlot, DashedAiFrame, SkeletonBar } from '../../ionos/parts';
+import {
+  AI_END, AI_LINE_GRADIENT, AI_START, ELEVATION_MD_FILTER, IONOS_AI_GRADIENT,
+  SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR, aiGradient,
+} from '../../ionos/tokens';
+import { kids, walk, type StyledEl } from './helpers';
+
+const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
+
+describe('ionos tokens', () => {
+  it('builds the AI gradient from the two private/ai stops', () => {
+    expect(aiGradient(51.32)).toBe(`linear-gradient(51.32deg, ${AI_START} 0%, ${AI_END} 100%)`);
+    expect(IONOS_AI_GRADIENT).toBe(aiGradient(59.47));
+    expect(AI_LINE_GRADIENT).toBe('linear-gradient(90deg, #D746F5 0%, #FAE7FE 100%)');
+  });
+});
+
+describe('SkeletonBar', () => {
+  it('is an 8px pill in its tone colour', () => {
+    const tones = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
+    for (const tone of ['grey', 'dark', 'light'] as const) {
+      const s = style(SkeletonBar({ width: 110, tone }) as StyledEl);
+      expect(s.height).toBe(8);
+      expect(s.width).toBe(110);
+      expect(s.borderRadius).toBe(999);
+      expect(s.backgroundColor).toBe(tones[tone]);
+    }
+  });
+});
+
+describe('AiTextLines', () => {
+  const bars = (w: number, shimmer?: number) =>
+    kids(AiTextLines({ width: w, shimmer }) as StyledEl);
+
+  it('draws three bars from the AI line gradient, widths scaled to width', () => {
+    const b = bars(240);
+    expect(b).toHaveLength(3);
+    expect(b.map((x) => style(x).width)).toEqual([240, 240, 130]);
+    for (const x of b) {
+      expect(style(x).backgroundImage).toBe(AI_LINE_GRADIENT);
+      expect(style(x).height).toBe(8);
+      expect(style(x).borderRadius).toBe(4);
+    }
+    expect(bars(120).map((x) => style(x).width)).toEqual([120, 120, 65]);
+  });
+
+  it('shimmer moves only backgroundPosition', () => {
+    const a = bars(240, 0), b = bars(240, 1);
+    expect(a.map((x) => style(x).width)).toEqual(b.map((x) => style(x).width));
+    expect(a.map((x) => style(x).backgroundPosition)).not.toEqual(
+      b.map((x) => style(x).backgroundPosition));
+    const strip = (x: StyledEl) => { const { backgroundPosition: _p, ...rest } = style(x); return rest; };
+    expect(a.map(strip)).toEqual(b.map(strip));
+  });
+});
+
+describe('BadgeSlot', () => {
+  it('renders nothing without src', () => {
+    expect(BadgeSlot({ size: 40 })).toBeNull();
+  });
+
+  it('centres a 40px image on the top-right corner', () => {
+    const el = BadgeSlot({ src: 'badge.png', size: 40 }) as StyledEl;
+    const s = style(el);
+    expect(s.position).toBe('absolute');
+    expect(s.top).toBe(-20);
+    expect(s.right).toBe(-20);
+    expect(s.width).toBe(40);
+    expect(s.height).toBe(40);
+    expect(s.filter).toBe(ELEVATION_MD_FILTER);
+    expect(el.props.src).toBe('badge.png');
+  });
+});
+
+describe('DashedAiFrame', () => {
+  it('strokes 1.5px #D746F5 with a 4 3 dash inside the box', () => {
+    const svg = DashedAiFrame({ width: 260, height: 71, radius: 8 }) as StyledEl;
+    const rect = walk(svg).find((n) => n.props.strokeDasharray !== undefined)!;
+    expect(rect.props.stroke).toBe('#D746F5');
+    expect(rect.props.strokeWidth).toBe(1.5);
+    expect(rect.props.strokeDasharray).toBe('4 3');
+    expect(rect.props.fill).toBe('none');
+    expect(rect.props.x).toBe(0.75);
+    expect(rect.props.y).toBe(0.75);
+    expect(rect.props.width).toBe(258.5);
+    expect(rect.props.height).toBe(69.5);
+    expect(rect.props.rx).toBe(7.25);
+  });
+});
