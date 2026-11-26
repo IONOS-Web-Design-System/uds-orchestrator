@@ -38,7 +38,12 @@ export const aiGradient = (deg: number): string =>
 export const IONOS_AI_GRADIENT = aiGradient(59.47);
 
 /** `Visual/KI-Textlinien` bars: `ionos-color/ai-color/primary-2` -> `ionos/purple-100`, 90° */
-export const AI_LINE_GRADIENT = 'linear-gradient(90deg, #D746F5 0%, #FAE7FE 100%)';
+export const AI_LINE_START = '#D746F5';
+export const AI_LINE_END = '#FAE7FE';
+export const AI_LINE_GRADIENT = `linear-gradient(90deg, ${AI_LINE_START} 0%, ${AI_LINE_END} 100%)`;
+/** The same ramp mirrored back, for a 200%-wide bar background: at position 0% the visible left half is exactly AI_LINE_GRADIENT. */
+export const AI_LINE_GRADIENT_LOOP =
+  `linear-gradient(90deg, ${AI_LINE_START} 0%, ${AI_LINE_END} 50%, ${AI_LINE_START} 100%)`;
 
 /** `elevation/ai-glow (Vorschlag)`: #D746F5 α0.70 0/0 blur 16 + α0.55 0/0 blur 64 spread 8 */
 export const IONOS_AI_GLOW =

@@ -3,7 +3,7 @@
  * Geometry is closed (sheet values); no style passthrough.
  */
 import { Img } from 'remotion';
-import { AI_LINE_GRADIENT, ELEVATION_MD_FILTER, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './tokens';
+import { AI_LINE_GRADIENT_LOOP, ELEVATION_MD_FILTER, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './tokens';
 
 const TONE = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
 
@@ -17,7 +17,7 @@ export function SkeletonBar({ width, tone, height = 8 }: { width: number; tone: 
 /** Third bar of `Visual/KI-Textlinien` is a fixed 130px (240/240/130 and 225/225/130), capped at width. */
 const SHORT_BAR = 130;
 
-/** `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. `shimmer` 0..1 shifts only the gradient position. */
+/** `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. `shimmer` 0..1 shifts only the gradient position; 0 (default) shows the sheet gradient exactly. */
 export function AiTextLines({ width, shimmer = 0 }: { width: number; shimmer?: number }) {
   const t = Math.min(1, Math.max(0, shimmer));
   return (
@@ -29,9 +29,9 @@ export function AiTextLines({ width, shimmer = 0 }: { width: number; shimmer?: n
             width: w,
             height: 8,
             borderRadius: 4,
-            backgroundImage: AI_LINE_GRADIENT,
+            backgroundImage: AI_LINE_GRADIENT_LOOP,
             backgroundSize: '200% 100%',
-            backgroundPosition: `${Math.round((1 - t) * 100)}% 0%`,
+            backgroundPosition: `${Math.round(t * 100)}% 0%`,
           }}
         />
       ))}

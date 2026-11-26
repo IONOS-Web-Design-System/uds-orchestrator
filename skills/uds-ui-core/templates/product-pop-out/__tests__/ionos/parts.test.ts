@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AiTextLines, BadgeSlot, DashedAiFrame, SkeletonBar } from '../../ionos/parts';
 import {
-  AI_END, AI_LINE_GRADIENT, AI_START, ELEVATION_MD_FILTER, IONOS_AI_GRADIENT,
+  AI_END, AI_LINE_END, AI_LINE_GRADIENT, AI_LINE_GRADIENT_LOOP, AI_LINE_START, AI_START, ELEVATION_MD_FILTER, IONOS_AI_GRADIENT,
   SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR, aiGradient,
 } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
@@ -47,12 +47,25 @@ describe('AiTextLines', () => {
     expect(b).toHaveLength(3);
     expect(b.map((x) => style(x).width)).toEqual([240, 240, 130]);
     for (const x of b) {
-      expect(style(x).backgroundImage).toBe(AI_LINE_GRADIENT);
+      expect(style(x).backgroundImage).toBe(AI_LINE_GRADIENT_LOOP);
       expect(style(x).height).toBe(8);
       expect(style(x).borderRadius).toBe(4);
     }
     expect(bars(225).map((x) => style(x).width)).toEqual([225, 225, 130]);
     expect(bars(100).map((x) => style(x).width)).toEqual([100, 100, 100]);
+  });
+
+  it('by default each bar shows the sheet gradient #D746F5 0% -> #FAE7FE 100% across its own width', () => {
+    expect(AI_LINE_GRADIENT).toBe('linear-gradient(90deg, #D746F5 0%, #FAE7FE 100%)');
+    const def = bars(240), zero = bars(240, 0);
+    expect(def.map((x) => style(x))).toEqual(zero.map((x) => style(x)));
+    for (const x of def) {
+      // 200% wide, left half visible: the loop's 0%..50% is the sheet ramp stretched to the bar.
+      expect(style(x).backgroundSize).toBe('200% 100%');
+      expect(style(x).backgroundPosition).toBe('0% 0%');
+      expect(style(x).backgroundImage).toBe(
+        `linear-gradient(90deg, ${AI_LINE_START} 0%, ${AI_LINE_END} 50%, ${AI_LINE_START} 100%)`);
+    }
   });
 
   it('shimmer moves only backgroundPosition', () => {
