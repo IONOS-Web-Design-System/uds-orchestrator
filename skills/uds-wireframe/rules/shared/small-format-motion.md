@@ -6,8 +6,8 @@ styles: [plain, opaque-embed]
 
 # Small-format motion — three highlight-moment types
 
-Animated small canvases (both sides ≤ 512px), extending `shared/small-format.md`. The entrance,
-move and pop curves, press timing, the cursor-click pattern and the export-safe properties:
+Animated small canvases (both sides ≤ 512px), extending `shared/small-format.md`. Entrance,
+move and pop curves, press timing, the cursor click and export-safe properties:
 `shared/motion-choreography.md`.
 
 ## Type test
@@ -47,8 +47,8 @@ frame is the designed picture.
 
 **Morph moves** (the moment clause names one):
 - **unfold**: disc → card (mail disc → summary card)
-- **stretch**: disc → pill or bar
-- **split**: node → node through a liquid neck
+- **stretch**: disc → pill or bar (a disc from the clock → the live-call pill)
+- **split**: node → node through a liquid neck (call node → AI node)
 - **settle in**: disc → cell or slot (an appointment into the grid)
 - **launch**: the copy leaves on an arc (top offset `-h * Math.sin(Math.PI * t)` over its
   travel `t`), then stretches or unfolds
@@ -72,8 +72,8 @@ distance, rotated to their angle, `transformOrigin: '0 50%'`), thinning, gone at
 ## Interaction — a UI animation
 
 - Simplified UI, never a product window: one card, list, slot, button or grid.
-- ONE cursor (the "Brand elements" `cursor.png`, `width:'auto'`; else a plain arrow) acts on ONE control: travel 12–24 frames (move curve), press 3–4, back 6–8; it leaves after the result.
-- Beats: settle 0–15%; the cursor acts 15–50%; the results land 50–75%; hold ≥ 1 s.
+- ONE cursor (the "Brand elements" `cursor.png` at its listed size; else a plain arrow) acts on ONE control: travel 12–24 frames (move curve), press 3–4, back 6–8; it leaves after the result.
+- Beats: settle 0–15%; cursor acts 15–50%; results land 50–75%; hold ≥ 1 s.
 - One pattern:
   - **Drag and drop:** the cursor presses the item, carries it, and releases it over the slot;
     the slot highlights while the item is over it. A non-text item may morph its box to fit the
@@ -119,18 +119,18 @@ only; only a story's build-up tightens them, ≤ 6 %.
 
 ## Shared rules
 
-- There is only one blurred glow layer, ever: a static blur whose opacity and position move. At
+- Only one blurred glow layer, ever: a static blur whose opacity and position move. At
   a story's climax it moves to, or re-targets onto, the result. The moment's ring (at most one),
   the liquid neck and halos are not glows: white, unblurred.
-- Text appears only after its shape has landed, then never moves; the one exception is an
+- Text appears only after its shape has landed, then never moves, except in an
   interaction's clamped drag. A result's text (a summary card's lines) fades in once it lands;
   non-text bars may keep moving until the Hold.
 - Overshoot (pop, snap) only on non-text layers, never on a text-bearing element once its text
   shows. Nothing recoils.
 - On a transparent or light canvas, the moment's ring and the background device take
   `--text-base`, same opacities, not white.
-- In a hybrid the photo card is the central object of every type and holds still; the morph, the
-  cursor or the background acts around it.
+- In a hybrid the photo card is the central object of every type and holds still; the morph,
+  cursor or background acts around it.
 - A story needs ≥ 5 s (durations run 4–12 s); when shorter, shorten the build-up, never the
   climax or the hold.
 - **Brand product icons** (when: `small-format.md` section 5): never recolour or redraw one; a

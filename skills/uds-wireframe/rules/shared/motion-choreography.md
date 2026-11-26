@@ -8,18 +8,19 @@ motion: [animation]
 
 # Motion choreography (every animated wireframe)
 
-Applies to every animated demonstration wireframe — every brand, every canvas size. Brand rules
-add their own AI moments on top (`<brand>/ai-animations.md` where it exists). Typing, fades and text stability: remotion-best-practices `shared-motion-text.md`
-(always in effect). All motion is driven by `useCurrentFrame()`; CSS transitions/keyframes fail
-the eslint gate, and no animation library is available (no GSAP, Framer Motion or Lottie player).
+Applies to every animated demonstration wireframe, every brand and canvas size. Brand rules
+add their own AI moments on top (the PromptWindow motion, `<brand>/ai-animations.md` where one
+exists). Typing, fades and text stability: remotion-best-practices `shared-motion-text.md`
+(always in effect). Drive all motion from `useCurrentFrame()`; CSS transitions/keyframes fail
+the eslint gate, and there is no animation library (GSAP, Framer Motion, Lottie).
 
-On a small canvas (both sides ≤ 512px), `shared/small-format-motion.md` governs the beats and
+On a small canvas (both sides ≤ 512px), `shared/small-format-motion.md` governs beats and
 devices; this file's timing table and export-safe properties still apply.
 
 ## 1. One story, told in beats
 
-An animation shows ONE thing happening: the feature from the brief acting. Plan the beats, write
-their start frames as constants at the top of the component, then build:
+An animation shows ONE thing happening: the feature from the brief acting. Plan the beats and write
+their start frames as constants at the top of the component:
 
 | Beat | Share of the duration | Job |
 |---|---|---|
@@ -35,8 +36,10 @@ const T = { settle: 0, act: Math.round(D * 0.15), result: Math.round(D * 0.5), h
 
 - **Cause → effect.** The result appears at, or visibly connected to, the spot where the action
   happened: the clicked control changes; a flow line ends where the next icon lights up.
+  Unrelated parallel motion reads as noise.
 - **One focus at a time.** Move the camera OR the cursor OR one element group — never two
-  competing motions at once. Stagger related elements 4–8 frames apart.
+  competing motions at once. Stagger related elements 4–8 frames apart instead of starting them
+  together.
 - **The motion comes from the concept.** Pick the move that says what the brief says — sync:
   something travels between two devices and arrives; backup: a restore point is laid down and
   confirmed; security: a lock closes; generate: content types in. Do not put the same float or
@@ -50,7 +53,7 @@ const T = { settle: 0, act: Math.round(D * 0.15), result: Math.round(D * 0.5), h
 | Medium | 2 | 1–2 |
 | Large / wide | 2 | 2–3 |
 
-- With `loop: true`, follow this render's loop rule (last frame = first frame); the Hold beat
+- With `loop: true`, follow this render's loop rule (last frame = first frame); the Hold
   still comes before the loop returns.
 
 ## 2. One timing vocabulary
@@ -67,27 +70,27 @@ with `const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as c
 | Exit (rare) | `Easing.in(Easing.cubic)`, faster than the entrance | 10–14 |
 | Ambient (icon float, ring pulse) | `Math.sin(frame / p)` on NON-text layers only | period p ≥ 10 (≥ 60-frame cycle) |
 
-- **One entrance curve** for every entrance in the composition — consistency reads as confidence.
+- **One entrance curve** for every entrance — consistency reads as confidence.
 - **Never linear** on anything the viewer reads or tracks.
 - Derive opacity and transform from the **same** progress value.
 - A spring never settles exactly — use the clamped bezier rows above for anything near text.
 
 ## 3. Animate what the export keeps
 
-The animation ships as a vector SVG captured from the rendered frames. These animate cleanly:
+The animation ships as a vector SVG captured frame by frame. These animate cleanly:
 `transform` (translate / scale / rotate), `opacity`, a box's position and `width`/`height`,
 background colour, and text content (typing, a count-up).
 
 Do NOT animate:
 - `boxShadow`, `filter`/blur, `backdropFilter`, `mixBlendMode` — static shadows are fine; to lift
-  a card, translate the card and fade in a second, static-shadow layer behind it;
+  a card, translate it and fade in a second, static-shadow layer behind it;
 - anything inside an inline `<svg>` (a path's `d`, `strokeDashoffset`, SVG attributes) — wrap the
   icon in a `div` and animate the `div`; draw a growing line as a `div` whose `width` grows;
 - a `<canvas>` — it is frozen at its last frame.
 
 ## 4. The pattern menu
 
-Pick from these; each names the beat it belongs to.
+Pick from these; each names its beat.
 
 **Entrance cascade (Settle).** Elements arrive once on the entrance curve, staggered, then hold
 still — safe for text-bearing elements:
@@ -102,13 +105,13 @@ const arrive = (start: number) => {
 ```
 
 **Cursor click (Act).** A pointer travels to the control, presses, and the control changes state
-on the SAME frame as the press; a ring ripples out once. The pointer is the cursor listed under "Brand elements" (`staticFile('cursor.png')`, `width:'auto'`), moved and pressed through its wrapping `div`; a plain arrow only when none is listed:
+on the SAME frame as the press; a ring ripples out once. The pointer is the "Brand elements" cursor (`staticFile('cursor.png')` at its listed size), moved and pressed through its wrapping `div`; a plain arrow only when none is listed:
 
 ```tsx
 const travel = interpolate(frame, [T.act, T.act + 18], [0, 1], { easing: Easing.bezier(0.45, 0, 0.55, 1), ...clamp });
 const x = from.x + (to.x - from.x) * travel, y = from.y + (to.y - from.y) * travel;
 const press = interpolate(frame, [T.act + 18, T.act + 21, T.act + 28], [1, 0.92, 1], clamp);
-const clicked = frame >= T.act + 21;                       // the control's new state starts here
+const clicked = frame >= T.act + 21; // the control's new state starts here
 const ripple = interpolate(frame, [T.act + 21, T.act + 39], [0, 1], { easing: Easing.out(Easing.cubic), ...clamp });
 // ripple ring: transform `scale(${0.4 + ripple})`, opacity 1 - ripple, border in the brand's interactive colour
 ```
@@ -125,7 +128,7 @@ pops in on the pop curve AFTER the action it reports, straddling the frame's cut
 the motif it belongs to.
 
 **Count-up (Result).** A number counts to its final value over ≤ 20 frames, ending exactly on it,
-in `fontVariantNumeric: 'tabular-nums'` so the digits do not jitter.
+in `fontVariantNumeric: 'tabular-nums'` (no digit jitter).
 
 **Flow (Act, icon stories).** A small dot travels along a straight connector by `translate`
 (move curve), arrives, and only then does the target light up (pop or state flip). Rings pulse
@@ -142,5 +145,5 @@ static-shadow layer behind it — never in a loop when the card holds text.
 own period so they drift out of sync.
 
 **Photo slot (hybrid images).** A photo inside the composition (a floating image card, a media
-slot) may push in slowly — `scale` 1.0 → 1.08 across the whole duration on the move curve,
+slot) may push in slowly — `scale` 1.0 → 1.08 across the duration on the move curve,
 `transformOrigin` at the subject — on the image only, never on text over it.
