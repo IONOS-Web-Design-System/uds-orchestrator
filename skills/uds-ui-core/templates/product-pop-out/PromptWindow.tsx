@@ -15,7 +15,8 @@
  *
  * Sources: Figma "Assets for AI" `StkUOHcGRMDXOZWT0E2nft`
  *   prompt-simple  node 770:9547  440 x 56        aspect 7.857 (was 398:4507, 451 x 72)
- *   prompt-full    node 398:4489  420.11 x 163.42 aspect 2.571; surface, glow and type from 770:9547
+ *   prompt-full    node 398:4489  420.11 x 163.42 aspect 2.571; surface, glow and type (15/20 at
+ *                  440) from 770:9547
  */
 import {
   PROMPT_WINDOW_BRANDS, aiGradient, type PromptWindowBrand,
@@ -114,13 +115,15 @@ export const SIMPLE = {
   radius: 9999,
 } as const;
 
-/** prompt-full ratios, all against WIDTH. Node 398:4489. */
+/** prompt-full ratios, all against WIDTH. Node 398:4489, except the type. */
 export const FULL = {
   /** ONE value, all four sides — the design's inset is uniform. */
   padOfW: 0.0494,
   gapOfW: 0.0371,
-  fontOfW: 0.0448,
-  lineOfW: 0.0556,
+  /** 770:9547's type, 15 / 20 at 440 — the same as prompt-simple at the same width, so both
+   *  variants read as one design (was 398:4489's 0.0448 / 0.0556). */
+  fontOfW: 15 / 440,
+  lineOfW: 20 / 440,
   maxLines: 3,
   actionOfW: 0.0833,
   actionGapOfW: 0.0154,

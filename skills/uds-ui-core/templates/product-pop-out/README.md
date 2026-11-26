@@ -30,7 +30,7 @@ enumerated, so an attempt to reach inside is a compile error.
 | `leadingIcon` | `AiIconName \| 'none'` | STRATO: the AI glyph in the badge / AI button. Ignored on IONOS (no leading marker) |
 | `sendGlyph` | `'arrow' \| 'paper-plane'` | Ignored: the send glyph is fixed on IONOS (`filled-paper-plane`); kept so stored compositions compile |
 | `width` | `number` (px) | The scale basis AND the maximum width: IONOS hugs its content up to it; STRATO renders at it |
-| `left` / `bottom` | `number` (px) | The window's anchor (absolute, z-index 100); it grows right and up |
+| `left` / `bottom` | `number` (px) | The window's anchor (absolute, z-index 100). `prompt-simple` (fixed derived height) grows right only; `prompt-full` grows right and up |
 
 ## Where every number came from
 
@@ -44,7 +44,7 @@ type of `770:9547`; `prompt-full` keeps its own `398:4489` geometry.
 | height | derived: `width * 56/440` | derived: content, bottom-anchored |
 | padding | left `W*22/440`; top, right, bottom `H*6/56` | `W*0.0494` (one value, all four sides) |
 | gap | `W*12/440` | `W*0.0371` |
-| type | Overpass 400 `#001B41`, `H*15/56` / `H*20/56` | Overpass 400 `#001B41`, `W*0.0448` / `W*0.0556`, 3-line clamp |
+| type | Overpass 400 `#001B41`, `H*15/56` / `H*20/56` (= `W*15/440` / `W*20/440`) | the same: Overpass 400 `#001B41`, `W*15/440` / `W*20/440`, 3-line clamp |
 | controls | send `H*44/56` (Visual/KI-Senden, 59.47°), glyph `22/44` | two rings `W*0.0833` gap `W*0.0154`, send `W*0.084` (59.47°), glyph `44%` |
 | send glyph | `filled-paper-plane`, fixed on IONOS | same |
 | surface | `#FFFFFF`, no blur; glow `0 0 24px rgba(215,70,245,0.35)` | same |

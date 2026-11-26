@@ -132,19 +132,22 @@ describe('prompt-full geometry', () => {
     }
   });
 
-  it('reproduces the Figma box at 3 lines and is SHORTER when the copy is shorter', () => {
+  it('derives its 3-line height from the ratio table and is SHORTER when the copy is shorter', () => {
     // The component sets NO height — the browser computes it from the wrapped line count, and
     // jsdom has no layout, so this asserts the ARITHMETIC the component's own ratio table
     // produces. Every input is read from FULL, so a changed ratio fails here instead of passing
-    // against a literal copied out of the spec. A Chromium measurement of these exact
-    // declarations at width 484 returns 187.08px, so the arithmetic is the real height now; with
-    // the percentages it returned 247.75px (63.2px padding per side and a collapsed 0px gap).
+    // against a literal copied out of the spec. (With the old CSS percentages Chromium measured
+    // 247.75px at width 484: 63.2px padding per side and a collapsed 0px gap.)
     const pad = W * FULL.padOfW, gap = W * FULL.gapOfW, line = W * FULL.lineOfW;
     const controls = Math.max(W * FULL.actionOfW, W * FULL.sendOfW);
     const at = (n: number) => pad * 2 + n * line + gap + controls;
-    expect(at(FULL.maxLines)).toBeCloseTo(187.0, 0);   // contract h = 0.1961 * 960 = 188.3
-    expect(Math.abs(at(FULL.maxLines) - 188.3)).toBeLessThan(1.5);
-    expect(at(1)).toBeLessThan(at(FULL.maxLines) - 50); // ~55px shorter — the empty band, gone
+    // R10: prompt-full takes 770:9547's 20/440 line (was 398:4489's 0.0556), so 3 lines are
+    // ~15px shorter than the old 187.0 box and than the moderator's current contract h
+    // (0.1961 * 960 = 188.3). Bottom-anchored with no height, the card under-fills that rect; it
+    // never overflows it.
+    expect(at(FULL.maxLines)).toBeCloseTo(172.3, 1);
+    expect(at(FULL.maxLines)).toBeLessThan(188.3);
+    expect(at(1)).toBeLessThan(at(FULL.maxLines) - 40); // two 22px lines shorter
   });
 
   it('clamps the text at 3 lines instead of hard-clipping a glyph', () => {
@@ -154,13 +157,29 @@ describe('prompt-full geometry', () => {
     expect(s.WebkitLineClamp).toBe(3);
     expect(s.WebkitBoxOrient).toBe('vertical');
     expect(s.overflow).toBe('hidden');
-    // The new design's type (770:9547): Overpass Regular, `text/base` #001B41. prompt-full keeps
-    // its own measured size and line ratios (398:4489).
+    // The new design's type (770:9547) on both variants (R10): Overpass Regular 15/20 at 440,
+    // `text/base` #001B41, px off `width`. (Was 398:4489's own 0.0448 / 0.0556 of W.)
     expect(s.fontFamily).toBe('Overpass');
     expect(s.fontWeight).toBe(400);
     expect(s.color).toBe('#001B41');
-    expect(s.fontSize).toBeCloseTo(W * 0.0448, 3);
-    expect(s.lineHeight).toBe(`${W * 0.0556}px`);
+    expect(s.fontSize as number).toBeCloseTo(W * 15 / 440, 6);
+    expect(parseFloat(String(s.lineHeight))).toBeCloseTo(W * 20 / 440, 6);
+    expect(String(s.lineHeight)).toMatch(/px$/);
+    const at440 = walk(render({ width: 440 })).find((n) => typeof n.props?.children === 'string')!
+      .props.style as Record<string, unknown>;
+    expect(at440.fontSize as number).toBeCloseTo(15, 6);
+    expect(parseFloat(String(at440.lineHeight))).toBeCloseTo(20, 6);
+  });
+
+  it('sets the same type as prompt-simple at the same width — one visual approach', () => {
+    // The reviewer measured 21.7px (full) against 16.5px (simple) at W 484 before R10.
+    const textStyle = (variant: 'prompt-simple' | 'prompt-full') =>
+      walk(render({ variant, width: 484 })).find((n) => typeof n.props?.children === 'string')!
+        .props.style as Record<string, unknown>;
+    const full = textStyle('prompt-full'), simple = textStyle('prompt-simple');
+    expect(full.fontSize as number).toBeCloseTo(simple.fontSize as number, 6);
+    expect(parseFloat(String(full.lineHeight))).toBeCloseTo(parseFloat(String(simple.lineHeight)), 6);
+    expect(full.fontSize as number).toBeCloseTo(16.5, 1);
   });
 
   it('puts the send button IN the control row, not centred on the card', () => {
