@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FlatIcon, AI_SVG } from '../../promptWindow.icons';
 import { AiTile } from '../../ionos/AiTile';
 import { IllustrationButton } from '../../ionos/IllustrationButton';
 import { AI_END, AI_START, BUTTON_BLUE, IONOS_AI_GRADIENT, IONOS_FLOAT_SHADOW } from '../../ionos/tokens';
@@ -6,7 +7,7 @@ import { kids, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
 const ICON = 'data:image/svg+xml,test';
-const glyphs = (el: StyledEl) => walk(el).filter((n) => 'data-glyph' in n.props);
+const glyphs = (el: StyledEl) => walk(el).filter((n) => n.type === FlatIcon);
 
 describe('AiTile', () => {
   it('tile M is 120×120 and L is 152×112 with the AI gradient', () => {
@@ -35,12 +36,11 @@ describe('AiTile', () => {
 
   it('the glyph is a white mask of the passed icon above the label', () => {
     const el = AiTile({ size: 'l', label: 'x', icon: ICON }) as StyledEl;
-    const g = style(kids(el)[0]);
-    expect(g.maskImage).toBe(`url(${ICON})`);
-    expect(g.backgroundColor).toBe('#FFFFFF');
-    expect([g.width, g.height]).toEqual([32, 32]);
-    const dflt = style(kids(AiTile({ size: 'm', label: 'x' }) as StyledEl)[0]);
-    expect(String(dflt.maskImage)).toMatch(/^url\(.+\)$/);
+    const g = kids(el)[0];
+    expect(g.type).toBe(FlatIcon);
+    expect(g.props).toMatchObject({ svg: ICON, size: 32, colour: '#FFFFFF' });
+    const dflt = kids(AiTile({ size: 'm', label: 'x' }) as StyledEl)[0];
+    expect(dflt.props.svg).toBe(AI_SVG['filled-sparkles']);
   });
 });
 
@@ -61,6 +61,19 @@ describe('IllustrationButton', () => {
     expect(String(a.background)).toContain(AI_END);
   });
 
+  it('ai button angle follows the Figma transform per size', () => {
+    const bg = (size: 's' | 'm') =>
+      String(style(IllustrationButton({ size, label: 'a', concept: 'ai' }) as StyledEl).background);
+    expect(bg('s')).toContain('linear-gradient(23.53deg');
+    expect(bg('m')).toContain('linear-gradient(24.98deg');
+  });
+
+  it('press is clamped to 0..1', () => {
+    const t = (press: number) => style(IllustrationButton({ size: 's', label: 'a', press }) as StyledEl).transform;
+    expect(t(2)).toBe('scale(0.94)');
+    expect(t(-1)).toBe('scale(1)');
+  });
+
   it('press scales the button and nothing else', () => {
     const { transform: t0, ...rest0 } = style(IllustrationButton({ size: 's', label: 'a' }) as StyledEl);
     const { transform: t1, ...rest1 } = style(IllustrationButton({ size: 's', label: 'a', press: 1 }) as StyledEl);
@@ -74,8 +87,8 @@ describe('IllustrationButton', () => {
     const withIcon = IllustrationButton({ size: 'm', label: 'Hochladen', icon: ICON }) as StyledEl;
     expect(glyphs(withIcon)).toHaveLength(1);
     const [first, second] = kids(withIcon);
-    expect(first.props['data-glyph']).toBeDefined();
-    expect(style(first).maskImage).toBe(`url(${ICON})`);
+    expect(first.type).toBe(FlatIcon);
+    expect(first.props).toMatchObject({ svg: ICON, size: 16, colour: '#FFFFFF' });
     expect(second.props.children).toBe('Hochladen');
     const bare = IllustrationButton({ size: 'm', label: 'Hochladen' }) as StyledEl;
     expect(glyphs(bare)).toHaveLength(0);

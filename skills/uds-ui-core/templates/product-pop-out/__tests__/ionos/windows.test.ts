@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { BrowserWindow } from '../../ionos/BrowserWindow';
 import { AppWindow } from '../../ionos/AppWindow';
+import { FlatIcon } from '../../promptWindow.icons';
 import { ACCENT, BROWSER_DOT, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_SUBTLE } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
 
@@ -53,11 +54,10 @@ describe('AppWindow', () => {
     expect(style(bar).height).toBe(30);
     expect(style(bar).backgroundColor).toBe(ACCENT);
     expect(text(bar)).toBe('Produktname');
-    const mark = walk(bar).find((n) => String(style(n).maskImage ?? '').includes('data:image/svg+xml'));
+    const mark = walk(bar).find((n) => n.type === FlatIcon);
     expect(mark).toBeDefined();
-    expect(style(mark!).width).toBe(37.7);
-    expect(style(mark!).height).toBe(11);
-    expect(style(mark!).backgroundColor).toBe('#FFFFFF');
+    expect(mark!.props).toMatchObject({ size: 37.7, height: 11, colour: '#FFFFFF' });
+    expect(String(mark!.props.svg)).toContain('data:image/svg+xml');
     expect(style(body).height).toBe(230);
     expect(style(body).overflow).toBe('hidden');
   });

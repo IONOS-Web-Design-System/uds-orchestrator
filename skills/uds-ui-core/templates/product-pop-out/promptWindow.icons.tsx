@@ -110,10 +110,12 @@ export function AiIcon({ svg, size, brand = 'ionos' }: {
  * button's own circle carries the gradient, so its glyph is flat WHITE — a gradient glyph
  * on a gradient fill is invisible, and send is an affordance, not an AI marker.
  */
-export function FlatIcon({ svg, size, colour }: { svg: string; size: number; colour: string }) {
+export function FlatIcon({ svg, size, colour, height }: {
+  svg: string; size: number; colour: string; height?: number;
+}) {
   return (
     <div style={{
-      width: size, height: size, flexShrink: 0,
+      width: size, height: height ?? size, flexShrink: 0,
       backgroundColor: colour,
       WebkitMaskImage: `url(${svg})`, maskImage: `url(${svg})`,
       ...MASK_BASE,

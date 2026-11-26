@@ -1,4 +1,4 @@
-import { AI_SVG } from '../promptWindow.icons';
+import { AI_SVG, FlatIcon } from '../promptWindow.icons';
 import { aiGradient, FONT_FAMILY, IONOS_AI_GRADIENT, IONOS_FLOAT_SHADOW, RADIUS_CARD, TEXT_INVERT } from './tokens';
 
 /**
@@ -11,11 +11,6 @@ const SPEC = {
   l: { w: 152, h: 112, padY: 12, padX: 8, gap: 6, gradient: aiGradient(51.32) },
 } as const;
 const ICON = 32;
-const MASK = {
-  WebkitMaskSize: 'contain', maskSize: 'contain',
-  WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
-  WebkitMaskPosition: 'center', maskPosition: 'center',
-} as const;
 
 export function AiTile({ size, label, icon = AI_SVG['filled-sparkles'] }: {
   size: 'm' | 'l'; label: string; icon?: string;
@@ -28,10 +23,7 @@ export function AiTile({ size, label, icon = AI_SVG['filled-sparkles'] }: {
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       gap: s.gap, padding: `${s.padY}px ${s.padX}px`,
     }}>
-      <div style={{
-        width: ICON, height: ICON, flexShrink: 0, backgroundColor: TEXT_INVERT,
-        WebkitMaskImage: `url(${icon})`, maskImage: `url(${icon})`, ...MASK,
-      }} />
+      <FlatIcon svg={icon} size={ICON} colour={TEXT_INVERT} />
       <div style={{
         width: s.w - 2 * s.padX, textAlign: 'center', color: TEXT_INVERT,
         fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 15, lineHeight: 1.2,
