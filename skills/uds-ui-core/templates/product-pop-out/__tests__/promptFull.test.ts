@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ReactElement } from 'react';
-import { PromptWindow, RingButton, FULL } from '../PromptWindow';
-import { ACTION_SVG } from '../promptWindow.icons';
+import { PromptWindow, RingButton, SendButton, FULL } from '../PromptWindow';
+import { ACTION_SVG, AiIcon, FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import { PROMPT_WINDOW_BRANDS } from '../promptWindow.brands';
 
 const W = 483.6;
@@ -46,6 +46,18 @@ describe('prompt-full geometry', () => {
     expect(style.flexDirection).toBe('column');
     expect(style.bottom).toBe(100);       // bottom-anchored, so it grows UPWARD
     expect(style.top).toBeUndefined();
+  });
+
+  it('hugs its content up to `width` — long copy wraps at the cap, short copy gives a narrower card', () => {
+    // User ruling 2026-11-26: the window's width is "based on what's the content in it, it is
+    // not fixed". `width` stays the scale basis (padding, type, buttons) AND the maximum.
+    const style = render().props.style as Record<string, unknown>;
+    expect(style.maxWidth).toBe(W);
+    expect(style.width).toBe('fit-content');
+    expect(style.width).not.toBe(W);
+    expect(style.boxSizing).toBe('border-box');
+    expect(style.left).toBe(0);
+    expect(style.right).toBeUndefined();  // left-anchored, so it grows to the RIGHT
   });
 
   it('RESOLVES padding to px off its own width — one value, all four sides', () => {
@@ -100,12 +112,13 @@ describe('prompt-full geometry', () => {
     expect(gap as number).toBeCloseTo(7.45, 1);            // 0.0154 * 484
   });
 
-  it('lets NO percentage padding survive anywhere in the tree', () => {
+  it('lets NO percentage padding or width survive anywhere in the tree', () => {
     // Padding is the one property whose percentage silently re-bases against the CANVAS (the
     // containing block), so a '%' here is never recoverable by scaling and never visible in a
-    // ratio assertion. Deliberately padding-only: `gap` and `borderRadius` percentages resolve
-    // against the element's own box, so they are legitimate CSS — this component still uses px
-    // for them, for the separate reasons documented on FULL, but they are not banned.
+    // ratio assertion. Width too, now that the card hugs its content (`fit-content` + a px cap).
+    // `gap` and `borderRadius` percentages resolve against the element's own box, so they are
+    // legitimate CSS — this component still uses px for them, for the separate reasons
+    // documented on FULL, but they are not banned.
     const trees = [
       ...walk(render()),
       ...walk(RingButton({ action: 'edit', size: 40, brand: 'ionos', ink: '#001B41', surface: '#FFFFFF' }) as StyledEl),
@@ -113,7 +126,7 @@ describe('prompt-full geometry', () => {
     for (const node of trees) {
       const style = (node.props?.style ?? {}) as Record<string, unknown>;
       for (const [key, value] of Object.entries(style)) {
-        if (!/^padding/i.test(key)) continue;
+        if (!/^(padding|width|maxWidth)/i.test(key)) continue;
         expect(String(value)).not.toContain('%');
       }
     }
@@ -141,7 +154,11 @@ describe('prompt-full geometry', () => {
     expect(s.WebkitLineClamp).toBe(3);
     expect(s.WebkitBoxOrient).toBe('vertical');
     expect(s.overflow).toBe('hidden');
+    // The new design's type (770:9547): Overpass Regular, `text/base` #001B41. prompt-full keeps
+    // its own measured size and line ratios (398:4489).
     expect(s.fontFamily).toBe('Overpass');
+    expect(s.fontWeight).toBe(400);
+    expect(s.color).toBe('#001B41');
     expect(s.fontSize).toBeCloseTo(W * 0.0448, 3);
     expect(s.lineHeight).toBe(`${W * 0.0556}px`);
   });
@@ -172,10 +189,67 @@ describe('prompt-full geometry', () => {
     expect(props.action).toBe('edit');
     expect(props.ink).toBe('#001B41');
     // The ring's padding-box centre IS the card's surface — read from the brand table, so it can
-    // never drift from it (now translucent glass, per the designer's real-glass instruction).
+    // never drift from it. The card is now the design's solid #FFFFFF (was 0.88 glass), so the
+    // centre is solid white too: exactly what the old 0.88 layer composited to over white.
     expect(props.surface).toBe(PROMPT_WINDOW_BRANDS.ionos.full.surface);
-    expect(props.surface).toBe('rgba(255,255,255,0.88)');
+    expect(props.surface).toBe('#FFFFFF');
     expect((rings[1].props as { action: string }).action).toBe('regenerate');
+  });
+
+  it('prompt-full keeps its two outlined action buttons', () => {
+    // Count and ring style unchanged from origin/main (values read off the base commit's render
+    // at W=484). The ONLY difference is the padding-box layer's colour: it follows the card's
+    // surface, which went from rgba(255,255,255,0.88) to the solid #FFFFFF.
+    const rings = walk(render({ width: 484 })).filter((n) => n.type === RingButton);
+    expect(rings).toHaveLength(2);
+    expect(rings.map((r) => (r.props as { action: string }).action)).toEqual(['edit', 'regenerate']);
+    for (const ring of rings) {
+      const painted = RingButton(ring.props as Parameters<typeof RingButton>[0]) as StyledEl;
+      expect(painted.props.style).toEqual({
+        flex: 'none', width: 484 * 0.0833, height: 484 * 0.0833, borderRadius: 9999,
+        border: '1.5px solid transparent',
+        background: 'linear-gradient(#FFFFFF,#FFFFFF) padding-box, linear-gradient(45deg, #095BB1, #D746F5) border-box',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      });
+      const glyph = painted.props.children as StyledEl;
+      expect(glyph.type).toBe(FlatIcon);
+      const action = (ring.props as { action: 'edit' | 'regenerate' }).action;
+      expect(glyph.props).toEqual({ svg: ACTION_SVG[action], size: 484 * 0.0833 * 0.44, colour: '#001B41' });
+    }
+    // The ring group is the base commit's, unchanged. The control row gained only a `gap` floor
+    // (the ring gap): a hugged narrow card otherwise lets the send circle touch the second ring
+    // (measured in Chromium: 0px between them on a one-word card). At the cap, space-between wins.
+    const row = walk(render({ width: 484 })).find(
+      (n) => (n.props?.style as Record<string, unknown> | undefined)?.justifyContent === 'space-between',
+    )!;
+    expect(row.props.style).toEqual({
+      display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 484 * 0.0154,
+    });
+    expect(kids(row)[0]!.props.style).toEqual({ display: 'flex', gap: 484 * 0.0154 });
+  });
+
+  it('prompt-full submit is the paper plane', () => {
+    // On IONOS `sendGlyph` is ignored: a stored composition passing "arrow" still compiles and now
+    // shows the design's filled paper plane (Visual/KI-Senden, 770:9547).
+    for (const sendGlyph of ['arrow', 'paper-plane', undefined] as const) {
+      const send = walk(render({ sendGlyph })).find((n) => n.type === SendButton)!;
+      expect((send.props as { glyph: string }).glyph, String(sendGlyph)).toBe('paper-plane');
+      const painted = SendButton(send.props as Parameters<typeof SendButton>[0]) as StyledEl;
+      const glyph = painted.props.children as StyledEl;
+      expect((glyph.props as { svg: string }).svg).toBe(SEND_SVG['paper-plane']);
+      expect((painted.props.style as Record<string, unknown>).background)
+        .toBe('linear-gradient(59.47deg, #095BB1 0%, #D746F5 100%)');
+    }
+  });
+
+  it('keeps its multi-line layout: text, then the control row — no leading marker, as in 398:4489', () => {
+    // The 398:4489 card never drew a leading AI marker on IONOS; that stays so. `leadingIcon`
+    // remains in the props type (STRATO reads it) and does not change this layout.
+    for (const leadingIcon of ['filled-sparkles', 'none', undefined] as const) {
+      const tree = render({ leadingIcon });
+      expect(walk(tree).some((n) => n.type === AiIcon)).toBe(false);
+      expect(kids(tree).map((n) => n.type)).toEqual(['span', 'div']);
+    }
   });
 
   it('paints a ring button as a gradient ring around a surface-coloured centre', () => {
@@ -204,15 +278,12 @@ describe('prompt-full geometry', () => {
     expect(style.zIndex).toBe(100);
   });
 
-  it('is REAL glass — a working blur behind a translucent surface, not the opaque no-op', () => {
-    // `prompt-full` previously had NO blur at all, behind an opaque fill. Asserting the alpha is
-    // < 1 (not merely that the background string equals a fixture) is what actually pins "the
-    // blur can take effect" — an opaque surface is exactly what made it a no-op.
+  it('takes the new design surface: solid surface/base white with the light AI glow, no glass', () => {
+    // 770:9547's material on both IONOS variants (the old one was 0.88 glass + blur(14px)). A
+    // backdrop blur behind an opaque fill is a no-op, so none is emitted.
     const style = render().props.style as Record<string, unknown>;
-    expect(style.backdropFilter).toBe('blur(14px)');
-    const bg = String(style.background);
-    const match = bg.match(/^rgba\(\s*255,\s*255,\s*255,\s*([\d.]+)\s*\)$/);
-    expect(match).not.toBeNull();
-    expect(Number(match![1])).toBeLessThan(1);
+    expect(style.background).toBe('#FFFFFF');
+    expect(style.backdropFilter).toBeUndefined();
+    expect(style.boxShadow).toBe('0px 0px 24px 0px rgba(215,70,245,0.35)');
   });
 });

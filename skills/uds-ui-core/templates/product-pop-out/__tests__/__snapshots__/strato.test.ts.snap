@@ -1,0 +1,876 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`strato output is unchanged > IONOS-only props are ignored 1`] = `
+{
+  "children": [
+    {
+      "children": null,
+      "props": {
+        "aria-hidden": true,
+        "style": {
+          "background": "linear-gradient(135deg, #0000FF, #00FFFF)",
+          "borderRadius": 17.991400000000002,
+          "filter": "blur(19.88px)",
+          "inset": 0,
+          "mixBlendMode": "hard-light",
+          "opacity": 0.4,
+          "position": "absolute",
+          "transform": undefined,
+        },
+      },
+      "type": "div",
+    },
+    {
+      "children": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": {
+                  "children": null,
+                  "props": {
+                    "style": {
+                      "WebkitMaskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                      "WebkitMaskPosition": "center",
+                      "WebkitMaskRepeat": "no-repeat",
+                      "WebkitMaskSize": "contain",
+                      "backgroundColor": "#FFFFFF",
+                      "flexShrink": 0,
+                      "height": 31.971512999999998,
+                      "maskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                      "maskPosition": "center",
+                      "maskRepeat": "no-repeat",
+                      "maskSize": "contain",
+                      "width": 31.971512999999998,
+                    },
+                  },
+                  "type": "div",
+                },
+                "props": {
+                  "style": {
+                    "alignItems": "center",
+                    "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+                    "borderRadius": 9999,
+                    "boxShadow": "0 9.94px 14.91px -2.982px rgba(0,0,0,0.10), 0 3.976px 5.964px -3.976px rgba(0,0,0,0.10)",
+                    "display": "flex",
+                    "flex": "none",
+                    "height": 51.9862,
+                    "justifyContent": "center",
+                    "transform": undefined,
+                    "width": 51.9862,
+                  },
+                },
+                "type": "div",
+              },
+              {
+                "children": "Anforderung",
+                "props": {
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 2,
+                    "color": "#29294D",
+                    "display": "-webkit-box",
+                    "fontFamily": "Poppins",
+                    "fontSize": 19.2836,
+                    "fontWeight": 500,
+                    "lineHeight": 1.2,
+                    "maxWidth": 223.65,
+                    "overflow": "hidden",
+                    "textTransform": "uppercase",
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "alignItems": "center",
+                "display": "flex",
+                "gap": 22.0171,
+              },
+            },
+            "type": "div",
+          },
+          {
+            "children": [
+              {
+                "children": "Schreib die Überschrift für mein Fotostudio emotionaler",
+                "props": {
+                  "aria-hidden": true,
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "rgba(255,255,255,1)",
+                    "display": "-webkit-box",
+                    "filter": "blur(19.88px)",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "inset": 0,
+                    "lineHeight": "35.982800000000005px",
+                    "mixBlendMode": "plus-lighter",
+                    "overflow": "hidden",
+                    "pointerEvents": "none",
+                    "position": "absolute",
+                  },
+                },
+                "type": "div",
+              },
+              {
+                "children": [
+                  "Schreib die Überschrift für mein Fotostudio emotionaler",
+                ],
+                "props": {
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "#29294D",
+                    "display": "-webkit-box",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "lineHeight": "35.982800000000005px",
+                    "overflow": "hidden",
+                    "position": "relative",
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "position": "relative",
+              },
+            },
+            "type": "div",
+          },
+        ],
+        "props": {},
+        "type": "Symbol(react.fragment)",
+      },
+      "props": {
+        "style": {
+          "backdropFilter": "blur(3.976px) saturate(1.15)",
+          "background": "rgba(255,255,255,0.7)",
+          "borderRadius": 17.991400000000002,
+          "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1px 1px rgba(255,255,255,0.85)",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": 21.4207,
+          "overflow": "hidden",
+          "padding": 29.0248,
+          "position": "relative",
+          "width": 497,
+          "zIndex": 100,
+        },
+      },
+      "type": "div",
+    },
+  ],
+  "props": {
+    "style": {
+      "bottom": 60,
+      "left": 40,
+      "position": "absolute",
+      "width": 497,
+    },
+  },
+  "type": "div",
+}
+`;
+
+exports[`strato output is unchanged > prompt-full at rest 1`] = `
+{
+  "children": [
+    {
+      "children": null,
+      "props": {
+        "aria-hidden": true,
+        "style": {
+          "background": "linear-gradient(135deg, #0000FF, #00FFFF)",
+          "borderRadius": 17.991400000000002,
+          "filter": "blur(19.88px)",
+          "inset": 0,
+          "mixBlendMode": "hard-light",
+          "opacity": 0.4,
+          "position": "absolute",
+          "transform": undefined,
+        },
+      },
+      "type": "div",
+    },
+    {
+      "children": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": {
+                  "children": null,
+                  "props": {
+                    "style": {
+                      "WebkitMaskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                      "WebkitMaskPosition": "center",
+                      "WebkitMaskRepeat": "no-repeat",
+                      "WebkitMaskSize": "contain",
+                      "backgroundColor": "#FFFFFF",
+                      "flexShrink": 0,
+                      "height": 31.971512999999998,
+                      "maskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                      "maskPosition": "center",
+                      "maskRepeat": "no-repeat",
+                      "maskSize": "contain",
+                      "width": 31.971512999999998,
+                    },
+                  },
+                  "type": "div",
+                },
+                "props": {
+                  "style": {
+                    "alignItems": "center",
+                    "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+                    "borderRadius": 9999,
+                    "boxShadow": "0 9.94px 14.91px -2.982px rgba(0,0,0,0.10), 0 3.976px 5.964px -3.976px rgba(0,0,0,0.10)",
+                    "display": "flex",
+                    "flex": "none",
+                    "height": 51.9862,
+                    "justifyContent": "center",
+                    "transform": undefined,
+                    "width": 51.9862,
+                  },
+                },
+                "type": "div",
+              },
+              {
+                "children": "Anforderung KI Website-Generator",
+                "props": {
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 2,
+                    "color": "#29294D",
+                    "display": "-webkit-box",
+                    "fontFamily": "Poppins",
+                    "fontSize": 19.2836,
+                    "fontWeight": 500,
+                    "lineHeight": 1.2,
+                    "maxWidth": 223.65,
+                    "overflow": "hidden",
+                    "textTransform": "uppercase",
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "alignItems": "center",
+                "display": "flex",
+                "gap": 22.0171,
+              },
+            },
+            "type": "div",
+          },
+          {
+            "children": [
+              {
+                "children": "Schreib die Überschrift für mein Fotostudio emotionaler",
+                "props": {
+                  "aria-hidden": true,
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "rgba(255,255,255,1)",
+                    "display": "-webkit-box",
+                    "filter": "blur(19.88px)",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "inset": 0,
+                    "lineHeight": "35.982800000000005px",
+                    "mixBlendMode": "plus-lighter",
+                    "overflow": "hidden",
+                    "pointerEvents": "none",
+                    "position": "absolute",
+                  },
+                },
+                "type": "div",
+              },
+              {
+                "children": [
+                  "Schreib die Überschrift für mein Fotostudio emotionaler",
+                ],
+                "props": {
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "#29294D",
+                    "display": "-webkit-box",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "lineHeight": "35.982800000000005px",
+                    "overflow": "hidden",
+                    "position": "relative",
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "position": "relative",
+              },
+            },
+            "type": "div",
+          },
+        ],
+        "props": {},
+        "type": "Symbol(react.fragment)",
+      },
+      "props": {
+        "style": {
+          "backdropFilter": "blur(3.976px) saturate(1.15)",
+          "background": "rgba(255,255,255,0.7)",
+          "borderRadius": 17.991400000000002,
+          "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1px 1px rgba(255,255,255,0.85)",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": 21.4207,
+          "overflow": "hidden",
+          "padding": 29.0248,
+          "position": "relative",
+          "width": 497,
+          "zIndex": 100,
+        },
+      },
+      "type": "div",
+    },
+  ],
+  "props": {
+    "style": {
+      "bottom": 60,
+      "left": 40,
+      "position": "absolute",
+      "width": 497,
+    },
+  },
+  "type": "div",
+}
+`;
+
+exports[`strato output is unchanged > prompt-full in motion, own icon, no label 1`] = `
+{
+  "children": [
+    {
+      "children": null,
+      "props": {
+        "aria-hidden": true,
+        "style": {
+          "background": "linear-gradient(300deg, #0000FF, #00FFFF)",
+          "borderRadius": 17.991400000000002,
+          "filter": "blur(19.88px)",
+          "inset": 0,
+          "mixBlendMode": "hard-light",
+          "opacity": 0.27,
+          "position": "absolute",
+          "transform": undefined,
+        },
+      },
+      "type": "div",
+    },
+    {
+      "children": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": {
+                  "children": null,
+                  "props": {
+                    "style": {
+                      "WebkitMaskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Ik0yMi4wMzQgNi41Yy45OCAwIDEuNjkzLjkzNCAxLjY4MyAxLjkxNFY4LjVhOCA4IDAgMCAwIDguMzk3IDcuOTljMS4wMTEtLjA1IDIuMDA2LjY3MyAyLjAwNiAxLjY4NnYxMS4zODhxMCAxLjEwMi0uNzg1IDEuODg3YTIuNTggMi41OCAwIDAgMS0xLjg4Ny43ODRoLTkuMTU0bC0zLjEgNC42NWExLjM1IDEuMzUgMCAwIDEtLjQ4Ny40NjJxLS4yODUuMTUzLS42MjIuMTUzLS4zMzYgMC0uNjIyLS4xNTNhMS4zNSAxLjM1IDAgMCAxLS40ODctLjQ2MWwtMy4xLTQuNjVINC43MjNhMi41OCAyLjU4IDAgMCAxLTEuODg4LS43ODUgMi41OCAyLjU4IDAgMCAxLS43ODUtMS44ODdWOS4xNzNxMC0xLjEwMi43ODUtMS44ODhBMi41OCAyLjU4IDAgMCAxIDQuNzIzIDYuNXptOS4yNzQtMy42NzZjLjE2NS0uNDMyLjg3Ni0uNDMyIDEuMDQgMGwxLjQ0IDMuNzk0IDMuNzkzIDEuNDRhLjU2LjU2IDAgMCAxIC4zNTkuNTE4YzAgLjIzLS4xNDQuNDM4LS4zNTkuNTE5bC0zLjc5NCAxLjQ0LTEuNDQgMy43OTNhLjU1Ni41NTYgMCAwIDEtMS4wNCAwbC0xLjQzOC0zLjc5NC0zLjc5NC0xLjQ0YS41NTYuNTU2IDAgMCAxIDAtMS4wMzZsMy43OTQtMS40NHoiLz48L3N2Zz4=)",
+                      "WebkitMaskPosition": "center",
+                      "WebkitMaskRepeat": "no-repeat",
+                      "WebkitMaskSize": "contain",
+                      "backgroundColor": "#FFFFFF",
+                      "flexShrink": 0,
+                      "height": 31.971512999999998,
+                      "maskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Ik0yMi4wMzQgNi41Yy45OCAwIDEuNjkzLjkzNCAxLjY4MyAxLjkxNFY4LjVhOCA4IDAgMCAwIDguMzk3IDcuOTljMS4wMTEtLjA1IDIuMDA2LjY3MyAyLjAwNiAxLjY4NnYxMS4zODhxMCAxLjEwMi0uNzg1IDEuODg3YTIuNTggMi41OCAwIDAgMS0xLjg4Ny43ODRoLTkuMTU0bC0zLjEgNC42NWExLjM1IDEuMzUgMCAwIDEtLjQ4Ny40NjJxLS4yODUuMTUzLS42MjIuMTUzLS4zMzYgMC0uNjIyLS4xNTNhMS4zNSAxLjM1IDAgMCAxLS40ODctLjQ2MWwtMy4xLTQuNjVINC43MjNhMi41OCAyLjU4IDAgMCAxLTEuODg4LS43ODUgMi41OCAyLjU4IDAgMCAxLS43ODUtMS44ODdWOS4xNzNxMC0xLjEwMi43ODUtMS44ODhBMi41OCAyLjU4IDAgMCAxIDQuNzIzIDYuNXptOS4yNzQtMy42NzZjLjE2NS0uNDMyLjg3Ni0uNDMyIDEuMDQgMGwxLjQ0IDMuNzk0IDMuNzkzIDEuNDRhLjU2LjU2IDAgMCAxIC4zNTkuNTE4YzAgLjIzLS4xNDQuNDM4LS4zNTkuNTE5bC0zLjc5NCAxLjQ0LTEuNDQgMy43OTNhLjU1Ni41NTYgMCAwIDEtMS4wNCAwbC0xLjQzOC0zLjc5NC0zLjc5NC0xLjQ0YS41NTYuNTU2IDAgMCAxIDAtMS4wMzZsMy43OTQtMS40NHoiLz48L3N2Zz4=)",
+                      "maskPosition": "center",
+                      "maskRepeat": "no-repeat",
+                      "maskSize": "contain",
+                      "width": 31.971512999999998,
+                    },
+                  },
+                  "type": "div",
+                },
+                "props": {
+                  "style": {
+                    "alignItems": "center",
+                    "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+                    "borderRadius": 9999,
+                    "boxShadow": "0 9.94px 14.91px -2.982px rgba(0,0,0,0.10), 0 3.976px 5.964px -3.976px rgba(0,0,0,0.10)",
+                    "display": "flex",
+                    "flex": "none",
+                    "height": 51.9862,
+                    "justifyContent": "center",
+                    "transform": "scale(1.08)",
+                    "width": 51.9862,
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "alignItems": "center",
+                "display": "flex",
+                "gap": 22.0171,
+              },
+            },
+            "type": "div",
+          },
+          {
+            "children": [
+              {
+                "children": "Schreib die Überschrift für mein Fotostudio emotionaler",
+                "props": {
+                  "aria-hidden": true,
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "rgba(255,255,255,1)",
+                    "display": "-webkit-box",
+                    "filter": "blur(19.88px)",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "inset": 0,
+                    "lineHeight": "35.982800000000005px",
+                    "mixBlendMode": "plus-lighter",
+                    "overflow": "hidden",
+                    "pointerEvents": "none",
+                    "position": "absolute",
+                  },
+                },
+                "type": "div",
+              },
+              {
+                "children": [
+                  "Schreib die Überschrift für mein Fotostudio emotionaler",
+                  {
+                    "children": null,
+                    "props": {
+                      "style": {
+                        "background": "#29294D",
+                        "borderRadius": 1,
+                        "display": "inline-block",
+                        "height": "1em",
+                        "marginLeft": "0.06em",
+                        "verticalAlign": "-0.12em",
+                        "width": "0.08em",
+                      },
+                    },
+                    "type": "span",
+                  },
+                ],
+                "props": {
+                  "style": {
+                    "WebkitBoxOrient": "vertical",
+                    "WebkitLineClamp": 3,
+                    "color": "#29294D",
+                    "display": "-webkit-box",
+                    "fontFamily": "Poppins",
+                    "fontSize": 30.018800000000002,
+                    "fontWeight": 500,
+                    "lineHeight": "35.982800000000005px",
+                    "overflow": "hidden",
+                    "position": "relative",
+                  },
+                },
+                "type": "div",
+              },
+            ],
+            "props": {
+              "style": {
+                "position": "relative",
+              },
+            },
+            "type": "div",
+          },
+        ],
+        "props": {},
+        "type": "Symbol(react.fragment)",
+      },
+      "props": {
+        "style": {
+          "backdropFilter": "blur(3.976px) saturate(1.15)",
+          "background": "rgba(255,255,255,0.7)",
+          "borderRadius": 17.991400000000002,
+          "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1px 1px rgba(255,255,255,0.85)",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": 21.4207,
+          "overflow": "hidden",
+          "padding": 29.0248,
+          "position": "relative",
+          "width": 497,
+          "zIndex": 100,
+        },
+      },
+      "type": "div",
+    },
+  ],
+  "props": {
+    "style": {
+      "bottom": 60,
+      "left": 40,
+      "position": "absolute",
+      "width": 497,
+    },
+  },
+  "type": "div",
+}
+`;
+
+exports[`strato output is unchanged > prompt-simple at rest 1`] = `
+{
+  "children": [
+    {
+      "children": null,
+      "props": {
+        "aria-hidden": true,
+        "style": {
+          "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+          "borderRadius": 9999,
+          "filter": "blur(59.15px)",
+          "inset": 0,
+          "mixBlendMode": "hard-light",
+          "opacity": 0.4,
+          "position": "absolute",
+          "transform": undefined,
+        },
+      },
+      "type": "div",
+    },
+    {
+      "children": {
+        "children": [
+          {
+            "children": {
+              "children": [
+                {
+                  "children": "Schreib die Überschrift für mein Fotostudio emotionaler",
+                  "props": {
+                    "aria-hidden": true,
+                    "style": {
+                      "WebkitBoxOrient": "vertical",
+                      "WebkitLineClamp": 2,
+                      "color": "rgba(255,255,255,0.7)",
+                      "display": "-webkit-box",
+                      "filter": "blur(8.645px)",
+                      "fontFamily": "Poppins",
+                      "fontSize": 23.114,
+                      "fontWeight": 600,
+                      "inset": 0,
+                      "lineHeight": "30.0755px",
+                      "mixBlendMode": "plus-lighter",
+                      "overflow": "hidden",
+                      "pointerEvents": "none",
+                      "position": "absolute",
+                    },
+                  },
+                  "type": "div",
+                },
+                {
+                  "children": [
+                    "Schreib die Überschrift für mein Fotostudio emotionaler",
+                  ],
+                  "props": {
+                    "style": {
+                      "WebkitBoxOrient": "vertical",
+                      "WebkitLineClamp": 2,
+                      "color": "#29294D",
+                      "display": "-webkit-box",
+                      "fontFamily": "Poppins",
+                      "fontSize": 23.114,
+                      "fontWeight": 600,
+                      "lineHeight": "30.0755px",
+                      "overflow": "hidden",
+                      "position": "relative",
+                    },
+                  },
+                  "type": "div",
+                },
+              ],
+              "props": {
+                "style": {
+                  "position": "relative",
+                },
+              },
+              "type": "div",
+            },
+            "props": {
+              "style": {
+                "flex": 1,
+                "minWidth": 0,
+              },
+            },
+            "type": "div",
+          },
+          {
+            "children": {
+              "children": null,
+              "props": {
+                "style": {
+                  "WebkitMaskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                  "WebkitMaskPosition": "center",
+                  "WebkitMaskRepeat": "no-repeat",
+                  "WebkitMaskSize": "contain",
+                  "backgroundColor": "#FFFFFF",
+                  "flexShrink": 0,
+                  "height": 33.75557805140072,
+                  "maskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zMC42NzEgMjIuNjkzLTkuMTk5IDMuNDg5LTMuNDkgOS4xOTlhMS4xMSAxLjExIDAgMCAxLTIuMDc4IDBsLTMuNDktOS4xOTktOS4xOTYtMy40ODlhMS4xMTEgMS4xMTEgMCAwIDEgMC0yLjA3OGw5LjE5OS0zLjQ4OSAzLjQ5LTkuMTk4YTEuMTEgMS4xMSAwIDAgMSAyLjA3NyAwbDMuNDkgOS4xOTggOS4yIDMuNDlhMS4xMSAxLjExIDAgMCAxIDAgMi4wNzd6bS01LjAzNS0xMi4xODcgMy43OTQgMS40NCAxLjQzOSAzLjc5NGEuNTU3LjU1NyAwIDAgMCAxLjA0IDBsMS40MzktMy43OTUgMy43OTQtMS40MzlhLjU1Ni41NTYgMCAwIDAgMC0xLjAzN2wtMy43OTQtMS40NC0xLjQ0LTMuNzk0Yy0uMTY0LS40MzItLjg3NC0uNDMyLTEuMDQgMEwyOS40MyA4LjAzbC0zLjc5NCAxLjQzOWEuNTU2LjU1NiAwIDAgMCAwIDEuMDM3Ii8+PC9zdmc+)",
+                  "maskPosition": "center",
+                  "maskRepeat": "no-repeat",
+                  "maskSize": "contain",
+                  "width": 33.75557805140072,
+                },
+              },
+              "type": "div",
+            },
+            "props": {
+              "style": {
+                "alignItems": "center",
+                "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+                "borderRadius": 9999,
+                "boxShadow": "0 0 11.375px rgba(0,0,0,0.2)",
+                "display": "flex",
+                "flex": "none",
+                "height": 75.01239566977937,
+                "justifyContent": "center",
+                "transform": undefined,
+                "width": 75.01239566977937,
+              },
+            },
+            "type": "div",
+          },
+        ],
+        "props": {},
+        "type": "Symbol(react.fragment)",
+      },
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "backdropFilter": "blur(4.641px) saturate(1.15)",
+          "background": "rgba(255,255,255,0.7)",
+          "borderRadius": 9999,
+          "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1px 1px rgba(255,255,255,0.85)",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "gap": 15.015,
+          "height": 94.00049582679118,
+          "overflow": "hidden",
+          "paddingBottom": 0,
+          "paddingLeft": 30.03,
+          "paddingRight": 9.009,
+          "paddingTop": 0,
+          "position": "relative",
+          "width": 455,
+          "zIndex": 100,
+        },
+      },
+      "type": "div",
+    },
+  ],
+  "props": {
+    "style": {
+      "bottom": 60,
+      "left": 40,
+      "position": "absolute",
+      "width": 455,
+    },
+  },
+  "type": "div",
+}
+`;
+
+exports[`strato output is unchanged > prompt-simple in motion 1`] = `
+{
+  "children": [
+    {
+      "children": null,
+      "props": {
+        "aria-hidden": true,
+        "style": {
+          "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+          "borderRadius": 9999,
+          "filter": "blur(59.15px)",
+          "inset": 0,
+          "mixBlendMode": "hard-light",
+          "opacity": 0.37600000000000006,
+          "position": "absolute",
+          "transform": undefined,
+        },
+      },
+      "type": "div",
+    },
+    {
+      "children": {
+        "children": [
+          {
+            "children": {
+              "children": [
+                {
+                  "children": "Schreib die Überschrift für mein Fotostudio emotionaler",
+                  "props": {
+                    "aria-hidden": true,
+                    "style": {
+                      "WebkitBoxOrient": "vertical",
+                      "WebkitLineClamp": 2,
+                      "color": "rgba(255,255,255,0.7)",
+                      "display": "-webkit-box",
+                      "filter": "blur(8.645px)",
+                      "fontFamily": "Poppins",
+                      "fontSize": 23.114,
+                      "fontWeight": 600,
+                      "inset": 0,
+                      "lineHeight": "30.0755px",
+                      "mixBlendMode": "plus-lighter",
+                      "overflow": "hidden",
+                      "pointerEvents": "none",
+                      "position": "absolute",
+                    },
+                  },
+                  "type": "div",
+                },
+                {
+                  "children": [
+                    "Schreib die Überschrift für mein Fotostudio emotionaler",
+                    {
+                      "children": null,
+                      "props": {
+                        "style": {
+                          "background": "#29294D",
+                          "borderRadius": 1,
+                          "display": "inline-block",
+                          "height": "1em",
+                          "marginLeft": "0.06em",
+                          "verticalAlign": "-0.12em",
+                          "width": "0.08em",
+                        },
+                      },
+                      "type": "span",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "WebkitBoxOrient": "vertical",
+                      "WebkitLineClamp": 2,
+                      "color": "#29294D",
+                      "display": "-webkit-box",
+                      "fontFamily": "Poppins",
+                      "fontSize": 23.114,
+                      "fontWeight": 600,
+                      "lineHeight": "30.0755px",
+                      "overflow": "hidden",
+                      "position": "relative",
+                    },
+                  },
+                  "type": "div",
+                },
+              ],
+              "props": {
+                "style": {
+                  "position": "relative",
+                },
+              },
+              "type": "div",
+            },
+            "props": {
+              "style": {
+                "flex": 1,
+                "minWidth": 0,
+              },
+            },
+            "type": "div",
+          },
+          {
+            "children": {
+              "children": null,
+              "props": {
+                "style": {
+                  "WebkitMaskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zNi45MDEgOC45NjEtNS44ODgtNS44ODhjLTEuMTM0LTEuMTM0LTMuMTE0LTEuMTM0LTQuMjQ5IDBsLTE5LjYxIDE5LjYxYTEuNiAxLjYgMCAwIDAtLjM3My41ODZjLS4wMDMuMDA5LS4wMTIuMDE0LS4wMTQuMDIzTDIuMzIyIDM1LjUxM2ExLjY2NyAxLjY2NyAwIDAgMCAyLjEzNiAyLjEzNmwxMi4yMjItNC40NDVjLjAwOS0uMDAzLjAxNC0uMDEuMDIzLS4wMTVhMS42IDEuNiAwIDAgMCAuNTg2LS4zNzNMMzYuOSAxMy4yMDZhMi45OCAyLjk4IDAgMCAwIC44NzktMi4xMjMgMi45OCAyLjk4IDAgMCAwLS44NzktMi4xMjJNNi42NzYgMzMuMjk3bDIuOTIzLTguMDM2IDUuMTEzIDUuMTEzek0zMi4yMzMgMTMuMTZsLTUuNDItNS40MjEgMi4wNzYtMi4wNzcgNS40MjEgNS40MjF6TTMuNjkxIDcuNzhhLjU1NS41NTUgMCAwIDAgMCAxLjAzOGwzLjc5NSAxLjQzOSAxLjQzOCAzLjc5NGEuNTU1LjU1NSAwIDAgMCAxLjA0IDBsMS40NC0zLjc5NCAzLjc5NC0xLjQ0YS41NTYuNTU2IDAgMCAwIDAtMS4wMzdsLTMuNzk1LTEuNDQtMS40MzktMy43OTNjLS4xNjUtLjQzMy0uODc1LS40MzMtMS4wNCAwTDcuNDg2IDYuMzR6Ii8+PC9zdmc+)",
+                  "WebkitMaskPosition": "center",
+                  "WebkitMaskRepeat": "no-repeat",
+                  "WebkitMaskSize": "contain",
+                  "backgroundColor": "#FFFFFF",
+                  "flexShrink": 0,
+                  "height": 33.75557805140072,
+                  "maskImage": "url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHBhdGggIGQ9Im0zNi45MDEgOC45NjEtNS44ODgtNS44ODhjLTEuMTM0LTEuMTM0LTMuMTE0LTEuMTM0LTQuMjQ5IDBsLTE5LjYxIDE5LjYxYTEuNiAxLjYgMCAwIDAtLjM3My41ODZjLS4wMDMuMDA5LS4wMTIuMDE0LS4wMTQuMDIzTDIuMzIyIDM1LjUxM2ExLjY2NyAxLjY2NyAwIDAgMCAyLjEzNiAyLjEzNmwxMi4yMjItNC40NDVjLjAwOS0uMDAzLjAxNC0uMDEuMDIzLS4wMTVhMS42IDEuNiAwIDAgMCAuNTg2LS4zNzNMMzYuOSAxMy4yMDZhMi45OCAyLjk4IDAgMCAwIC44NzktMi4xMjMgMi45OCAyLjk4IDAgMCAwLS44NzktMi4xMjJNNi42NzYgMzMuMjk3bDIuOTIzLTguMDM2IDUuMTEzIDUuMTEzek0zMi4yMzMgMTMuMTZsLTUuNDItNS40MjEgMi4wNzYtMi4wNzcgNS40MjEgNS40MjF6TTMuNjkxIDcuNzhhLjU1NS41NTUgMCAwIDAgMCAxLjAzOGwzLjc5NSAxLjQzOSAxLjQzOCAzLjc5NGEuNTU1LjU1NSAwIDAgMCAxLjA0IDBsMS40NC0zLjc5NCAzLjc5NC0xLjQ0YS41NTYuNTU2IDAgMCAwIDAtMS4wMzdsLTMuNzk1LTEuNDQtMS40MzktMy43OTNjLS4xNjUtLjQzMy0uODc1LS40MzMtMS4wNCAwTDcuNDg2IDYuMzR6Ii8+PC9zdmc+)",
+                  "maskPosition": "center",
+                  "maskRepeat": "no-repeat",
+                  "maskSize": "contain",
+                  "width": 33.75557805140072,
+                },
+              },
+              "type": "div",
+            },
+            "props": {
+              "style": {
+                "alignItems": "center",
+                "background": "linear-gradient(45deg, #0000FF, #00FFFF)",
+                "borderRadius": 9999,
+                "boxShadow": "0 0 11.375px rgba(0,0,0,0.16000000000000003), 0 0 13.65px rgba(0,255,255,0.4)",
+                "display": "flex",
+                "flex": "none",
+                "height": 75.01239566977937,
+                "justifyContent": "center",
+                "transform": "scale(1.04)",
+                "width": 75.01239566977937,
+              },
+            },
+            "type": "div",
+          },
+        ],
+        "props": {},
+        "type": "Symbol(react.fragment)",
+      },
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "backdropFilter": "blur(4.641px) saturate(1.15)",
+          "background": "rgba(255,255,255,0.7)",
+          "borderRadius": 9999,
+          "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1px 1px rgba(255,255,255,0.85)",
+          "boxSizing": "border-box",
+          "display": "flex",
+          "gap": 15.015,
+          "height": 94.00049582679118,
+          "overflow": "hidden",
+          "paddingBottom": 0,
+          "paddingLeft": 30.03,
+          "paddingRight": 9.009,
+          "paddingTop": 0,
+          "position": "relative",
+          "width": 455,
+          "zIndex": 100,
+        },
+      },
+      "type": "div",
+    },
+  ],
+  "props": {
+    "style": {
+      "bottom": 60,
+      "left": 40,
+      "position": "absolute",
+      "width": 455,
+    },
+  },
+  "type": "div",
+}
+`;

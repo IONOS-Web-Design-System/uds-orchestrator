@@ -105,7 +105,7 @@ describe('STRATO PromptWindow', () => {
   });
   it('an IONOS window is unchanged by the strato branch', () => {
     const ionos = PromptWindow({ variant: 'prompt-simple', brand: 'ionos', ...base, width: 451 } as Parameters<typeof PromptWindow>[0]) as El;
-    expect(ionos.props.style!.background).toBe('rgba(255,255,255,0.88)');
+    expect(ionos.props.style!.background).toBe('#FFFFFF');   // 770:9547 surface/base (was 0.88 glass)
     expect(ionos.props.style!.zIndex).toBe(100);
   });
   it('StratoPromptWindow defaults the icon via PromptWindow when leadingIcon is none', () => {
@@ -113,4 +113,40 @@ describe('STRATO PromptWindow', () => {
     expect(el.type).toBe(StratoPromptWindow);
     expect(el.props.icon).toBe('filled-sparkles');
   });
+});
+
+/** A plain copy of the RENDERED tree: function components are called (as `walk` does), so the
+ *  snapshot holds what STRATO actually paints, down to each masked glyph's style. */
+function expand(el: unknown): unknown {
+  if (el === null || el === undefined || typeof el === 'boolean') return null;
+  if (typeof el !== 'object') return el;
+  if (Array.isArray(el)) return el.map(expand).filter((k) => k !== null);
+  const node = el as { type: unknown; props?: Record<string, unknown> };
+  if (typeof node.type === 'function') return expand((node.type as (p: unknown) => unknown)(node.props));
+  const { children, ...props } = node.props ?? {};
+  return { type: typeof node.type === 'symbol' ? String(node.type) : node.type, props, children: expand(children) };
+}
+
+// Taken on the base commit BEFORE the IONOS prompt-window restyle (Task 11, Figma 770:9547), which
+// touches the shared PromptWindow / brand table: STRATO's element trees must stay byte-identical.
+describe('strato output is unchanged', () => {
+  const cases: Record<string, Record<string, unknown>> = {
+    'prompt-full at rest': { variant: 'prompt-full', label: 'Anforderung KI Website-Generator' },
+    'prompt-simple at rest': { variant: 'prompt-simple', width: 455 },
+    'prompt-full in motion, own icon, no label': {
+      variant: 'prompt-full', leadingIcon: 'filled-chat-ai', glow: 0.5, caret: true, pulse: 1, glowAngleDeg: 300,
+    },
+    'prompt-simple in motion': {
+      variant: 'prompt-simple', width: 455, leadingIcon: 'filled-generative-write', glow: 0.8, caret: true, pulse: 0.5,
+    },
+    'IONOS-only props are ignored': {
+      variant: 'prompt-full', label: 'Anforderung', sendGlyph: 'arrow', actions: ['attach', 'voice'], leadingIcon: 'none',
+    },
+  };
+  for (const [name, over] of Object.entries(cases)) {
+    it(name, () => {
+      const tree = expand(PromptWindow({ brand: 'strato', ...base, ...over } as Parameters<typeof PromptWindow>[0]));
+      expect(tree).toMatchSnapshot();
+    });
+  }
 });

@@ -5,21 +5,22 @@ describe('promptWindow.brands', () => {
   it('uses the 45deg AI gradient — never 135deg', () => {
     // Two shipped rules disagreed; 45deg is confirmed by ionos-ai-features.md AND by
     // pixel-sampling prod run 2ded5927 (blue strongest bottom-left). See spec section 5b.
+    // Still what prompt-full's ring buttons and AiIcon paint; the IONOS send circle is
+    // Visual/KI-Senden at the sheet's 59.47° (ionos/tokens.ts IONOS_AI_GRADIENT).
     expect(AI_GRADIENT_ANGLE_DEG).toBe(45);
     expect(aiGradient('ionos')).toBe('linear-gradient(45deg, #095BB1, #D746F5)');
     expect(aiGradient('ionos')).not.toContain('135deg');
   });
 
-  it('carries the measured IONOS surfaces and faces per variant', () => {
+  it('carries the 770:9547 IONOS surface, face and glow on both variants', () => {
     const b = PROMPT_WINDOW_BRANDS.ionos;
-    expect(b.simple).toEqual({ surface: 'rgba(255,255,255,0.88)', blurPx: 14, face: 'Open Sans' });
-    // BOTH variants are real glass now — translucent nearly-white + a blur that actually takes
-    // effect (an opaque backdrop makes `backdropFilter` a no-op). `prompt-full` previously had
-    // no blur at all and an opaque #F5F5F5/#FFFFFF fill; it now matches `simple`'s material.
-    expect(b.full).toEqual({ surface: 'rgba(255,255,255,0.88)', blurPx: 14, face: 'Overpass' });
-    expect(b.full.surface).toBe('rgba(255,255,255,0.88)');
-    expect(b.text).toBe('#001B41');
-    expect(b.shadow).toBe('0 8px 24px rgba(0,27,65,0.10)');
+    // `surface/base` #FFFFFF, Overpass everywhere (the sheet), no backdrop blur: the old 0.88
+    // glass + blur(14px) is gone, and `prompt-simple` is no longer Open Sans.
+    expect(b.simple).toEqual({ surface: '#FFFFFF', face: 'Overpass' });
+    expect(b.full).toEqual({ surface: '#FFFFFF', face: 'Overpass' });
+    expect(b.text).toBe('#001B41');                                  // `text/base`
+    // `elevation/ai-glow-hell (Vorschlag)`: #D746F5 α0.35, 0/0, blur 24, spread 0.
+    expect(b.shadow).toBe('0px 0px 24px 0px rgba(215,70,245,0.35)');
   });
 
   it('never exposes the retired purple-500', () => {
@@ -32,20 +33,14 @@ describe('promptWindow.brands', () => {
     expect(JSON.stringify(PROMPT_WINDOW_BRANDS)).not.toContain('#F5F5F5');
   });
 
-  it('gives both variants a WORKING blur — translucent surface, non-zero blurPx', () => {
-    // The regression this guards: an opaque surface makes `backdropFilter` a complete no-op.
-    // Asserting the alpha is < 1 (not just "equals this exact string") is what actually pins
-    // "the blur can take effect" — an equality-only check would pass even if some future edit
-    // silently swapped back to an opaque hex with the same shape of assertion.
+  it('IONOS is opaque with no blur — a blur behind an opaque surface would be a no-op', () => {
+    // The previous material (translucent 0.88 + blur 14) was the designer's "real glass" ask;
+    // the redrawn window (770:9547) is solid. Neither variant may carry a blur or a glass alpha.
     const b = PROMPT_WINDOW_BRANDS.ionos;
     for (const variant of [b.simple, b.full] as const) {
-      expect(variant.blurPx).toBe(14);
-      expect(variant.blurPx).toBeGreaterThan(0);
-      const match = variant.surface.match(/^rgba\(\s*255,\s*255,\s*255,\s*([\d.]+)\s*\)$/);
-      expect(match).not.toBeNull();
-      const alpha = Number(match![1]);
-      expect(alpha).toBeLessThan(1);
-      expect(alpha).toBeCloseTo(0.88, 5);
+      expect('blurPx' in variant).toBe(false);
+      expect(variant.surface).not.toMatch(/rgba/);
     }
+    expect(JSON.stringify(b)).not.toContain('0.88');
   });
 });

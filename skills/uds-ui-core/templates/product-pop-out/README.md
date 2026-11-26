@@ -27,22 +27,27 @@ enumerated, so an attempt to reach inside is a compile error.
 | `brand` | `PromptWindowBrand` | Keys `promptWindow.brands.ts`: `ionos` (blue→magenta, white glyph), `strato` (blue→cyan, white glyph, Poppins) |
 | `promptText` | `string` | From `texts.promptText`, so market re-renders can translate it |
 | `actions` | `readonly [PromptAction, PromptAction]` | `prompt-full` only; defaults to `['edit','regenerate']` |
-| `leadingIcon` | `AiIconName \| 'none'` | The gradient-filled AI marker |
-| `sendGlyph` | `'arrow' \| 'paper-plane'` | Flat white on the gradient circle |
-| `width` / `left` / `bottom` | `number` (px) | The window's rect (absolute, z-index 100) |
+| `leadingIcon` | `AiIconName \| 'none'` | STRATO: the AI glyph in the badge / AI button. Ignored on IONOS (no leading marker) |
+| `sendGlyph` | `'arrow' \| 'paper-plane'` | Ignored: the send glyph is fixed on IONOS (`filled-paper-plane`); kept so stored compositions compile |
+| `width` | `number` (px) | The scale basis AND the maximum width: IONOS hugs its content up to it; STRATO renders at it |
+| `left` / `bottom` | `number` (px) | The window's anchor (absolute, z-index 100); it grows right and up |
 
 ## Where every number came from
 
-Figma "Assets for AI" `StkUOHcGRMDXOZWT0E2nft`.
+Figma "Assets for AI" `StkUOHcGRMDXOZWT0E2nft`. IONOS: both variants take the surface, glow and
+type of `770:9547`; `prompt-full` keeps its own `398:4489` geometry.
 
-| | `prompt-simple` (node `398:4507`) | `prompt-full` (node `398:4489`) |
+| | `prompt-simple` (node `770:9547`) | `prompt-full` (node `398:4489`) |
 |---|---|---|
-| measured | 451 x 72, aspect 6.2639 | 420.11 x 163.42, aspect 2.571 |
-| height | derived: `width / 6.2639` | derived: content, bottom-anchored |
-| padding | left `W*0.0576`, right `W*0.0177`, none vertical | `W*0.0494` (one value, all four sides) |
-| gap | `W*0.044` | `W*0.0371` |
-| type | Open Sans, `H*0.236` / `H*0.306` | Overpass, `W*0.0448` / `W*0.0556`, 3-line clamp |
-| controls | send `80.6%` of H, glyph `44%` | two rings `W*0.0833` gap `W*0.0154`, send `W*0.084` |
+| measured | 440 x 56, aspect 7.857 | 420.11 x 163.42, aspect 2.571 |
+| width | `width` = maximum; the window hugs its content (one line, ellipsis at the cap) | `width` = maximum; the window hugs its content (wraps at the cap) |
+| height | derived: `width * 56/440` | derived: content, bottom-anchored |
+| padding | left `W*22/440`; top, right, bottom `H*6/56` | `W*0.0494` (one value, all four sides) |
+| gap | `W*12/440` | `W*0.0371` |
+| type | Overpass 400 `#001B41`, `H*15/56` / `H*20/56` | Overpass 400 `#001B41`, `W*0.0448` / `W*0.0556`, 3-line clamp |
+| controls | send `H*44/56` (Visual/KI-Senden, 59.47°), glyph `22/44` | two rings `W*0.0833` gap `W*0.0154`, send `W*0.084` (59.47°), glyph `44%` |
+| send glyph | `filled-paper-plane`, fixed on IONOS | same |
+| surface | `#FFFFFF`, no blur; glow `0 0 24px rgba(215,70,245,0.35)` | same |
 | radius | `9999` (pill) | `W*0.0309` |
 
 Every inset, gap and radius is a ratio of the window's own `width`, **applied in px** — never a
@@ -63,6 +68,11 @@ The inset is still uniform on `prompt-full` — one value, all four sides — be
 measures it that way. Deriving separate horizontal and vertical insets makes the card look
 skewed. The measured Figma ratios are unchanged; only the basis they multiply is px.
 
+The IONOS box width is `width: 'fit-content'` + `maxWidth: width` (user ruling 2026-11-26: the
+width "is based on what's the content in it, it is not fixed"); every ratio still multiplies the
+`width` prop, never the hugged box. `prompt-full`'s control row carries the ring gap as a floor, so
+a narrow card never lets the send circle touch the second ring.
+
 ## Icons
 
 `system` group only, imported as
@@ -72,7 +82,8 @@ functions (both need runtime CSS, unreliable in Remotion's headless renderer).
 
 **AI icons are gradient-filled** (`background: AI_GRADIENT` + mask); every other glyph is
 flat (`backgroundColor` + mask). The send button is the trap: the *circle* carries the
-gradient, so its *glyph* is flat white. `star` / `filled-star` are never AI icons — and
+gradient, so its *glyph* is flat white (on IONOS always `filled-paper-plane`, whatever
+`sendGlyph` says). `star` / `filled-star` are never AI icons — and
 because `leadingIcon` is typed `AiIconName`, passing one will not compile.
 
 `filled-ai-phone` ships from UDS icon 0.43 (a handset with a sparkle) and is the AI marker for

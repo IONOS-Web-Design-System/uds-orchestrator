@@ -15,47 +15,29 @@ Hardcode the hex values; CSS custom properties do not reliably resolve in a Remo
 
 | Role | `prompt-simple` | `prompt-full` |
 |---|---|---|
-| surface | `rgba(255,255,255,0.88)`, `backdropFilter:'blur(14px)'` | `rgba(255,255,255,0.88)`, `backdropFilter:'blur(14px)'` |
-| text | `Open Sans` 400 | `Overpass` 400 |
+| surface | `#FFFFFF`, no blur | same |
+| text | `Overpass` 400, 1 line | `Overpass` 400 |
 | text colour | `#001B41` | `#001B41` |
-| shadow | `0 8px 24px rgba(0,27,65,0.10)` | same |
+| shadow | `0px 0px 24px 0px rgba(215,70,245,0.35)` | same |
+| send glyph | `filled-paper-plane` | same |
 
-**Both surfaces are real glass** — a translucent nearly-white `rgba(255,255,255,0.88)` backdrop
-with a `blur(14px)` that actually takes effect, per the designer's instruction. `0.88` is this
-codebase's established glass alpha (the floating-highlight rule's "0.88 + backdrop-blur glass",
-carved out for this component specifically — see that rule's exception). `prompt-full` used to
-be opaque (`#FFFFFF`, briefly `#F5F5F5` before that) with NO blur at all; it now shares the same
-alpha and blur as `prompt-simple` so the bar and the card read as one material. Do **not** add a
-`-webkit-backdrop-filter` fallback — verified in the Chromium generation Remotion uses,
-`backdropFilter` is supported unprefixed and the `-webkit-` prefix is not recognised, so it would
-be dead code. Hardcode the value — but if you change it, change the ring button's `padding-box`
-layer below with it, or the ring's centre stops matching the card.
+Figma `770:9547`: a solid white pill with a soft magenta AI glow, no stroke. The old 0.88 glass
++ `blur(14px)` is retired. `prompt-simple` has no leading AI icon; its one line ends in an
+ellipsis. Width `W` is the MAXIMUM: the window hugs its content (`width:'fit-content'`,
+`maxWidth:W`).
 
-**The AI gradient is `linear-gradient(45deg, #095BB1, #D746F5)`** — static, never animated
-or interpolated. This file previously said `135deg`, which contradicted
-`uds-style-guide/rules/ionos-ai-features.md` ("always use a static `45deg` angle"). `45deg`
-is correct: it is what the delivered pixels actually show, confirmed by sampling the send
-button in production run `2ded5927` (blue strongest at the bottom-left, magenta at the
-top-right).
+**Send circle: `linear-gradient(59.47deg, #095BB1 0%, #D746F5 100%)`** (Visual/KI-Senden) —
+static, never animated or interpolated. Its GLYPH is flat `#FFFFFF`: a gradient glyph on a
+gradient fill is invisible, and send is an affordance, not an AI marker — see
+`ionos/product-frame-color.md` "AI Icon Usage Guidelines".
 
-Send button (both variants): the CIRCLE carries the gradient; its GLYPH is flat `#FFFFFF`.
-A gradient glyph on a gradient fill is invisible, and send is an affordance, not an AI
-marker — see `ionos/product-frame-color.md` "AI Icon Usage Guidelines".
-
-`prompt-full`'s two outlined round buttons: transparent centre with a gradient ring, glyph
-`#001B41`:
+`prompt-full`'s two outlined round buttons: transparent centre with a gradient ring at the static
+`45deg` of `uds-style-guide/rules/ionos-ai-features.md` (never `135deg`), glyph `#001B41`:
 
 ```jsx
 border:'1.5px solid transparent',
-background:'linear-gradient(rgba(255,255,255,0.88),rgba(255,255,255,0.88)) padding-box,'
+background:'linear-gradient(#FFFFFF,#FFFFFF) padding-box,'
   + ' linear-gradient(45deg,#095BB1,#D746F5) border-box',
 ```
 
-The padding-box layer intentionally reuses the card's own translucent surface rather than an
-opaque near-white: it keeps the ring's centre from ever drifting off the card's material, at the
-cost of a ~1.6% effective-alpha mismatch at the ring's centre (two 0.88-alpha layers compositing
-lands at ~0.9856) — judged imperceptible, and preferable to the visible hard-edged seam an opaque
-centre would paint against a translucent card.
-
-The faces differ by variant because the design source does: `prompt-simple` is UI text
-(Open Sans), `prompt-full` reads as a prompt statement (Overpass). Keep them as measured.
+The padding-box layer is the card's own surface, so the ring's centre always matches the card.

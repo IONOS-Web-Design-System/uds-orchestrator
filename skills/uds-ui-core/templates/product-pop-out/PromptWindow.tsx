@@ -6,17 +6,25 @@
  * run to run. CONTENT IS OPEN. PLACEMENT IS EXTERNAL: the moderator's contract rect decides
  * where the window sits; this component decides what it looks like.
  *
+ * WIDTH IS THE MAXIMUM (IONOS). User ruling 2026-11-26: "the width of prompt-window, especially
+ * the single line prompt-window is based on what's the content in it, it is not fixed." `width`
+ * stays the scale basis — every inset, gap, radius, the type and the controls derive from it —
+ * and is the cap: the IONOS window hugs its content up to it (`fit-content` + `maxWidth`), grows
+ * to the right from `left`, and past the cap the one-line text ends in an ellipsis (prompt-full
+ * wraps). STRATO still renders at `width`.
+ *
  * Sources: Figma "Assets for AI" `StkUOHcGRMDXOZWT0E2nft`
- *   prompt-simple  node 398:4507  451 x 72        aspect 6.2639
- *   prompt-full    node 398:4489  420.11 x 163.42 aspect 2.571
+ *   prompt-simple  node 770:9547  440 x 56        aspect 7.857 (was 398:4507, 451 x 72)
+ *   prompt-full    node 398:4489  420.11 x 163.42 aspect 2.571; surface, glow and type from 770:9547
  */
 import {
   PROMPT_WINDOW_BRANDS, aiGradient, type PromptWindowBrand,
 } from './promptWindow.brands';
 import {
-  AiIcon, FlatIcon, AI_SVG, SEND_SVG, ACTION_SVG,
+  FlatIcon, SEND_SVG, ACTION_SVG,
   type AiIconName, type PromptAction, type SendGlyph,
 } from './promptWindow.icons';
+import { IONOS_AI_GRADIENT } from './ionos/tokens';
 import { StratoPromptWindow, type StratoMotion } from './promptWindow.strato';
 
 export interface PromptWindowProps extends StratoMotion {
@@ -29,14 +37,19 @@ export interface PromptWindowProps extends StratoMotion {
    * is fixed and only the glyphs are open — that keeps the control row's width closed.
    */
   actions?: readonly [PromptAction, PromptAction];
-  /** The AI marker. Gradient-filled. A star is not expressible here, by design. On STRATO it is
-   *  the glyph inside the gradient badge (full) or the round AI button (simple). */
+  /** STRATO: the AI glyph inside the gradient badge (full) or the round AI button (simple). A star
+   *  is not expressible here, by design. Ignored on IONOS: neither IONOS design draws a leading
+   *  marker (770:9547 has none; 398:4489 never did). Kept so stored compositions still compile. */
   leadingIcon?: AiIconName | 'none';
   /** STRATO `prompt-full` only: the short uppercase context line beside the AI badge
    *  (e.g. "Anforderung KI Website-Generator"). Ignored on IONOS. */
   label?: string;
+  /** Ignored. IONOS always draws the design's `filled-paper-plane` (Visual/KI-Senden, 770:9547);
+   *  STRATO has no send button. Kept so stored compositions passing it still compile. */
   sendGlyph?: SendGlyph;
-  /** px, from the contract rect (or the floating window's own rect). */
+  /** px, from the contract rect (or the floating window's own rect): the scale basis of every
+   *  inset, gap, radius, font and control, and the MAXIMUM width — IONOS hugs its content up to
+   *  it; STRATO renders at it. */
   width: number;
   /** px. The window is ALWAYS a floating entity — absolute, a direct child of the root — never
    *  placed inside an interface (a prompt inside an interface is a drawn field + an AI button). */
@@ -76,24 +89,28 @@ function placement(p: { left: number; bottom: number }): Record<string, string |
  *     HEIGHT, so one measured corner becomes an ellipse — `3.09%` on 484x187 is 14.96px x
  *     5.78px, not the uniform 14.96px corner that was measured.
  * px off `p.width` is the only basis that reproduces the Figma measurement in any containing
- * block at any width. Every Figma ratio below is unchanged; only the basis is.
+ * block at any width. Every Figma ratio below is applied on that basis.
  */
 
-/** prompt-simple ratios. `aspect` is 451/72 from node 398:4507. */
+/** prompt-simple ratios, node 770:9547 (440 x 56): the sheet's px over 440 (W) or 56 (H). H is
+ *  derived from `width`, so both read the same basis — and neither from the hugged box width. */
 export const SIMPLE = {
-  aspect: 6.2639,
-  /**
-   * Fractions of WIDTH, asymmetric by design (3.25:1 left-to-right). The vertical inset is
-   * deliberately absent, not forgotten: `alignItems:'center'` does all the vertical work.
-   */
-  padLeftOfW: 0.0576,
-  padRightOfW: 0.0177,
-  gapOfW: 0.044,
-  fontOfH: 0.236,
-  lineOfH: 0.306,
-  sendOfH: 0.806,
-  glyphOfSend: 0.44,
-  /** px, not a ratio — a pill is a pill at any width. */
+  aspect: 440 / 56,
+  /** Where the text starts. Asymmetric by design: 22 on the left against the circle's 6. */
+  padLeftOfW: 22 / 440,
+  /** Top, right AND bottom: the send circle's inset. The 44/56 circle then fills the content
+   *  height exactly, and `alignItems:'center'` keeps it centred. */
+  insetOfH: 6 / 56,
+  gapOfW: 12 / 440,
+  /** Overpass Regular 15 / 20, one line. */
+  fontOfH: 15 / 56,
+  lineOfH: 20 / 56,
+  /** Visual/KI-Senden, 44 x 44. */
+  sendOfH: 44 / 56,
+  /** The 22 x 22 `filled-paper-plane` frame in the 44 circle. The icon's 40-unit viewBox puts the
+   *  glyph at 16.9 x 14.7 inside it, the sheet's 16.88 x 14.66. */
+  glyphOfSend: 22 / 44,
+  /** px, not a ratio — a pill is a pill at any width (the sheet's 999 paints the same). */
   radius: 9999,
 } as const;
 
@@ -126,10 +143,11 @@ export function SendButton({ size, brand, glyph, glyphRatio }: {
   return (
     // The CIRCLE carries the AI gradient; the GLYPH is flat, in the brand's on-gradient colour. `alignItems:'center'` on
     // the parent row is what gives equal clearance above and below — this button must never
-    // carry its own vertical offset.
+    // carry its own vertical offset. On IONOS it is Visual/KI-Senden (770:9547): the sheet's
+    // 59.47° gradient, no effect. STRATO never renders it (its window draws its own AI circle).
     <div style={{
       flex: 'none', height: size, aspectRatio: 1, borderRadius: 9999,
-      background: aiGradient(brand),
+      background: brand === 'ionos' ? IONOS_AI_GRADIENT : aiGradient(brand),
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
       <FlatIcon svg={SEND_SVG[glyph]} size={size * glyphRatio} colour={PROMPT_WINDOW_BRANDS[brand].onGradient} />
@@ -140,16 +158,10 @@ export function SendButton({ size, brand, glyph, glyphRatio }: {
 /** Exported for the same reason as SendButton: a test invokes it directly to inspect its own
  *  painted style. The composition uses it as a JSX tag.
  *
- *  `surface` is wired straight from `b.full.surface` (now translucent glass, not opaque) — the
- *  same value the card itself paints. That was a deliberate choice, not an oversight: it keeps
- *  the ring's centre unable to drift from the card (the invariant this component's tests pin),
- *  and it means the ring's padding-box layer composites a TRANSLUCENT layer over the
- *  translucent card, landing at ~0.9856 effective alpha against the card's 0.88 — a ~1.6%
- *  mismatch, imperceptible in practice. The alternative — an opaque near-white just for the
- *  ring's centre — was rejected: it would paint a hard-edged opaque disc against a translucent
- *  card, which reads as a visible seam (worst over the composite's transparent root, where
- *  nothing else near the ring is opaque either) — a materially worse defect than a ~1.6% alpha
- *  mismatch nobody can see. */
+ *  `surface` is wired straight from `b.full.surface` — the same value the card itself paints —
+ *  so the ring's centre cannot drift from the card (the invariant this component's tests pin).
+ *  The card is now the solid #FFFFFF of 770:9547, so the centre is solid white: exactly what the
+ *  former 0.88 glass layer composited to over a white card. The ring itself is unchanged. */
 export function RingButton({ action, size, brand, ink, surface }: {
   action: PromptAction; size: number; brand: PromptWindowBrand; ink: string; surface: string;
 }) {
@@ -179,28 +191,30 @@ export function PromptWindow(p: PromptWindowProps) {
     );
   }
   const b = PROMPT_WINDOW_BRANDS[p.brand];
-  const sendGlyph = p.sendGlyph ?? 'arrow';
-  const marker = p.leadingIcon ?? 'filled-sparkles';
+  // IONOS (770:9547): the send glyph is ALWAYS the filled paper plane and there is no leading
+  // marker. `sendGlyph` / `leadingIcon` stay in the props type and are ignored here.
+  const sendGlyph: SendGlyph = 'paper-plane';
+  // `width` is the cap, not the box width: the window hugs its content (see the header).
+  const hug = { width: 'fit-content', maxWidth: p.width };
 
   if (p.variant === 'prompt-simple') {
-    const h = p.width / SIMPLE.aspect;   // height is DERIVED, never a prop
+    const h = p.width / SIMPLE.aspect;   // height is DERIVED from `width`, never a prop
+    const inset = h * SIMPLE.insetOfH;
     return (
       <div style={{
         ...placement(p),
-        width: p.width, height: h, boxSizing: 'border-box',
+        ...hug, height: h, boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: p.width * SIMPLE.gapOfW,
-        paddingTop: 0, paddingRight: p.width * SIMPLE.padRightOfW,
-        paddingBottom: 0, paddingLeft: p.width * SIMPLE.padLeftOfW,
+        paddingTop: inset, paddingRight: inset,
+        paddingBottom: inset, paddingLeft: p.width * SIMPLE.padLeftOfW,
         borderRadius: SIMPLE.radius,
         background: b.simple.surface,
-        backdropFilter: `blur(${b.simple.blurPx}px)`,
         boxShadow: b.shadow,
       }}>
-        {marker !== 'none' && (
-          <AiIcon svg={AI_SVG[marker]} size={h * SIMPLE.fontOfH * 1.15} brand={p.brand} />
-        )}
+        {/* Content-sized (`0 1 auto`), not grow-to-fill: the pill hugs this span; at the cap it
+            shrinks (`minWidth: 0`) and the one line ends in an ellipsis. */}
         <span style={{
-          flex: 1, minWidth: 0, overflow: 'hidden',
+          flex: '0 1 auto', minWidth: 0, overflow: 'hidden',
           whiteSpace: 'nowrap', textOverflow: 'ellipsis',
           color: b.text, fontFamily: b.simple.face, fontWeight: 400,
           fontSize: h * SIMPLE.fontOfH, lineHeight: `${h * SIMPLE.lineOfH}px`,
@@ -214,16 +228,16 @@ export function PromptWindow(p: PromptWindowProps) {
   // prompt-full — NO height. The column grows from its own wrapped line count, anchored on
   // `bottom`, so 1/2/3 lines all fit exactly: under-fill and mid-glyph clipping both become
   // unrepresentable. Safe because the sales badge's Y_MIN derives from the constant-shaped
-  // `salesReservedBand`, not from this live rect.
+  // `salesReservedBand`, not from this live rect. Its width hugs the content up to `width`: long
+  // copy wraps at the cap (as before), short copy gives a narrower card.
   const actions = p.actions ?? (['edit', 'regenerate'] as const);
   return (
     <div style={{
       ...placement(p),
-      width: p.width, boxSizing: 'border-box',
+      ...hug, boxSizing: 'border-box',
       display: 'flex', flexDirection: 'column', gap: p.width * FULL.gapOfW,
       padding: p.width * FULL.padOfW, borderRadius: p.width * FULL.radiusOfW,
       background: b.full.surface,
-      backdropFilter: `blur(${b.full.blurPx}px)`,
       boxShadow: b.shadow,
     }}>
       <span style={{
@@ -233,7 +247,13 @@ export function PromptWindow(p: PromptWindowProps) {
         fontSize: p.width * FULL.fontOfW,
         lineHeight: `${p.width * FULL.lineOfW}px`,
       }}>{p.promptText}</span>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* `gap` is a floor, not a spacing: at the cap `space-between` gives far more. It only
+          shows on a hugged narrow card (short copy, or mid-typing), where the send circle would
+          otherwise touch the second ring. Same value as between the rings. */}
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        gap: p.width * FULL.actionGapOfW,
+      }}>
         <span style={{ display: 'flex', gap: p.width * FULL.actionGapOfW }}>
           {actions.map((a) => (
             <RingButton key={a} action={a} size={p.width * FULL.actionOfW}
