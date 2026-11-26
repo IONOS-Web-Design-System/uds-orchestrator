@@ -30,8 +30,7 @@ hero) is in `product-pop-out/character.md`.
      brand="{brand}"                        // the contract's LITERAL, verbatim
      promptText={texts.promptText ?? ''}    // ALL copy flows through `texts`
      actions={['edit', 'regenerate']}       // prompt-full only; 2 entries
-     leadingIcon="filled-sparkles"          // or the contract's AI icon
-     sendGlyph="arrow"
+     leadingIcon="filled-sparkles"          // STRATO's AI glyph; IONOS ignores it
      width={W} left={X} bottom={B}          // from the contract rect
    />
    ```
@@ -42,8 +41,7 @@ hero) is in `product-pop-out/character.md`.
    | `brand` | a brand-name string literal | Pass the **literal** the contract gives you — NOT the composition's `brand` prop or variable. The prop is typed `'ionos' \| 'strato'` (STRATO is its own design — `strato/prompt-window.md`), so `brand={brand}` does not compile |
    | `promptText` | `string` | Put the contract's copy into `texts.promptText` and pass that — never a literal |
    | `actions` | 2 of `'edit' \| 'regenerate' \| 'attach' \| 'voice'` | `prompt-full` only |
-   | `leadingIcon` | one of `filled-sparkles`, `filled-generative-write`, `filled-generative-wand`, `filled-chat-ai`, `filled-envelope-ai`, `filled-ai-phone`, or `'none'` | Gradient-filled AI marker |
-   | `sendGlyph` | `'arrow' \| 'paper-plane'` | |
+   | `leadingIcon` | one of `filled-sparkles`, `filled-generative-write`, `filled-generative-wand`, `filled-chat-ai`, `filled-envelope-ai`, `filled-ai-phone`, or `'none'` | STRATO: the glyph in its AI badge (full) or button (simple). IONOS ignores it and `sendGlyph` |
    | `width` `left` `bottom` | px | From the contract rect. There is deliberately **no `height`** — the component derives it, and `prompt-full` grows from its own line count |
 
    The component owns padding, gaps, the type ramp, button sizes, radii, surfaces, shadows
@@ -64,7 +62,7 @@ hero) is in `product-pop-out/character.md`.
    ```jsx
    // OUTER: left/top/width/height are the contract's four literals. S = simple, F = full.
    // Numbers are IONOS (hugs: fit-content, maxWidth W). STRATO S: width W, flex:1, gap W*.044,
-   // padL W*.0576, padR W*.0177, font H*.236/H*.306
+   // padL W*.0576, padR W*.0177, font H*.236/H*.306. STRATO F: font W*.0448/W*.0556
    <div style={{ position:'absolute', left:X, top:Y, width:IONOS?'fit-content':W, maxWidth:W, height:H, boxSizing:'border-box',
      display:'flex', ...(S ? { alignItems:'center', gap:W*0.0273,
                                paddingLeft:W*0.05, paddingRight:W*0.0136,
@@ -75,7 +73,7 @@ hero) is in `product-pop-out/character.md`.
        ...(S ? { whiteSpace:'nowrap', textOverflow:'ellipsis', fontFamily:<brand UI face>,
                  fontSize:W*0.034, lineHeight:`${W*0.0455}px` }
              : { display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical',
-                 fontFamily:<brand display face>, fontSize:W*0.0448, lineHeight:`${W*0.0556}px` })
+                 fontFamily:<brand display face>, fontSize:W*0.0341, lineHeight:`${W*0.0455}px` })
      }}>{promptText}</span>
      {/* F only: two outlined round buttons (gradient ring, transparent centre), grouped left */}
      {/* send: AI circle, white glyph (IONOS paper-plane 50%, no leading icon) */}

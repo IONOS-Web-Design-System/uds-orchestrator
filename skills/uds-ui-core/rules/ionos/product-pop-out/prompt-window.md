@@ -22,7 +22,7 @@ Hardcode the hex values; CSS custom properties do not reliably resolve in a Remo
 | send glyph | `filled-paper-plane` | same |
 
 Figma `770:9547`: a solid white pill with a soft magenta AI glow, no stroke. The old 0.88 glass
-+ `blur(14px)` is retired. `prompt-simple` has no leading AI icon; its one line ends in an
+with `blur(14px)` is retired. `prompt-simple` has no leading AI icon; its one line ends in an
 ellipsis. Width `W` is the MAXIMUM: the window hugs its content (`width:'fit-content'`,
 `maxWidth:W`).
 
