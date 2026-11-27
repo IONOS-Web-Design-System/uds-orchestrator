@@ -46,7 +46,7 @@ Shares of the shorter side, px on the 432 box.
 | **Moment in app** (770:9378) | An app window cut by the bottom edge with the feature's own content (rows ending in inline AI thinking blocks for AI work); the ai-tile overlaps its right edge. | `AppWindow`, `InlineAiThinking`, `AiTile` | window ~62% wide (270), top ~20%, left ~13%; rows every ~22%; ai-tile ~35% (M ×1.3), half its width over the window's right edge, centre ~67% down |
 
 - A still shows the end frame: the result in place, the marker landed, and any cursor at its
-  press point (on IONOS it never leaves): its tip at the control's lower right (~80% across and down), off the label.
+  press point (on IONOS it never leaves): its tip at the control's lower right (~90% across, ~85% down), off the label.
 
 ## 5. Pieces
 

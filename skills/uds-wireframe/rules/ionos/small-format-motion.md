@@ -47,7 +47,7 @@ const pop = interpolate(frame, [T.moment, T.moment + 15], [0, 1], { easing: Easi
 ## 4. The cursor (IONOS keeps it)
 
 `cursor.png` at its listed size, ×1.3 from its tip (`transformOrigin: 'top left'`), on the box.
-It enters ~60 px below-right of its press point (the button's lower right, ~80% across and down), inside the 8% margin, fading in over
+It enters ~60 px below-right of its press point (the button's lower right, ~90% across, ~85% down), inside the 8% margin, fading in over
 12–24 frames on the move curve, ending at `T.press`, and presses on the button's `press` frames:
 its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests on that point, off the label.
 
