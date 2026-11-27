@@ -11,8 +11,8 @@ styles: [plain, opaque-embed]
 Animated IONOS canvases with both sides ≤ 512px, in place of `shared/small-format-motion.md`.
 The picture is `small-format.md`: its layouts, pieces, 432 box and ×1.3 wrappers; the Hold is
 its still (result in place, marker landed, cursor at its press position). Curves, the cursor
-click and export-safe properties: `shared/motion-choreography.md`; its section 1 beats and `T`
-give way to section 5 below.
+click (its ring: section 2) and export-safe properties: `shared/motion-choreography.md`; its
+section 1 beats and `T` give way to section 5 below.
 The AI CTA, PromptWindow and text-generation templates are for larger canvases, never here.
 
 ## 2. Principles (`shared/motion-choreography.md` sections 1–3, for small canvases)
@@ -67,11 +67,12 @@ Shares of the duration `D`; each beat's start frame is a constant in `T`.
 - An AI result keeps one `children` stack, its height reserved by a grid cell holding both
   layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, `shimmer`) and the
   result, cross-faded by opacity on their parent `div`s. The glow never changes.
-- The ai-badge lands in its layout's moment (pop curve, scale 0 → 1). On the top pill or the
-  hub's rim: its own `<Img>` in a wrapper that pops. On a card: no `badgeSrc`; the card sits in a
-  wrapper of its width (`position: 'relative'`) and, after it, a `div` (`position: 'absolute',
-  top: 0, right: 0`, `transform: scale(pop)`) holds `<BadgeSlot src={staticFile('ai-badge-m-aus.png')}
-  size={40} />` (`./uds/ionos/parts`): the same badge in the same place, so the Hold is the still.
+- The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's
+  moment (pop curve, scale 0 → 1). On the top pill or the hub's rim: its own `<Img>` in a wrapper
+  that pops. On a card: no `badgeSrc`; the card sits in a wrapper of its width (`position:
+  'relative'`) and, after it, a `div` (`position: 'absolute', top: 0, right: 0`, `transform:
+  scale(pop)`) holds `<BadgeSlot src={staticFile('ai-badge-m-aus.png')} size={40} />`
+  (`./uds/ionos/parts`): same badge, same place: the Hold is the still.
 - A connector is a `div` from the hub's centre, rotated to its disc (`transformOrigin:
   '0 50%'`), behind the hub; its `width` grows 0 → its length on the move curve, and its disc
   fades in as it arrives.
