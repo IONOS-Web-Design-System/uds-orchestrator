@@ -126,7 +126,7 @@ focused element: in the context card's place (key moment), behind the hub or pil
 ## 11. Anti-patterns
 
 - Two AI markers (e.g. an ai-badge with the ai-tile); any marker on a non-AI feature.
-- The AI gradient on a normal button; a `KitButton` here.
+- The AI gradient on a normal button; a `KitButton` or `PromptWindow` here.
 - A product window, browser bar, sidebar or header outside "moment in app"; a UI shrunk to fit.
 - A hand-drawn cursor, badge, button, card or window where the piece or Brand element exists.
 - More than one focused element or glow; the heading or body sentence in the asset.
