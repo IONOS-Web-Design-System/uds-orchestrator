@@ -2,6 +2,7 @@
 name: ionos-wireframe-ai-animations
 description: Ready-to-use Remotion templates for IONOS AI feature moments (AI CTA button, floating prompt window, text-generation area, image-generation area), built on the UDS kit (import from './kit'). Copy directly into Composition.tsx.
 motion: [animation]
+small: false
 metadata:
   tags: ionos, ai, animation, remotion, loading, template
 ---
