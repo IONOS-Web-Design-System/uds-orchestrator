@@ -50,7 +50,7 @@ Templates: `./uds/ionos/<Name>`, props only, never restyled. Brand elements: `st
 | Piece | Use | Fallback (none shipped) |
 |---|---|---|
 | `AiThinkingCard` | the focused card: `title` = the real label, `children` = the control or result. AI: `state="process"` (AI glow; no `children` = thinking lines); an AI result swaps `children`, never `state`. Non-AI: `state="result"` | white card, radius 16, padding 20 |
-| `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on or must be read (the inbox list a summary comes from). Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
+| `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on and must be read, such as the form or list being filled. Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
 | `IllustrationButton` | every button, `size="m"`, blue; `concept="ai"` only when the moment sentence makes the AI button the moment (then no ai-badge or ai-tile) | #1474C4, radius 8, 36px high |
 | `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}` (section 9) | 30px #003D8F bar on white |
 | `InlineAiThinking` | AI work inside the window, `focused={false}` | #FAE7FE, dashed #D746F5 |
