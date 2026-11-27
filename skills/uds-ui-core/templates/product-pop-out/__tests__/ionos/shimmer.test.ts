@@ -18,7 +18,7 @@ vi.mock('remotion', async (importOriginal) => ({
 import { AiThinkingCard } from '../../ionos/AiThinkingCard';
 import { InlineAiThinking } from '../../ionos/InlineAiThinking';
 import {
-  AI_SHIMMER_MIN_CYCLE, AiTextLines, AnimatedAiTextLines, aiShimmerAt, useAiShimmer,
+  AI_SHIMMER_MIN_CYCLE, AI_THINKING_FROM, AiTextLines, AnimatedAiTextLines, aiShimmerAt, useAiShimmer,
 } from '../../ionos/parts';
 import { walk, type StyledEl } from './helpers';
 
@@ -87,12 +87,29 @@ describe('aiShimmerAt: the template clock of the thinking lines', () => {
     expect(aiShimmerAt(0, 1, 30)).toBe(0);
   });
 
+  it('the beat starts where the motion rule starts it: the card at 15 %, InlineAiThinking at 25 %; both end at 45 %', () => {
+    expect(AI_THINKING_FROM).toEqual({ card: 0.15, inline: 0.25 });
+    // D = 150: the card's window is 23 → 68 (one 45-frame cycle), the inline block's 38 → 68 (one 30-frame cycle).
+    expect(aiShimmerAt(30, 150, 30)).toBeGreaterThan(0);
+    expect(aiShimmerAt(30, 150, 30, 0.25)).toBe(0);
+    expect(aiShimmerAt(38, 150, 30, 0.25)).toBe(0);
+    expect(aiShimmerAt(53, 150, 30, 0.25)).toBeCloseTo(1, 12);
+    for (let f = 68; f < 150; f++) {
+      expect(aiShimmerAt(f, 150, 30)).toBe(0);
+      expect(aiShimmerAt(f, 150, 30, 0.25)).toBe(0);
+    }
+    // the default is the card's start
+    for (let f = 0; f < 150; f++) expect(aiShimmerAt(f, 150, 30)).toBe(aiShimmerAt(f, 150, 30, AI_THINKING_FROM.card));
+  });
+
   it('useAiShimmer reads the frame and the video config', () => {
     Object.assign(clock, { frame: 30, durationInFrames: 150, fps: 30 });
     expect(useAiShimmer()).toBe(aiShimmerAt(30, 150, 30));
     expect(useAiShimmer()).toBeGreaterThan(0);
     clock.frame = 0;
     expect(useAiShimmer()).toBe(0);
+    clock.frame = 53;
+    expect(useAiShimmer(0.25)).toBe(aiShimmerAt(53, 150, 30, 0.25));
   });
 });
 
@@ -110,6 +127,11 @@ describe('the thinking lines animate themselves; a number overrides', () => {
     const el = AnimatedAiTextLines({ width: 225 }) as StyledEl;
     expect(el.type).toBe(AiTextLines);
     expect(el.props).toEqual({ width: 225, shimmer: aiShimmerAt(30, 150, 30) });
+    clock.frame = 53;
+    const inline = AnimatedAiTextLines({ width: 225, from: 0.25 }) as StyledEl;
+    expect(inline.props).toEqual({ width: 225, shimmer: aiShimmerAt(53, 150, 30, 0.25) });
+    // AiTextLines hands its beat start to the animated lines
+    expect((AiTextLines({ width: 225, from: 0.25 }) as StyledEl).props).toEqual({ width: 225, from: 0.25 });
   });
 
   it('AiThinkingCard (process) and InlineAiThinking use the same helper', () => {
@@ -117,22 +139,26 @@ describe('the thinking lines animate themselves; a number overrides', () => {
     const inline = ofType(InlineAiThinking({ focused: false }), AiTextLines);
     expect(card).toHaveLength(1);
     expect(inline).toHaveLength(1);
+    expect(card[0].props.from).toBeUndefined(); // the card's beat (15 %) is the default
+    expect(inline[0].props.from).toBe(AI_THINKING_FROM.inline);
     for (const lines of [card[0], inline[0]]) {
       expect(lines.props.shimmer).toBeUndefined();
       expect((AiTextLines(lines.props as { width: number }) as StyledEl).type).toBe(AnimatedAiTextLines);
     }
-    // rendered: at any frame both draw the same phase, and it moves with the frame
+    // rendered: each draws the helper's phase for its beat, it moves with the frame, and both rest from 45 %
     const seen = new Set<string>();
-    for (const frame of [0, 23, 30, 45, 52, 68, 100, 149]) {
+    const phase = (v: number) => `${Math.round(v * 100)}% 0%`;
+    for (const frame of [0, 23, 30, 38, 45, 53, 60, 68, 100, 149]) {
       clock.frame = frame;
       const c = positions(renderToStaticMarkup(createElement(AiThinkingCard, { state: 'process', title: 't' })));
       const i = positions(renderToStaticMarkup(createElement(InlineAiThinking, { focused: false })));
-      const want = `${Math.round(aiShimmerAt(frame, 150, 30) * 100)}% 0%`;
-      expect(c).toEqual([want, want, want]);
-      expect(i).toEqual([want, want, want]);
-      seen.add(want);
+      const wc = phase(aiShimmerAt(frame, 150, 30)), wi = phase(aiShimmerAt(frame, 150, 30, 0.25));
+      expect(c).toEqual([wc, wc, wc]);
+      expect(i).toEqual([wi, wi, wi]);
+      if (frame >= 68) expect([wc, wi]).toEqual(['0% 0%', '0% 0%']);
+      seen.add(wc).add(wi);
     }
-    expect(seen.size).toBeGreaterThan(2);
+    expect(seen.size).toBeGreaterThan(3);
   });
 
   it('a number freezes both pieces at that phase (0 = the sheet gradient)', () => {

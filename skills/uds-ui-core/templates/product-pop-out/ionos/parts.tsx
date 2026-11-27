@@ -19,41 +19,45 @@ const SHORT_BAR = 130;
 
 /** Shortest thinking-line shimmer cycle in frames (`ionos/small-format-motion.md` §3: whole cycles, each ≥ 24). */
 export const AI_SHIMMER_MIN_CYCLE = 24;
+/** Where each piece's thinking beat starts, as a share of the clip (§5): the card's lines (key moment, result) at
+ *  15 %, InlineAiThinking's (moment in app, once its rows have landed) at 25 %. Both end at 45 %. */
+export const AI_THINKING_FROM = { card: 0.15, inline: 0.25 } as const;
 
 /**
  * The thinking-line shimmer at `frame`, the template's one in-progress animation (`ionos/small-format-motion.md`
  * §3/§5): a cosine ping-pong 0 → 1 → 0 over whole cycles (as many ≥ 24-frame cycles as fit) inside the thinking
- * beat, 15 % → 45 % of the clip, the same `Math.round(D * share)` frames as the rule's `T`. Exactly 0 (the sheet
+ * beat, `from` → 45 % of the clip, the same `Math.round(D * share)` frames as the rule's `T`. Exactly 0 (the sheet
  * gradient) before and after it, so the Hold and the still rest on the sheet. When 40 % of D is under 1 s the
  * beats are compressed into D − 1 s (§5), the window with them; a window under one cycle does not shimmer.
  */
-export function aiShimmerAt(frame: number, durationInFrames: number, fps: number): number {
+export function aiShimmerAt(frame: number, durationInFrames: number, fps: number, from: number = AI_THINKING_FROM.card): number {
   const span = 0.4 * durationInFrames < fps ? (durationInFrames - fps) / 0.6 : durationInFrames;
-  const from = Math.round(span * 0.15), to = Math.round(span * 0.45);
-  const cycles = Math.floor((to - from) / AI_SHIMMER_MIN_CYCLE);
-  if (cycles < 1 || frame <= from || frame >= to) return 0;
-  return 0.5 - 0.5 * Math.cos((2 * Math.PI * cycles * (frame - from)) / (to - from));
+  const a = Math.round(span * from), b = Math.round(span * 0.45);
+  const cycles = Math.floor((b - a) / AI_SHIMMER_MIN_CYCLE);
+  if (cycles < 1 || frame <= a || frame >= b) return 0;
+  return 0.5 - 0.5 * Math.cos((2 * Math.PI * cycles * (frame - a)) / (b - a));
 }
 
 /** `aiShimmerAt` on the composition's own frame and duration. Frame-driven only (no CSS animation): export-safe. */
-export function useAiShimmer(): number {
+export function useAiShimmer(from: number = AI_THINKING_FROM.card): number {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
-  return aiShimmerAt(frame, durationInFrames, fps);
+  return aiShimmerAt(frame, durationInFrames, fps, from);
 }
 
 /** `AiTextLines` on the template clock (`useAiShimmer`): what an omitted `shimmer` renders. */
-export function AnimatedAiTextLines({ width }: { width: number }) {
-  return <AiTextLines width={width} shimmer={useAiShimmer()} />;
+export function AnimatedAiTextLines({ width, from }: { width: number; from?: number }) {
+  return <AiTextLines width={width} shimmer={useAiShimmer(from)} />;
 }
 
 /**
  * `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. With no `shimmer` the lines animate themselves
- * (`AnimatedAiTextLines`); a number 0..1 freezes them at that phase, shifting only the gradient position, and 0
- * shows the sheet gradient exactly. AiThinkingCard (process) and InlineAiThinking pass their `shimmer` through.
+ * (`AnimatedAiTextLines`, their beat from `from`, default the card's); a number 0..1 freezes them at that phase,
+ * shifting only the gradient position, and 0 shows the sheet gradient exactly. AiThinkingCard (process) and
+ * InlineAiThinking pass their `shimmer` through.
  */
-export function AiTextLines({ width, shimmer }: { width: number; shimmer?: number }) {
-  if (shimmer === undefined) return <AnimatedAiTextLines width={width} />;
+export function AiTextLines({ width, shimmer, from }: { width: number; shimmer?: number; from?: number }) {
+  if (shimmer === undefined) return <AnimatedAiTextLines width={width} from={from} />;
   const t = Math.min(1, Math.max(0, shimmer));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width }}>
