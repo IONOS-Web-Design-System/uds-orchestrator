@@ -60,14 +60,14 @@ Templates: `./uds/ionos/<Name>`, props only, never restyled. Brand elements: `st
 | `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}` (section 9) | 30px #003D8F bar on white |
 | `InlineAiThinking` | AI work inside the window, `focused={false}` | #FAE7FE, dashed #D746F5 |
 | `AiTile` | moment in app's highlight, `size="m"`, `label` = the feature's real name | AI-gradient tile, radius 16 |
-| `cursor.png` | the only pointer, at its listed size; on the box, never inside a card; a parent scales it ×1.3 from its tip (`transformOrigin: 'top left'`) and presses it; tip at the button's lower right, off the label | absent: a plain arrow |
+| `cursor.png` | the only pointer, at its listed size; on the box, never inside a card; a parent scales it ×1.3 from its tip (`transformOrigin: 'top left'`) and presses it | absent: a plain arrow |
 | `ai-badge-m-aus.png` | the ai-badge, M on the box: centre on the focused element's top-right corner (a disc: its upper-right rim); on a card as `badgeSrc={staticFile('ai-badge-m-aus.png')}` | not listed: a 40px disc, 90° #D746F5→#8212C2, white 24px filled-sparkles |
 
 - Button and ai-tile at ~1.3× (765:5805: 128 × 47): an outer flex `div` reserves the scaled box
   (button: its row × 47; tile: 156 × 156); an inner `div` at its top centre takes `transform:
   scale(1.3)`, `transformOrigin: 'top center'`; never the props.
 - Drawn pieces. Hub: #DBEDF8, its word or glyph #003D8F. Discs: #1474C4, white filled glyph ~50%.
-  Pills: white, radius 8, 62px high, `width: 'fit-content'`, `whiteSpace: 'nowrap'`, 16px padding, min 192: the label whole with its extension, never cut or ellipsised (too wide: scale the cluster down, not a label); a 38px #DBEDF8 tile with a #1474C4 glyph, 16px semibold
+  Pills: white, radius 8, 62px high, `width: 'fit-content'`, `whiteSpace: 'nowrap'`, 16px padding, min 192; the label whole with its extension, never cut (too wide: scale the cluster); a 38px #DBEDF8 tile with a #1474C4 glyph, 16px semibold
   #001B41 label. Glyphs: filled system icons (`# Icon name index`); a named
   service: its catalog logo if listed, never a drawn one.
 - AI glow `0 0 16px rgba(215,70,245,.7), 0 0 64px 8px rgba(215,70,245,.55)`; float shadow
@@ -118,16 +118,17 @@ const { width, height } = useVideoConfig();
 ## 10. Hybrid
 
 A hybrid's generated photo is the context layer: a rounded photo card (radius
-16, `objectFit: 'cover'`, via `staticFile()`, never redrawn), never full-bleed, never inside the
+16, `objectFit: 'cover'`, never redrawn), never full-bleed, never inside the
 focused element: in the context card's place (key moment), behind the hub or pills offset up-left
 (icon story, floating pieces), as the window's content (moment in app).
 
 ## 11. Anti-patterns
 
-- Two AI markers (ai-badge plus ai-tile); any marker on a non-AI feature.
+- Two AI markers; any marker on a non-AI feature.
 - The AI gradient on a normal button; a `KitButton` or `PromptWindow` here.
 - A product window, browser bar, sidebar or header outside "moment in app"; a UI shrunk to fit.
 - More than one focused element or glow.
+- A hand-drawn cursor, badge, button, card or window where a piece or Brand element exists; the heading or body sentence in the asset.
 
 ## 12. The planner sentence
 
