@@ -25,11 +25,11 @@ The AI CTA, PromptWindow and text-generation templates are for larger canvases, 
 
 | Prop | On | Driven by the frame |
 |---|---|---|
-| `shimmer` 0..1 | `AiThinkingCard`, `InlineAiThinking`, `AiTextLines` | whole cycles over its beat (each ≥ 24 frames), 0 outside it |
 | `press` 0..1 | `IllustrationButton` | 0 → 1 (3–4 frames) → 0 (6–8) on the cursor's press |
 | `children` | `AiThinkingCard` | an AI result: the thinking lines turn into it (section 5 below) |
 | `state` | `AiThinkingCard` | never: AI `"process"`, non-AI `"result"` for the whole clip; `"result"` drops the AI glow |
 
+AiThinkingCard (process) and InlineAiThinking animate their own thinking lines; pass nothing (`shimmer={0}` only to freeze).
 Every other prop is fixed for the whole clip: the button keeps its verb (no spinner, no check).
 Move, fade or pop a piece only through a wrapping `div` (for the button and the ai-tile, a `div`
 inside the ×1.3 one, `transformOrigin: 'center'`), never through its props.
@@ -37,8 +37,6 @@ inside the ×1.3 one, `transformOrigin: 'center'`), never through its props.
 ```tsx
 // key moment (interaction); the other layouts' shares: section 5 below
 const T = { act: Math.round(D * 0.15), press: Math.round(D * 0.4), moment: Math.round(D * 0.45), hold: Math.round(D * 0.6) };
-const shimmer = (a: number, b: number, n = 1) =>
-  0.5 - 0.5 * Math.cos(2 * Math.PI * interpolate(frame, [a, b], [0, n], clamp));
 const travel = interpolate(frame, [T.press - 18, T.press], [0, 1], { easing: Easing.bezier(0.45, 0, 0.55, 1), ...clamp });
 const press = interpolate(frame, [T.press, T.press + 3, T.press + 10], [0, 1, 0], clamp);
 const pop = interpolate(frame, [T.moment, T.moment + 15], [0, 1], { easing: Easing.bezier(0.34, 1.56, 0.64, 1), ...clamp });
@@ -58,14 +56,14 @@ Shares of the duration `D`; each beat's start is a constant in `T`.
 | Layout | Beats | The moment |
 |---|---|---|
 | **Key moment, interaction** (765:5805) | context, then focus 0–15%; the cursor's travel ends at `T.press` 40%, presses 40–45%; first result 45–60%; hold | the press and its FIRST result popping where it lands (an appointment in the calendar card); further results fade in 5–8 frames apart, no pop; (AI) the ai-badge lands on the card |
-| **Key moment, result** (765:5806) | context, then the card 0–15%; its thinking lines `shimmer` 15–45%; the result 45–60%; hold | the thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in a `div` whose `width` grows, overflow hidden; entrance curve); (AI) the ai-badge lands on the card |
+| **Key moment, result** (765:5806) | context, then the card 0–15%; its thinking lines shimmer 15–45%; the result 45–60%; hold | the thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in a `div` whose `width` grows, overflow hidden; entrance curve); (AI) the ai-badge lands on the card |
 | **Floating pieces** (765:5807) | pills fade in top first 0–30%, the button with the last; the cursor's travel ends at `T.press` 45%, presses 45–50%; ai-badge 50–60%; hold | the press, then the ai-badge pops on the top pill's corner |
-| **Moment in app** (770:9378) | the window 0–10%, its rows staggered to 25%; `InlineAiThinking` `shimmer` 25–45%; ai-tile 45–60%; hold | the ai-tile enters over the window's edge: scale 0.85 → 1 with opacity on one entrance progress, no overshoot (it carries text) |
-| **Icon story** (765:5803) | a hybrid's photo card 0–15%; hub 15–25% (AI: ai-badge 25–30%); connectors draw 30–50%; discs fade in staggered 35–60%; hold | the hub disc pops; its word or glyph, a sibling layer above it, fades in once the disc has landed; then (AI) the ai-badge lands on its rim |
+| **Moment in app** (770:9378) | the window 0–10%, its rows staggered to 25%, their `InlineAiThinking` shimmering to 45%; ai-tile 45–60%; hold | the ai-tile enters over the window's edge: scale 0.85 → 1 with opacity on one entrance progress, no overshoot (it carries text) |
+| **Icon story** (765:5803) | a hybrid's photo card 0–15%; hub 15–25% (AI: ai-badge 25–30%); connectors draw 30–50%; discs fade in staggered 35–60%; hold | the hub disc pops; its claim mark, a sibling layer above it, fades in once the disc has landed; then (AI) the ai-badge lands on its rim |
 
 - An AI result keeps one `children` stack, its height reserved by a grid cell holding both
-  layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, `shimmer`) and the
-  result, cross-faded by opacity on their parent `div`s. The glow never changes.
+  layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, no `shimmer`: it
+  animates too) and the result, cross-faded by opacity on their parent `div`s. The glow never changes.
 - The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's
   moment (pop curve, scale 0 → 1), always the same way: a 0×0 `div` (`position: 'absolute'`) at
   the corner point (card's top-right, top pill's top-right, hub's upper-right rim) with
