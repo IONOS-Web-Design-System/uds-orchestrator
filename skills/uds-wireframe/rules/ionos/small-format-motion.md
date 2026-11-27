@@ -47,14 +47,13 @@ const pop = interpolate(frame, [T.moment, T.moment + 15], [0, 1], { easing: Easi
 ## 4. The cursor (IONOS keeps it)
 
 `cursor.png` at its listed size, ×1.3 from its tip (`transformOrigin: 'top left'`), on the box.
-It enters ~60 px below-right of its press point, inside the 8% margin, fading in as it travels
+It enters ~60 px below-right of its press point (the button's lower right, ~80% across and down), inside the 8% margin, fading in over
 12–24 frames on the move curve, ending at `T.press`, and presses on the button's `press` frames:
-its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: through the Hold its tip rests just
-right of and below the control's centre, as in the still.
+its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests on that point, off the label.
 
 ## 5. Beats per layout
 
-Shares of the duration `D`; each beat's start frame is a constant in `T`.
+Shares of the duration `D`; each beat's start is a constant in `T`.
 
 | Layout | Beats | The moment |
 |---|---|---|
