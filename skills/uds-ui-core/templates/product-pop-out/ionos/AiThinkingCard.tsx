@@ -9,6 +9,8 @@ const PADDING = 20;
 /** Third bar of the result card's grey lines: fixed 150 (capped at the content width). */
 const RESULT_SHORT_BAR = 150;
 
+/** `state="process"` draws thinking lines that animate themselves on the template clock (`useAiShimmer`, the same
+ *  as InlineAiThinking): pass no `shimmer`; a number freezes them (`0` = the sheet gradient). */
 export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, children }: {
   state: 'process' | 'result'; title: string; width?: number; badgeSrc?: string; shimmer?: number; children?: ReactNode;
 }) {

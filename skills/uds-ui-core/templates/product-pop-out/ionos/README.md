@@ -7,6 +7,13 @@ state) and the placement. There is no `style`, `className`, `height` or padding 
 
 Colours are hardcoded hex from the sheet (the Figma token name sits in a comment); shared values
 are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`.
+The thinking lines animate themselves: `AiTextLines`, and so `AiThinkingCard` (process) and `InlineAiThinking`,
+run one frame-driven shimmer, `useAiShimmer()` in `parts.tsx` (no CSS animation, export-safe): a cosine
+ping-pong over whole ≥ 24-frame cycles in the thinking beat, 15 % → 45 % of the clip, exactly 0 (the sheet
+gradient) outside it, in the Hold and on the still (`ionos/small-format-motion.md` §3/§5). Omit `shimmer`;
+a number 0..1 only freezes the lines (`shimmer={0}` = the sheet gradient).
+`SubContentCard` stretches its children to the inner width (width − 40). `IllustrationButton` trims its label
+to cap height (`text-box: trim-both cap alphabetic`, as the sheet's leading trim) and centres it on both axes.
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 
@@ -14,8 +21,8 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
 | `AppWindow` | `productName`, `width`, `height`, `children?` | `770:9486` |
-| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?`, `children?` | `770:9525` (process), `770:9531` (result) |
+| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
-| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` | `770:9557`, focused `770:9554` |
+| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?` | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |

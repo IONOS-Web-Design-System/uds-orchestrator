@@ -7,6 +7,8 @@ const HEIGHT = 71;
 const INSET_X = 17.5;
 const INSET_Y = 15.5;
 
+/** The thinking lines animate themselves on the template clock (`useAiShimmer`, the same as AiThinkingCard's
+ *  process state): pass no `shimmer`; a number freezes them (`0` = the sheet gradient). */
 export function InlineAiThinking({ focused, width = 260, badgeSrc, shimmer }: {
   focused: boolean; width?: number; badgeSrc?: string; shimmer?: number;
 }) {

@@ -1,8 +1,8 @@
 /**
- * Shared IONOS pieces: skeleton bar, AI text lines, dashed AI frame, KI-Badge slot.
+ * Shared IONOS pieces: skeleton bar, AI text lines and their shimmer clock, dashed AI frame, KI-Badge slot.
  * Geometry is closed (sheet values); no style passthrough.
  */
-import { Img } from 'remotion';
+import { Img, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AI_LINE_GRADIENT_LOOP, ELEVATION_MD_FILTER, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './tokens';
 
 const TONE = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
@@ -17,8 +17,43 @@ export function SkeletonBar({ width, tone, height = 8 }: { width: number; tone: 
 /** Third bar of `Visual/KI-Textlinien` is a fixed 130px (240/240/130 and 225/225/130), capped at width. */
 const SHORT_BAR = 130;
 
-/** `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. `shimmer` 0..1 shifts only the gradient position; 0 (default) shows the sheet gradient exactly. */
-export function AiTextLines({ width, shimmer = 0 }: { width: number; shimmer?: number }) {
+/** Shortest thinking-line shimmer cycle in frames (`ionos/small-format-motion.md` §3: whole cycles, each ≥ 24). */
+export const AI_SHIMMER_MIN_CYCLE = 24;
+
+/**
+ * The thinking-line shimmer at `frame`, the template's one in-progress animation (`ionos/small-format-motion.md`
+ * §3/§5): a cosine ping-pong 0 → 1 → 0 over whole cycles (as many ≥ 24-frame cycles as fit) inside the thinking
+ * beat, 15 % → 45 % of the clip, the same `Math.round(D * share)` frames as the rule's `T`. Exactly 0 (the sheet
+ * gradient) before and after it, so the Hold and the still rest on the sheet. When 40 % of D is under 1 s the
+ * beats are compressed into D − 1 s (§5), the window with them; a window under one cycle does not shimmer.
+ */
+export function aiShimmerAt(frame: number, durationInFrames: number, fps: number): number {
+  const span = 0.4 * durationInFrames < fps ? (durationInFrames - fps) / 0.6 : durationInFrames;
+  const from = Math.round(span * 0.15), to = Math.round(span * 0.45);
+  const cycles = Math.floor((to - from) / AI_SHIMMER_MIN_CYCLE);
+  if (cycles < 1 || frame <= from || frame >= to) return 0;
+  return 0.5 - 0.5 * Math.cos((2 * Math.PI * cycles * (frame - from)) / (to - from));
+}
+
+/** `aiShimmerAt` on the composition's own frame and duration. Frame-driven only (no CSS animation): export-safe. */
+export function useAiShimmer(): number {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  return aiShimmerAt(frame, durationInFrames, fps);
+}
+
+/** `AiTextLines` on the template clock (`useAiShimmer`): what an omitted `shimmer` renders. */
+export function AnimatedAiTextLines({ width }: { width: number }) {
+  return <AiTextLines width={width} shimmer={useAiShimmer()} />;
+}
+
+/**
+ * `Visual/KI-Textlinien`: three 8px bars (radius 4), gap 8. With no `shimmer` the lines animate themselves
+ * (`AnimatedAiTextLines`); a number 0..1 freezes them at that phase, shifting only the gradient position, and 0
+ * shows the sheet gradient exactly. AiThinkingCard (process) and InlineAiThinking pass their `shimmer` through.
+ */
+export function AiTextLines({ width, shimmer }: { width: number; shimmer?: number }) {
+  if (shimmer === undefined) return <AnimatedAiTextLines width={width} />;
   const t = Math.min(1, Math.max(0, shimmer));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width }}>

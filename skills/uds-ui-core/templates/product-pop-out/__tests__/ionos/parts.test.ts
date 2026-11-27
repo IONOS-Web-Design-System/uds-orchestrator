@@ -39,7 +39,8 @@ describe('SkeletonBar height', () => {
 });
 
 describe('AiTextLines', () => {
-  const bars = (w: number, shimmer?: number) =>
+  // A number freezes the lines at that phase; with none they animate (AnimatedAiTextLines, shimmer.test.ts).
+  const bars = (w: number, shimmer = 0) =>
     kids(AiTextLines({ width: w, shimmer }) as StyledEl);
 
   it('draws three bars from the AI line gradient, widths scaled to width', () => {
@@ -55,11 +56,11 @@ describe('AiTextLines', () => {
     expect(bars(100).map((x) => style(x).width)).toEqual([100, 100, 100]);
   });
 
-  it('by default each bar shows the sheet gradient #D746F5 0% -> #FAE7FE 100% across its own width', () => {
+  it('at rest (shimmer 0) each bar shows the sheet gradient #D746F5 0% -> #FAE7FE 100% across its own width', () => {
     expect(AI_LINE_GRADIENT).toBe('linear-gradient(90deg, #D746F5 0%, #FAE7FE 100%)');
-    const def = bars(240), zero = bars(240, 0);
-    expect(def.map((x) => style(x))).toEqual(zero.map((x) => style(x)));
-    for (const x of def) {
+    const zero = bars(240, 0), clampedLow = bars(240, -1);
+    expect(clampedLow.map((x) => style(x))).toEqual(zero.map((x) => style(x)));
+    for (const x of zero) {
       // 200% wide, left half visible: the loop's 0%..50% is the sheet ramp stretched to the bar.
       expect(style(x).backgroundSize).toBe('200% 100%');
       expect(style(x).backgroundPosition).toBe('0% 0%');
