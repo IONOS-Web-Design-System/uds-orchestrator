@@ -20,7 +20,10 @@
  *       slot texts plus the hybrid badge slot, the product-icon-for-claim and verbatim-label
  *       sentences (a size squeeze must not cut them unseen), and the layout-test line verbatim
  *       on a line of its own (the moderator and agent-svc lines paraphrase it, so it must not
- *       drift unseen either).
+ *       drift unseen either). When `rules/ionos/small-format.md` is present, it carries the IONOS
+ *       planner sentence and the IONOS layout test verbatim, each on a line of its own, word for
+ *       word as the Phase 2 global constraints give them (the moderator's planner line copies the
+ *       sentence and its drift test reads this file only when the moderator's skills head has it).
  *   (c) no per-brand small-format file survives except the two IONOS same-path replacements,
  *       `rules/ionos/small-format.md` and `rules/ionos/small-format-motion.md`. Since Phase 2 a
  *       brand file REPLACES the shared file at the same relative path when it matches the render
@@ -109,6 +112,20 @@ const LAYOUT_TEST =
   'on that thing; a recurring action on things — backup, sync, monitoring, every night — is a ' +
   '**station** beside them; a claim spanning several things — included, all domains, everywhere — ' +
   'is a **cover** over them; when the body names nothing to show, **centre**.';
+
+/** IONOS small format (IONOS illustration Phase 2, global constraints): the planner sentence and the
+ *  layout-choice test, each on a line of its own in `rules/ionos/small-format.md`. The moderator's
+ *  planner line copies the sentence; agent-svc's guidance names its four layouts. */
+const IONOS_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format.md');
+const IONOS_PLANNER_SENTENCE =
+  'IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; ' +
+  'the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.';
+const IONOS_LAYOUT_TEST =
+  'Layout test: a user action on one control → key moment (interaction); several items handled together ' +
+  '(upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the ' +
+  'result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone); a lasting ' +
+  'claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a ' +
+  'process over a claim.';
 
 /** The type test — one line, byte-identical in the motion rule (codegen) and `small-format.md`
  *  (planner). */
@@ -208,6 +225,17 @@ if (!existsSync(RULE)) {
     if (typeLines.length !== 1 || motionTypeLines.length !== 1 || typeLines[0] !== motionTypeLines[0]) {
       fail('b', 'the type-test line in small-format.md and small-format-motion.md differ (or are not exactly one each)');
     }
+  }
+}
+
+// (b), IONOS: the planner sentence and the layout test, verbatim, when the IONOS rule is present.
+if (existsSync(IONOS_RULE)) {
+  const lines = readFileSync(IONOS_RULE, 'utf8').split('\n');
+  if (!lines.includes(IONOS_PLANNER_SENTENCE)) {
+    fail('b', `${rel(IONOS_RULE)} lacks the IONOS planner sentence verbatim, on a line of its own`);
+  }
+  if (!lines.includes(IONOS_LAYOUT_TEST)) {
+    fail('b', `${rel(IONOS_RULE)} lacks the IONOS layout test verbatim, on a line of its own`);
   }
 }
 
