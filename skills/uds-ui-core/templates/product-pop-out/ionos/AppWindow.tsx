@@ -22,7 +22,7 @@ export function AppWindow({ productName, width, height, children }: {
       }}>
         <FlatIcon svg={ionosMark} size={37.7} height={11} colour={TEXT_INVERT} />
         <div style={{
-          fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 12.5, lineHeight: '12.5px',
+          fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 12.5, lineHeight: '16px',
           color: TEXT_INVERT, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
         }}>{productName}</div>
       </div>

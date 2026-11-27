@@ -7,6 +7,7 @@ import { IllustrationButton } from '../../ionos/IllustrationButton';
 import { InlineAiThinking } from '../../ionos/InlineAiThinking';
 import { SubContentCard } from '../../ionos/SubContentCard';
 import { AiTextLines, SkeletonBar } from '../../ionos/parts';
+import { FlatIcon } from '../../promptWindow.icons';
 import { walk, type StyledEl } from './helpers';
 
 const LONG = 'Automatische Zusammenfassung aller eingehenden Kundenanrufe';
@@ -91,5 +92,26 @@ describe('robustness: long copy stays inside the piece', () => {
   it('InlineAiThinking inner width is clamped at a tiny width', () => {
     const lines = walk(InlineAiThinking({ focused: false, width: 20 })).find((n) => n.type === AiTextLines);
     expect(lines!.props.width as number).toBeGreaterThanOrEqual(0);
+  });
+
+  it('labels leave room for descenders (line box taller than the font)', () => {
+    const b = style(holding(IllustrationButton({ size: 's', label: 'Gypj' }), 'Gypj'));
+    const m = style(holding(IllustrationButton({ size: 'm', label: 'Gypj' }), 'Gypj'));
+    expect(b.lineHeight as number).toBeGreaterThanOrEqual(1.2);
+    expect(m.lineHeight as number).toBeGreaterThanOrEqual(1.2);
+    const a = style(holding(AppWindow({ productName: 'Gypj', width: 200, height: 100 }), 'Gypj'));
+    expect(parseFloat(a.lineHeight as string)).toBeGreaterThanOrEqual(12.5 * 1.2);
+  });
+
+  it('siblings of ellipsised text never shrink', () => {
+    const icon = (n: StyledEl) => style(FlatIcon(n.props as never) as StyledEl).flexShrink;
+    const btn = IllustrationButton({ size: 's', label: LONG, icon: 'x.svg' }) as StyledEl;
+    const fi = walk(btn).find((n) => n.type === FlatIcon)!;
+    expect(icon(fi)).toBe(0);
+    const app = walk(AppWindow({ productName: LONG, width: 180, height: 100 })).find((n) => n.type === FlatIcon)!;
+    expect(icon(app)).toBe(0);
+    const bw = walk(BrowserWindow({ url: LONG, width: 180, height: 100 }));
+    const fixed = bw.filter((n) => style(n).flexShrink === 0);
+    expect(fixed.length).toBeGreaterThanOrEqual(4); // 3 dots + spacer
   });
 });

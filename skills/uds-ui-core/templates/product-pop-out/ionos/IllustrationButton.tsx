@@ -12,7 +12,7 @@ import { aiGradient, BUTTON_BLUE, FONT_FAMILY, RADIUS_BUTTON, TEXT_INVERT } from
  * each size uses the sheet's reference box with an icon: S 109×28 gives 23.53°, M 131×36 gives 24.98°.
  *
  * Text: the sheet trims to cap height (CSS `text-box`, unverified in Remotion), so the label uses
- * lineHeight 1 and is centred vertically in the fixed-height button instead.
+ * lineHeight 1.25 (overflow:hidden must not clip descenders) and is centred vertically in the fixed-height button instead.
  */
 const SPEC = {
   s: { h: 28, padX: 12, gap: 6, icon: 14, font: 13, angle: 23.53, maxW: 280 },
@@ -34,7 +34,7 @@ export function IllustrationButton({ size, label, icon, concept = 'default', pre
       {icon ? <FlatIcon svg={icon} size={s.icon} colour={TEXT_INVERT} /> : null}
       <div style={{
         color: TEXT_INVERT, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: s.font,
-        lineHeight: 1, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
+        lineHeight: 1.25, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
       }}>{label}</div>
     </div>
   );
