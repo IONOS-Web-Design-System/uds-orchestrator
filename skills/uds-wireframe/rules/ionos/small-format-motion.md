@@ -19,7 +19,7 @@ The AI CTA, PromptWindow and text-generation templates are for larger canvases, 
 
 - ONE moment per layout (section 5 below); only its non-text layers overshoot (the pop curve), with at most one soft press ring (opacity ≤ 0.55 → 0, white; #001B41 on a transparent or light canvas). Everything else enters once on the entrance curve, staggered 5–8 frames, drift ≤ 6 px; after the moment nothing pops, and nothing recoils.
 - Text never moves: a text-bearing piece (card, pill, button, ai-tile, the hub's word) never overshoots; its entrance ends at exactly scale 1, then it holds still (only the button's `press` moves it). The canvas stays quiet: no background device.
-- Frame-driven only (`useCurrentFrame`, clamped `interpolate`, a snapped `spring`), never CSS animation; never animate `boxShadow` or `filter`: the AI glow arrives with its piece's opacity.
+- Frame-driven only (`useCurrentFrame`, clamped `interpolate`, a snapped `spring`), no CSS animation; never animate `boxShadow` or `filter`: the AI glow arrives with its piece's opacity.
 
 ## 3. Template motion props
 
@@ -68,11 +68,11 @@ Shares of the duration `D`; each beat's start frame is a constant in `T`.
   layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, `shimmer`) and the
   result, cross-faded by opacity on their parent `div`s. The glow never changes.
 - The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's
-  moment (pop curve, scale 0 → 1). On the top pill or the hub's rim: its own `<Img>` in a wrapper
-  that pops. On a card: no `badgeSrc`; the card sits in a wrapper of its width (`position:
-  'relative'`) and, after it, a `div` (`position: 'absolute', top: 0, right: 0`, `transform:
-  scale(pop)`) holds `<BadgeSlot src={staticFile('ai-badge-m-aus.png')} size={40} />`
-  (`./uds/ionos/parts`): same badge, same place: the Hold is the still.
+  moment (pop curve, scale 0 → 1), always the same way: a 0×0 `div` (`position: 'absolute'`) at
+  the corner point (card's top-right, top pill's top-right, hub's upper-right rim) with
+  `transform: scale(pop)` holds `<BadgeSlot src={staticFile('ai-badge-m-aus.png')} size={40} />`
+  (`./uds/ionos/parts`; any wrapper). On a card: no `badgeSrc`; the `div` follows the
+  card's relative wrapper at `top: 0, right: 0`. The Hold is the still.
 - A connector is a `div` from the hub's centre, rotated to its disc (`transformOrigin:
   '0 50%'`), behind the hub; its `width` grows 0 → its length on the move curve, and its disc
   fades in as it arrives.

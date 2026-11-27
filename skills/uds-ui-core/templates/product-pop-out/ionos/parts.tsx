@@ -66,7 +66,12 @@ export function DashedAiFrame({ width, height, radius }: { width: number; height
   );
 }
 
-/** KI-Badge: centre on the parent's top-right corner. The catalog PNG has no shadow, so it is added here. */
+/**
+ * KI-Badge: centre on the parent's top-right corner. The catalog PNG has no shadow, so it is added here.
+ * `maxWidth/maxHeight: 'none'` is load-bearing: Tailwind preflight sets `img { max-width: 100% }`, and an
+ * absolute img resolves that against its containing block. In a 0x0 anchor the badge lays out 0px wide and
+ * paints nothing (same opt-out as strato-stage/styles.ts).
+ */
 export function BadgeSlot({ src, size }: { src?: string; size: 24 | 40 | 64 }) {
   if (!src) return null;
   return (
@@ -78,6 +83,8 @@ export function BadgeSlot({ src, size }: { src?: string; size: 24 | 40 | 64 }) {
         right: -size / 2,
         width: size,
         height: size,
+        maxWidth: 'none',
+        maxHeight: 'none',
         filter: ELEVATION_MD_FILTER,
       }}
     />

@@ -94,6 +94,12 @@ describe('BadgeSlot', () => {
     expect(s.filter).toBe(ELEVATION_MD_FILTER);
     expect(el.props.src).toBe('badge.png');
   });
+
+  it('opts out of the Tailwind preflight img max-width, so a 0-wide host cannot collapse it', () => {
+    const s = style(BadgeSlot({ src: 'badge.png', size: 40 }) as StyledEl);
+    expect(s.maxWidth).toBe('none');
+    expect(s.maxHeight).toBe('none');
+  });
 });
 
 describe('DashedAiFrame', () => {

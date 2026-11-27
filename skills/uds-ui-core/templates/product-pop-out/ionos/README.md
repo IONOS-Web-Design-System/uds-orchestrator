@@ -6,7 +6,7 @@ shadows live inside the template; the caller supplies only the enumerated props 
 state) and the placement. There is no `style`, `className`, `height` or padding passthrough.
 
 Colours are hardcoded hex from the sheet (the Figma token name sits in a comment); shared values
-are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`.
+are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`.
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 
