@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Guard — small canvases (both sides ≤ 512px) have ONE grammar: the highlight moment.
+ * Guard — small canvases (both sides ≤ 512px) have ONE shared grammar: the highlight moment.
+ * IONOS alone replaces it with its own rule at the same relative path (see (c)).
  *
  * The rule lives in `skills/uds-wireframe/rules/shared/small-format.md` and is inlined verbatim
  * into two prompts: the moderator planner (which writes the brief) and agent-svc codegen (which
@@ -20,7 +21,14 @@
  *       sentences (a size squeeze must not cut them unseen), and the layout-test line verbatim
  *       on a line of its own (the moderator and agent-svc lines paraphrase it, so it must not
  *       drift unseen either).
- *   (c) the two per-brand small-format files are gone.
+ *   (c) no per-brand small-format file survives except the two IONOS same-path replacements,
+ *       `rules/ionos/small-format.md` and `rules/ionos/small-format-motion.md`. Since Phase 2 a
+ *       brand file REPLACES the shared file at the same relative path when it matches the render
+ *       (agent-svc `appendInlinedRules`; the moderator planner loads the brand file first), so
+ *       these two are legitimate. Each may be absent; when present its frontmatter must carry
+ *       `small: true` (the shared file's scope; without it the IONOS rule would reach larger
+ *       canvases too). Every other `small-format*.md` outside `shared/` (e.g.
+ *       `strato/small-format.md`, the retired two-layout brand rules) stays forbidden.
  *   (d) no file under `skills/` still teaches the retired layouts or their pattern names.
  *       Matched with any whitespace between words, so a phrase split across a line wrap is
  *       still found. node_modules is skipped (vendored, never inlined). The wireframe rules that
@@ -57,10 +65,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS = join(ROOT, 'skills');
 const WIREFRAME_RULES = join(SKILLS, 'uds-wireframe', 'rules');
 const RULE = join(WIREFRAME_RULES, 'shared', 'small-format.md');
-const DELETED = [
+/** The only per-brand small-format files allowed (same-path IONOS replacements, (c)). */
+const BRAND_SMALL_ALLOWED = new Set([
   join(WIREFRAME_RULES, 'ionos', 'small-format.md'),
-  join(WIREFRAME_RULES, 'strato', 'small-format.md'),
-];
+  join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md'),
+]);
 
 const FRONTMATTER = '---\nsmall: true\n---';
 const MAX_CHARS = 14900;
@@ -202,9 +211,19 @@ if (!existsSync(RULE)) {
   }
 }
 
-// ── (c): the per-brand files are gone ───────────────────────────────────────
-for (const file of DELETED) {
-  if (existsSync(file)) fail('c', `${rel(file)} still exists`);
+// ── (c): per-brand small-format files — only the two IONOS replacements ──────
+const scopedSmall = (text) => /^small:\s*true\s*$/m.test(text.match(FM)?.[1] ?? '');
+if (existsSync(WIREFRAME_RULES)) {
+  for (const file of walk(WIREFRAME_RULES)) { // `walk` is hoisted from (d)
+    const parts = relative(WIREFRAME_RULES, file).split(/[\\/]/);
+    const name = parts[parts.length - 1];
+    if (parts[0] === 'shared' || !name.startsWith('small-format') || !name.endsWith('.md')) continue;
+    if (!BRAND_SMALL_ALLOWED.has(file)) {
+      fail('c', `${rel(file)} is a per-brand small-format file (only ionos/small-format.md and ionos/small-format-motion.md may replace the shared ones)`);
+    } else if (!scopedSmall(readFileSync(file, 'utf8'))) {
+      fail('c', `${rel(file)} lacks \`small: true\` in its frontmatter (a same-path replacement keeps the shared file's small scope)`);
+    }
+  }
 }
 
 // ── (d): no retired layout anywhere under skills/ ───────────────────────────
