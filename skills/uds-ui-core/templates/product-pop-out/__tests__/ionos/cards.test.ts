@@ -129,4 +129,21 @@ describe('SubContentCard', () => {
     expect(text(el)).toBe('mine');
     expect(ofType(el, SkeletonBar)).toHaveLength(0);
   });
+
+  // R2 T1: generated content filled only the left side (children shrink-wrapped under flex-start).
+  it('a child with no explicit width gets the full inner width (width − 40)', () => {
+    for (const width of [260, 331]) {
+      const el = SubContentCard({ tone: 'dark', width, children: createElement('div', null, 'row') }) as StyledEl;
+      const s = style(el);
+      // A column flex item with an auto width stretches to the content box: width − 2 × padding.
+      expect(s.display).toBe('flex');
+      expect(s.flexDirection).toBe('column');
+      expect(s.alignItems).toBe('stretch');
+      expect(s.boxSizing).toBe('border-box');
+      expect(s.width).toBe(width);
+      expect(s.padding).toBe(20);
+    }
+    // The default skeleton bars keep their explicit widths (stretch only fills an auto width).
+    expect(ofType(SubContentCard({ tone: 'light' }), SkeletonBar).map((b) => b.props.width)).toEqual([140, 220, 200, 170]);
+  });
 });
