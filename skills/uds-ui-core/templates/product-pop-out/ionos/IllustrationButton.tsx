@@ -15,8 +15,8 @@ import { aiGradient, BUTTON_BLUE, FONT_FAMILY, RADIUS_BUTTON, TEXT_INVERT } from
  * lineHeight 1 and is centred vertically in the fixed-height button instead.
  */
 const SPEC = {
-  s: { h: 28, padX: 12, gap: 6, icon: 14, font: 13, angle: 23.53 },
-  m: { h: 36, padX: 16, gap: 8, icon: 16, font: 15, angle: 24.98 },
+  s: { h: 28, padX: 12, gap: 6, icon: 14, font: 13, angle: 23.53, maxW: 280 },
+  m: { h: 36, padX: 16, gap: 8, icon: 16, font: 15, angle: 24.98, maxW: 320 },
 } as const;
 
 export function IllustrationButton({ size, label, icon, concept = 'default', press = 0 }: {
@@ -26,7 +26,7 @@ export function IllustrationButton({ size, label, icon, concept = 'default', pre
   const p = Math.min(1, Math.max(0, press));
   return (
     <div style={{
-      height: s.h, boxSizing: 'border-box', padding: `0 ${s.padX}px`, borderRadius: RADIUS_BUTTON,
+      height: s.h, maxWidth: s.maxW, boxSizing: 'border-box', padding: `0 ${s.padX}px`, borderRadius: RADIUS_BUTTON,
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: s.gap,
       ...(concept === 'ai' ? { background: aiGradient(s.angle) } : { backgroundColor: BUTTON_BLUE }),
       transform: `scale(${1 - 0.06 * p})`,
@@ -34,7 +34,7 @@ export function IllustrationButton({ size, label, icon, concept = 'default', pre
       {icon ? <FlatIcon svg={icon} size={s.icon} colour={TEXT_INVERT} /> : null}
       <div style={{
         color: TEXT_INVERT, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: s.font,
-        lineHeight: 1, whiteSpace: 'nowrap',
+        lineHeight: 1, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
       }}>{label}</div>
     </div>
   );

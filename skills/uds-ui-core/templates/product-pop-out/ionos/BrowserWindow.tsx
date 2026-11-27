@@ -30,11 +30,11 @@ export function BrowserWindow({ url, width, height, children }: {
           boxSizing: 'border-box', paddingTop: 2, paddingBottom: 2, paddingLeft: 10, paddingRight: 10,
           borderRadius: 999, backgroundColor: SURFACE_BASE,
           fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 10, lineHeight: '13px',
-          color: BROWSER_URL_TEXT, whiteSpace: 'nowrap',
+          color: BROWSER_URL_TEXT, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
         }}>{url}</div>
       </div>
       <div style={{
-        height: height - BAR_HEIGHT, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
+        height: Math.max(0, height - BAR_HEIGHT), flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
       }}>{children}</div>
     </div>
   );

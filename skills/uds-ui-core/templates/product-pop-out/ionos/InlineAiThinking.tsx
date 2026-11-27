@@ -17,7 +17,7 @@ export function InlineAiThinking({ focused, width = 260, badgeSrc, shimmer }: {
     }}>
       <DashedAiFrame width={width} height={HEIGHT} radius={RADIUS_INLINE} />
       <div style={{ position: 'absolute', left: INSET_X, top: INSET_Y }}>
-        <AiTextLines width={width - 2 * INSET_X} shimmer={shimmer} />
+        <AiTextLines width={Math.max(0, width - 2 * INSET_X)} shimmer={shimmer} />
       </div>
       {focused ? <BadgeSlot src={badgeSrc} size={40} /> : null}
     </div>

@@ -8,6 +8,7 @@ const FILL = { dark: SUB_DARK, light: SURFACE_SUBTLE } as const;
 export function SubContentCard({ tone, width = 260, children }: {
   tone: 'dark' | 'light'; width?: number; children?: ReactNode;
 }) {
+  const bar = (w: number) => Math.max(0, Math.min(w, width - 40));
   return (
     <div style={{
       width, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
@@ -15,10 +16,10 @@ export function SubContentCard({ tone, width = 260, children }: {
     }}>
       {children ?? (
         <>
-          <SkeletonBar width={140} tone={tone} height={12} />
-          <SkeletonBar width={220} tone={tone} />
-          <SkeletonBar width={200} tone={tone} />
-          <SkeletonBar width={170} tone={tone} />
+          <SkeletonBar width={bar(140)} tone={tone} height={12} />
+          <SkeletonBar width={bar(220)} tone={tone} />
+          <SkeletonBar width={bar(200)} tone={tone} />
+          <SkeletonBar width={bar(170)} tone={tone} />
         </>
       )}
     </div>

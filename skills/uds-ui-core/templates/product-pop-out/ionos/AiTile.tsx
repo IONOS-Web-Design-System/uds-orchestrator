@@ -7,8 +7,8 @@ import { aiGradient, FONT_FAMILY, IONOS_AI_GRADIENT, IONOS_FLOAT_SHADOW, RADIUS_
  * atan2(0.629 / w, 0.371 / h): 59.47° on 120×120, 51.32° on 152×112.
  */
 const SPEC = {
-  m: { w: 120, h: 120, padY: 14, padX: 12, gap: 8, gradient: IONOS_AI_GRADIENT },
-  l: { w: 152, h: 112, padY: 12, padX: 8, gap: 6, gradient: aiGradient(51.32) },
+  m: { w: 120, h: 120, padY: 14, padX: 12, gap: 8, lines: 2, gradient: IONOS_AI_GRADIENT },
+  l: { w: 152, h: 112, padY: 12, padX: 8, gap: 6, lines: 1, gradient: aiGradient(51.32) },
 } as const;
 const ICON = 32;
 
@@ -27,6 +27,8 @@ export function AiTile({ size, label, icon = AI_SVG['filled-sparkles'] }: {
       <div style={{
         width: s.w - 2 * s.padX, textAlign: 'center', color: TEXT_INVERT,
         fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 15, lineHeight: 1.2,
+        display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: s.lines,
+        overflow: 'hidden', textOverflow: 'ellipsis', overflowWrap: 'anywhere',
       }}>{label}</div>
     </div>
   );

@@ -12,7 +12,7 @@ const RESULT_SHORT_BAR = 150;
 export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, children }: {
   state: 'process' | 'result'; title: string; width?: number; badgeSrc?: string; shimmer?: number; children?: ReactNode;
 }) {
-  const inner = width - 2 * PADDING;
+  const inner = Math.max(0, width - 2 * PADDING);
   const process = state === 'process';
   const body = children ?? (process ? (
     <AiTextLines width={inner} shimmer={shimmer} />
@@ -32,7 +32,8 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, c
       <SkeletonBar width={110} tone="grey" />
       <div style={{
         fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 18, color: INK, letterSpacing: 0,
-        whiteSpace: 'nowrap',
+        maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
+        overflow: 'hidden', textOverflow: 'ellipsis', overflowWrap: 'anywhere',
       }}>{title}</div>
       <div style={{ width: inner, overflow: 'hidden' }}>{body}</div>
       {process ? <BadgeSlot src={badgeSrc} size={40} /> : null}
