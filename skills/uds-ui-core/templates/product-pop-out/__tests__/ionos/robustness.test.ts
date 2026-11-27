@@ -95,10 +95,14 @@ describe('robustness: long copy stays inside the piece', () => {
   });
 
   it('labels leave room for descenders (line box taller than the font)', () => {
-    const b = style(holding(IllustrationButton({ size: 's', label: 'Gypj' }), 'Gypj'));
-    const m = style(holding(IllustrationButton({ size: 'm', label: 'Gypj' }), 'Gypj'));
-    expect(b.lineHeight as number).toBeGreaterThanOrEqual(1.2);
-    expect(m.lineHeight as number).toBeGreaterThanOrEqual(1.2);
+    // The button label is trimmed to cap height; its clip (padding box) reaches 0.4em past cap and baseline.
+    for (const size of ['s', 'm'] as const) {
+      const b = style(holding(IllustrationButton({ size, label: 'Gypj' }), 'Gypj'));
+      expect(b.textBoxTrim).toBe('trim-both');
+      expect(parseFloat(b.paddingBlock as string)).toBeGreaterThanOrEqual(0.3);
+      expect(String(b.paddingBlock).endsWith('em')).toBe(true);
+      expect(b.marginBlock).toBe(`-${b.paddingBlock}`);
+    }
     const a = style(holding(AppWindow({ productName: 'Gypj', width: 200, height: 100 }), 'Gypj'));
     expect(parseFloat(a.lineHeight as string)).toBeGreaterThanOrEqual(12.5 * 1.2);
   });

@@ -94,4 +94,23 @@ describe('IllustrationButton', () => {
     expect(glyphs(bare)).toHaveLength(0);
     expect(kids(bare)).toHaveLength(1);
   });
+
+  // R2 T2: Overpass in a lineHeight 1.25 box sat ~1.3–1.6 px above centre (Chromium, measured). The sheet trims the
+  // text box to cap height ("Leading trim CAP_HEIGHT"), so the cap height is what the button centres.
+  it.each(['s', 'm'] as const)('%s label: the text box is trimmed to cap height and centred on both axes', (size) => {
+    const root = IllustrationButton({ size, label: 'Verbinden' }) as StyledEl;
+    expect(style(root)).toMatchObject({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' });
+    const label = style(kids(root)[0]);
+    expect(label.textBoxTrim).toBe('trim-both');
+    expect(label.textBoxEdge).toBe('cap alphabetic');
+  });
+
+  it.each(['s', 'm'] as const)('%s label: the ellipsis clip keeps room above the cap and below the baseline', (size) => {
+    const label = style(kids(IllustrationButton({ size, label: 'gypsy' }) as StyledEl)[0]);
+    expect(label).toMatchObject({ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 });
+    // The clip is the padding box: padding widens it vertically, the equal negative margin keeps the layout box
+    // (what alignItems centres) at cap height. 0.4em clears Overpass descenders (~0.2em) and umlauts on capitals.
+    expect(label.paddingBlock).toBe('0.4em');
+    expect(label.marginBlock).toBe('-0.4em');
+  });
 });
