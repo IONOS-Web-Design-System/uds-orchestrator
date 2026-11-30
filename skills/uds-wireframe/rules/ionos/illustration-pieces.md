@@ -2,7 +2,7 @@
 small: true
 ---
 
-# IONOS illustration pieces — chat, status, result; device mockups
+# IONOS chat, status and result pieces; device mockups
 
 With `small-format.md`: these pieces sit inside its four layouts and never add a layout, a second focus or a marker.
 
