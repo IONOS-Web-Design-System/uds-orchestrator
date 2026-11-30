@@ -37,15 +37,31 @@ labels (AiTile L, the button, URL and app name) keep their ellipsis. agent-svc's
 line broke at it (capture `charRect`), so the SVG matches the raster.
 `SubContentCard` stretches its children to the inner width (width − 40). `IllustrationButton` trims its label
 to cap height (`text-box: trim-both cap alphabetic`, as the sheet's leading trim) and centres it on both axes.
+`AppWindow device` (R8) is the window as a device mockup's screen: placed at the mockup's `screen=` slot under the PNG,
+exactly the slot, no shadow, its surface edge to edge and bleeding `DEVICE_BLEED` (1.5 % of the slot's short side) under
+the bezel; a tablet-shaped slot is square, a phone-shaped one (long side ≥ 1.8 × short) takes `DEVICE_PHONE_RADIUS`
+(11 %), the middle of the 7–14 % band that leaves no glass uncovered and nothing past either phone mockup's body
+(rasterised against 837:19635 / 837:19627; every iPad is clean square).
+The R8 pieces (Figma 834:19622 / 834:19620 / 834:19621): `ChatBubble` (self: surface/subtle, Overpass 400; ai: the AI
+gradient at the sheet's 190 × 43 angle 20.99°, SemiBold white; padding 12/16, radius 16 with a 4 px tail corner,
+bottom-left / bottom-right) wraps with German hyphenation to a 3-line clamp (the AiThinkingCard title's clip-box recipe
+at a 19 px line); with no `text` its body is two skeleton bars (grey; white at 60 % on the AI gradient, an R8 choice).
+`StatusPill` (success: #C7FAE2 / #0FA954; neutral: #DBEDF8, a #8896AA glyph, #001B41 label; s 24 / l 32 high) and
+`ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep every
+label on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
+None animates: they enter through a wrapping `div`. The ellipsis is not captured in agent-svc's SVG tier (known).
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 
 | Template | Props | Figma node |
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
-| `AppWindow` | `productName`, `width`, `height`, `children?` | `770:9486` |
+| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot), `children?` | `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |
+| `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omit: skeleton), `maxWidth?` (260), `lang?` (omit: the market) | `834:19622` (self `770:9552`, ai `770:9550`) |
+| `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
+| `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |

@@ -68,3 +68,23 @@ export const AI_PALE_FILL = '#FAE7FE';
 export const BUTTON_BLUE = '#1474C4';
 /** `rounded/md`: Visual/Button radius */
 export const RADIUS_BUTTON = 8;
+
+// R8 (2026-11-30): chat bubble 834:19622, status pill 834:19620, result card 834:19621.
+
+/** `surface/subtlest`: status pill, tone neutral */
+export const SURFACE_SUBTLEST = '#DBEDF8';
+/** `surface/semantic/success`: status pill, tone success */
+export const SUCCESS_FILL = '#C7FAE2';
+/** `text/semantic/success`: the success pill's glyph and label, the result card's check */
+export const SUCCESS_INK = '#0FA954';
+/** `text/disabled`: the neutral pill's glyph */
+export const TEXT_DISABLED = '#8896AA';
+/** `text/subtle`: the result card's subtitle */
+export const TEXT_SUBTLE = '#2E4360';
+/** `border/base`: the result card's 1 px stroke (inside) */
+export const BORDER_BASE = '#D7D7D7';
+/** `rounded/md` value (not bound in Figma): the result card */
+export const RADIUS_RESULT = 8;
+/** `elevation/md`: #000 α0.10 0/4 blur 6 spread -1 + 0/2 blur 4 spread -2 (the result card) */
+export const IONOS_MD_SHADOW =
+  '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)';
