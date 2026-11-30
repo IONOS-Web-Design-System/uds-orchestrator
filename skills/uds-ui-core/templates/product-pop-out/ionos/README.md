@@ -30,7 +30,9 @@ The wrapping labels hyphenate German copy: `AiTile` M's two-line label and the `
 (U+00AD) from `hyphenate.ts`, Liang's algorithm over the vendored TeX patterns `hyphenPatternsDe.ts` (hyph-de-1996,
 2024-02-28, MIT, ~270 KB of data). CSS `hyphens: auto` cannot do it: agent-svc's Chromium runs with
 `--disable-component-update`, so it has no hyphenation dictionaries. The language is the `lang` prop, else the render's
-`market` (agent-svc's input props, so a re-render follows its market), else German; only German is hyphenated. One-line
+`market` (agent-svc's input props, so a re-render follows its market; read once per page), else German; only German
+is hyphenated. All-caps words (IONOS, DSGVO, KI) and tokens with `@`, `/`, `_` or an inner `.` / `:` (e-mail addresses,
+URLs, file names, versions) stay whole; the rest of a compound still breaks (DSGVO-kon-form). One-line
 labels (AiTile L, the button, URL and app name) keep their ellipsis. agent-svc's SVG capture draws a soft hyphen where a
 line broke at it (capture `charRect`), so the SVG matches the raster.
 `SubContentCard` stretches its children to the inner width (width − 40). `IllustrationButton` trims its label

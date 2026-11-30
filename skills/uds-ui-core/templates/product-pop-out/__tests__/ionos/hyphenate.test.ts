@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // R3 H: German hyphenation for the wrapping IONOS labels. agent-svc renders in Debian's Chromium, launched by
@@ -5,10 +6,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // breaks nothing (verified in the pipeline-agent-svc container, r3-hyph-mockup-report.md H1). The templates insert
 // soft hyphens (U+00AD) from the vendored German patterns instead; Chromium honours those everywhere.
 // `getInputProps` is stubbed: `inputs` is what the render passes (agent-svc puts the market in every render's props).
-const inputs = vi.hoisted(() => ({ props: {} as Record<string, unknown>, throws: false }));
+const inputs = vi.hoisted(() => ({ props: {} as Record<string, unknown>, throws: false, reads: 0 }));
 vi.mock('remotion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('remotion')>()),
   getInputProps: () => {
+    inputs.reads++;
     if (inputs.throws) throw new Error('You cannot call `getInputProps()` from a <Player>.');
     return inputs.props;
   },
@@ -33,7 +35,7 @@ const textOf = (root: unknown, visible: string) =>
 const g = globalThis as { window?: unknown };
 let hadWindow = false;
 beforeEach(() => {
-  Object.assign(inputs, { props: {}, throws: false });
+  Object.assign(inputs, { props: {}, throws: false, reads: 0 });
   hadWindow = 'window' in g;
 });
 afterEach(() => { if (!hadWindow) delete g.window; });
@@ -60,7 +62,7 @@ describe('hyphenate: soft hyphens from the German patterns', () => {
   });
 
   it('keeps the case and every character: removing the soft hyphens gives the copy back', () => {
-    expect(show(hyphenate('ZUSAMMENFASSUNG aller Anrufe', 'de'))).toBe('ZU-SAM-MEN-FAS-SUNG al-ler An-ru-fe');
+    expect(show(hyphenate('Zusammenfassung aller Anrufe', 'de'))).toBe('Zu-sam-men-fas-sung al-ler An-ru-fe');
     for (const s of ['Automatische Zusammenfassung aller Kundenanrufe', '  Ünïcode <b>& co ', 'Preisliste.pdf', '24/7 Überwachung!', 'Größenänderung 🚀 jetzt']) {
       expect(strip(hyphenate(s, 'de'))).toBe(s);
     }
@@ -87,6 +89,52 @@ describe('hyphenate: soft hyphens from the German patterns', () => {
   });
 });
 
+// R5 (R3 review minor 5): a soft hyphen inside an acronym, an address or a name would break it where no reader expects
+// a break ("IO-NOS", "in-fo@io-nos.de", "Preis-lis-te.pdf"). Such tokens stay whole; ordinary words beside them do not.
+describe('hyphenate: protected tokens stay whole', () => {
+  const none = (s: string) => expect(hyphenate(s, 'de')).toBe(s);
+
+  it('all-caps words: IONOS, DSGVO, KI, ZUSAMMENFASSUNG', () => {
+    for (const w of ['IONOS', 'DSGVO', 'KI', 'ZUSAMMENFASSUNG', 'IONOS-KUNDENSERVICE']) none(w);
+    expect(show(hyphenate('IONOS Kundenkommunikation', 'de'))).toBe('IONOS Kun-den-kom-mu-ni-ka-ti-on');
+  });
+
+  it('a compound with an acronym keeps the acronym whole; its other part still follows the 5-letter rule', () => {
+    expect(show(hyphenate('DSGVO-konform', 'de'))).toBe('DSGVO-kon-form');
+    expect(strip(hyphenate('DSGVO-konform', 'de')).startsWith('DSGVO-')).toBe(true);
+    expect(hyphenate('DSGVO-konform', 'de').indexOf(SHY)).toBeGreaterThan('DSGVO-'.length);
+    expect(show(hyphenate('KI-Telefonassistent', 'de'))).toBe('KI-Te-le-fon-as-sis-tent');
+  });
+
+  it('e-mail addresses, URLs, file names: any token touching @ / . _ : inside it', () => {
+    for (const t of [
+      'info@ionos.de', 'https://ionos.de/hosting', 'ionos.de/hosting', 'www.ionos.de', 'Preisliste.pdf',
+      'Rechnungsstellung_final.xlsx', 'Kundenkommunikation/Telefonassistent', 'Kundenanrufe:Zusammenfassung',
+      '(Preisliste.pdf)', '/hosting/Kundenkommunikation', '.Zusammenfassung', 'Kundenanrufe@Zusammenfassung',
+    ]) none(t);
+    expect(show(hyphenate('Preisliste.pdf hochladen', 'de'))).toBe('Preisliste.pdf hoch-la-den');
+    expect(show(hyphenate('Kontakt: info@ionos.de Zusammenfassung', 'de'))).toBe('Kon-takt: info@ionos.de Zu-sam-men-fas-sung');
+  });
+
+  it('versions: a token with a digit run and dots', () => {
+    for (const t of ['Telefonassistent-2.0.1', 'v2.1-Zusammenfassung', 'Rechnungsstellung2.0']) none(t);
+    expect(show(hyphenate('Version 2.0 Telefonassistent', 'de'))).toBe('Ver-si-on 2.0 Te-le-fon-as-sis-tent');
+  });
+
+  it('sentence punctuation is not an address: a word before a final . : , ! ? … still hyphenates', () => {
+    expect(show(hyphenate('Zusammenfassung aller Kundenanrufe.', 'de'))).toBe('Zu-sam-men-fas-sung al-ler Kun-den-an-ru-fe.');
+    expect(show(hyphenate('Zusammenfassung: Kundenanrufe!', 'de'))).toBe('Zu-sam-men-fas-sung: Kun-den-an-ru-fe!');
+    expect(show(hyphenate('Kundenanrufe... Zusammenfassung?', 'de'))).toBe('Kun-den-an-ru-fe... Zu-sam-men-fas-sung?');
+  });
+
+  it('SHY is the escape \\u00AD in the source, never an invisible literal', () => {
+    expect(SHY).toBe('\u00AD');
+    const src = readFileSync(new URL('../../ionos/hyphenate.ts', import.meta.url), 'utf8');
+    expect(src).not.toContain('\u00AD');
+    expect(src).toContain("SHY = '\\u00AD'");
+  });
+});
+
 describe('copyLang: the explicit prop, else the render\'s market, else German', () => {
   it('outside a render (no window): German', () => {
     delete g.window;
@@ -94,19 +142,39 @@ describe('copyLang: the explicit prop, else the render\'s market, else German', 
   });
 
   it('follows the market agent-svc passes in the render\'s input props (re-renders translate the copy)', () => {
-    g.window = {};
     for (const [market, lang] of [['de', 'de'], ['en', 'en'], ['gb', 'en-GB'], ['fr', 'fr'], ['nl', 'nl'], ['pl', 'pl']]) {
+      g.window = {}; // a new page: one render
       inputs.props = { market };
       expect(copyLang()).toBe(lang);
     }
+    g.window = {};
     inputs.props = {};
     expect(copyLang()).toBe('de');
+  });
+
+  it('reads the market once per page: the input props of a render never change', () => {
+    g.window = {};
+    inputs.props = { market: 'fr' };
+    expect(copyLang()).toBe('fr');
+    inputs.props = { market: 'nl' };
+    for (let i = 0; i < 5; i++) expect(copyLang()).toBe('fr');
+    expect(inputs.reads).toBe(1);
+    g.window = {}; // the next page reads its own
+    expect(copyLang()).toBe('nl');
+    expect(inputs.reads).toBe(2);
+    // a <Player> page (getInputProps throws) is German, and is not asked again either
+    g.window = {};
+    inputs.throws = true;
+    expect(copyLang()).toBe('de');
+    expect(copyLang()).toBe('de');
+    expect(inputs.reads).toBe(3);
   });
 
   it('a <Player> (getInputProps throws) falls back to German; an explicit lang always wins', () => {
     g.window = {};
     inputs.throws = true;
     expect(copyLang()).toBe('de');
+    g.window = {};
     inputs.throws = false;
     inputs.props = { market: 'fr' };
     expect(copyLang('de')).toBe('de');
