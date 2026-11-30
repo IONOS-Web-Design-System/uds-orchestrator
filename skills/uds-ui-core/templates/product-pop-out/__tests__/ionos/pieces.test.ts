@@ -96,6 +96,24 @@ describe('ChatBubble (834:19622)', () => {
       expect(b.props.width as number).toBeLessThanOrEqual(100 - 32);
     }
   });
+
+  // R9 (R8 review): an empty or whitespace-only `text` is no message either. It drew an empty text box (a bubble with
+  // nothing in it); it now draws the skeleton, exactly as `text` omitted does.
+  it('an empty or whitespace-only text is the skeleton too, the same tree as no text', () => {
+    for (const from of ['self', 'ai'] as const) {
+      const none = ChatBubble({ from, maxWidth: 200 });
+      for (const blank of ['', ' ', '  \n\t ', ' ']) {
+        const el = ChatBubble({ from, text: blank, maxWidth: 200 }) as StyledEl;
+        expect(el, `${from} ${JSON.stringify(blank)}`).toEqual(none);
+        expect(walk(el).some((n) => n.props.lang !== undefined)).toBe(false);
+      }
+    }
+    // a real message keeps its text box, its copy untouched
+    const kept = ChatBubble({ from: 'self', text: ' Hallo ' }) as StyledEl;
+    expect(ofType(kept, SkeletonBar)).toHaveLength(0);
+    expect(walk(kept).some((n) => n.props.lang !== undefined)).toBe(true);
+    expect(walk(kept).some((n) => typeof n.props.children === 'string' && visible(n.props.children) === ' Hallo ')).toBe(true);
+  });
 });
 
 describe('StatusPill (834:19620)', () => {

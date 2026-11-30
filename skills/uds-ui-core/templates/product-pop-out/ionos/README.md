@@ -62,6 +62,6 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |
-| `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omit: skeleton), `maxWidth?` (260), `lang?` (omit: the market) | `834:19622` (self `770:9552`, ai `770:9550`) |
+| `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market) | `834:19622` (self `770:9552`, ai `770:9550`) |
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |

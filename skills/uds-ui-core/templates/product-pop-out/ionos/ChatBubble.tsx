@@ -17,8 +17,8 @@ import { aiGradient, FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_INVERT } from './tok
  * reaches `HEADROOM` above line 1 (É rises 0.8 px over the 19 px line) and ends `TRIM` above line 3's end, so line 3's
  * descenders stay and the clamped line 4's accents do not show. Its margins cancel both.
  *
- * No `text`: skeleton bars (the IONOS rule's labels: words the body does not give are skeleton), Visual/Skeleton grey
- * on the self bubble, white at 60 % on the AI gradient (an R8 choice, not in the sheet).
+ * No `text` (omitted, empty or only whitespace): skeleton bars (the IONOS rule's labels: words the body does not give are
+ * skeleton), Visual/Skeleton grey on the self bubble, white at 60 % on the AI gradient (an R8 choice, not in the sheet).
  */
 const LINE = 19;
 const LINES = 3;
@@ -46,7 +46,7 @@ export function ChatBubble({ from, text, maxWidth = 260, lang }: {
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 6,
       padding: `12px ${PAD_X}px`, borderRadius: s.radius, ...s.fill,
     }}>
-      {text === undefined ? (
+      {!text?.trim() ? (
         BARS.map((w, i) => (from === 'self'
           ? <SkeletonBar key={i} width={bar(w)} tone="grey" />
           : <div key={i} style={{ width: bar(w), height: 8, borderRadius: 999, backgroundColor: AI_BAR, flexShrink: 0 }} />))
