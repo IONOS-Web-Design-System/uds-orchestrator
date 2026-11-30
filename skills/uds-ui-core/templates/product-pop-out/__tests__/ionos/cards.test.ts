@@ -82,7 +82,8 @@ describe('AiThinkingCard', () => {
     expect(title).toBeDefined();
     const s = style(title);
     expect(s.fontFamily).toBe(FONT_FAMILY);
-    expect(s.fontWeight).toBe(700);
+    // R4 user ruling 2026-11-30: "no bold weight for Overpass font" (Figma's Bold 700 renders as SemiBold 600).
+    expect(s.fontWeight).toBe(600);
     expect(s.fontSize).toBe(18);
     expect(s.color).toBe(INK);
   });

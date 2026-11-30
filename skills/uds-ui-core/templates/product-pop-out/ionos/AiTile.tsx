@@ -31,7 +31,7 @@ export function AiTile({ size, label, icon = AI_SVG['filled-sparkles'], lang }: 
       <FlatIcon svg={icon} size={ICON} colour={TEXT_INVERT} />
       <div lang={language} style={{
         width: s.w - 2 * s.padX, textAlign: 'center', color: TEXT_INVERT,
-        fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 15, lineHeight: 1.2,
+        fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: 1.2,
         display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: s.lines,
         overflow: 'hidden', textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere',
       }}>{s.lines > 1 ? hyphenate(label, language) : label}</div>

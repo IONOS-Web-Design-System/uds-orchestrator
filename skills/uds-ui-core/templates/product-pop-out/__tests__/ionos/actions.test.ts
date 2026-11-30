@@ -29,7 +29,7 @@ describe('AiTile', () => {
     const el = AiTile({ size: 'm', label: 'E-Mail erstellen' }) as StyledEl;
     const label = kids(el)[1];
     expect(visible(label.props.children)).toBe('E-Mail erstellen');
-    expect(style(label)).toMatchObject({ fontWeight: 700, fontSize: 15, lineHeight: 1.2, width: 96 });
+    expect(style(label)).toMatchObject({ fontWeight: 600, fontSize: 15, lineHeight: 1.2, width: 96 });
     const l = AiTile({ size: 'l', label: 'x' }) as StyledEl;
     expect(style(kids(l)[1]).width).toBe(136);
   });

@@ -37,7 +37,7 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
     }}>
       <SkeletonBar width={110} tone="grey" />
       <div lang={language} style={{
-        fontFamily: FONT_FAMILY, fontWeight: 700, fontSize: 18, color: INK, letterSpacing: 0,
+        fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 18, color: INK, letterSpacing: 0,
         maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
         overflow: 'hidden', textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere',
       }}>{hyphenate(title, language)}</div>
