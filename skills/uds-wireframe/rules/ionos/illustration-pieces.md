@@ -1,5 +1,6 @@
 ---
 small: true
+styles: [plain, opaque-embed]
 ---
 
 # IONOS chat, status and result pieces; device mockups

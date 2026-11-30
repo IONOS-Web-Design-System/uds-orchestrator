@@ -48,10 +48,10 @@ Templates: `./uds/ionos/<Name>`, props only, never restyled. Brand elements: `st
 | `AiThinkingCard` | the focused card: `title` = the real label, `children` = the control or result. AI: `state="process"` (AI glow; no `children` = thinking lines); an AI result swaps `children`, never `state`. Non-AI: `state="result"` | white card, radius 16, padding 20 |
 | `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on and must be read, such as the form or list being filled. Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
 | `IllustrationButton` | every button, `size="m"`, blue; `concept="ai"` only when the moment sentence makes the AI button the moment (then no ai-badge or ai-tile) | #1474C4, radius 8, 36px high |
-| `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}`. On a device, its listed `[mockup]` frames it (`device`: illustration-pieces.md); never a drawn bezel | 30px #003D8F bar on white |
+| `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}`. On a device, its listed `[mockup]` frames it (`device`); never a drawn bezel | 30px #003D8F bar on white |
 | `InlineAiThinking` | AI work inside the window, `focused={false}` | #FAE7FE, dashed #D746F5 |
 | `AiTile` | moment in app's highlight, `size="m"`, `label` = the feature's real name | AI-gradient tile, radius 16 |
-| `ChatBubble`, `StatusPill`, `ResultCard` | a chat, a status the body states, a flow's end result (illustration-pieces.md) | none |
+| `ChatBubble`, `StatusPill`, `ResultCard` | a chat, a status the body states, a flow's end result | none |
 | `cursor.png` | the only pointer, at its listed size; on the box, never inside a card; a parent scales it ×1.3 from its tip (`transformOrigin: 'top left'`) and presses it | absent: a plain arrow |
 | `ai-badge-m-aus.png` | the ai-badge, M on the box: centre on the focused element's top-right corner (a disc: its upper-right rim); on a card as `badgeSrc={staticFile('ai-badge-m-aus.png')}` | not listed: a 40px disc, 90° #D746F5→#8212C2, white 24px filled-sparkles |
 

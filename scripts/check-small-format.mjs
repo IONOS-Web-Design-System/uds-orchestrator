@@ -52,6 +52,11 @@
  *       defined term), "icon story", the four one-moment hierarchy sentences and "one blurred
  *       glow". Phrases are matched with whitespace collapsed, so a line wrap cannot hide one;
  *       the type-test line must match a whole line exactly.
+ *   (g) the IONOS pieces rule `rules/ionos/illustration-pieces.md` (R8), when present, opens with exactly the
+ *       `small: true` + `styles: [plain, opaque-embed]` scope (the motion rule's: drawn IONOS moments only, never a
+ *       composite, a device screen or a Figma reconstruction), stays at or under 3,000 bytes with no hex; and
+ *       `rules/ionos/small-format.md`, which the moderator also inlines for the planner, never names it (the planner
+ *       never sees the pieces rule; its own planner line carries what it needs).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -166,6 +171,10 @@ const MOTION_TERMS = [
   'ripples', 'particles', 'dot field', 'dot orbit', 'light sweep',
   'badge', 'station', 'cover', 'centre',
 ];
+
+const PIECES_RULE = join(WIREFRAME_RULES, 'ionos', 'illustration-pieces.md');
+const PIECES_FRONTMATTER = '---\nsmall: true\nstyles: [plain, opaque-embed]\n---';
+const PIECES_MAX_BYTES = 3000;
 
 /** The retired layouts and their pattern names; `\s+` so a line wrap cannot hide a phrase,
  *  `[*_]*` so Markdown emphasis cannot either. */
@@ -335,6 +344,26 @@ if (!existsSync(MOTION_RULE)) {
   }
 }
 
+// ── (g): the IONOS pieces rule ──────────────────────────────────────────────
+let piecesBytes = null;
+if (existsSync(PIECES_RULE)) {
+  const text = readFileSync(PIECES_RULE, 'utf8');
+  piecesBytes = Buffer.byteLength(text, 'utf8');
+  if (!text.startsWith(`${PIECES_FRONTMATTER}\n`)) {
+    fail('g', `${rel(PIECES_RULE)} does not open with exactly ${JSON.stringify(PIECES_FRONTMATTER)}`);
+  }
+  if (piecesBytes > PIECES_MAX_BYTES) {
+    fail('g', `${rel(PIECES_RULE)} is ${piecesBytes} bytes (limit: ${PIECES_MAX_BYTES})`);
+  }
+  for (const m of text.matchAll(HEX)) {
+    const line = text.slice(0, m.index).split('\n').length;
+    fail('g', `${rel(PIECES_RULE)}:${line} carries hex ${m[0]}`);
+  }
+}
+if (existsSync(IONOS_RULE) && readFileSync(IONOS_RULE, 'utf8').includes('illustration-pieces')) {
+  fail('g', `${rel(IONOS_RULE)} names illustration-pieces.md, which the moderator's planner never sees`);
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -344,4 +373,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(f) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(g) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, no hex; ${scanned} files under skills/ clean.`);
