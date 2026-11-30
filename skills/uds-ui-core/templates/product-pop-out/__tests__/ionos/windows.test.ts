@@ -66,6 +66,40 @@ describe('AppWindow', () => {
     expect(style(root).borderRadius).toBe(RADIUS_WINDOW);
     expect(style(root).boxShadow).toBe(IONOS_FLOAT_SHADOW);
   });
+
+  // R4 user ruling 2026-11-30: "the headline and logo in app window template should align in the same baseline."
+  // Measured in Chromium at 4x (Remotion still): the text baseline sat 2.40 px ABOVE the logo's letter bottoms
+  // (alignItems centre: a centred 16 px line puts Overpass's baseline at 18, the centred 11 px logo ends at 20.5).
+  it('the logo and the product name share one baseline: the logo box\'s bottom, where its letters end', () => {
+    const [bar] = kids(root);
+    const s = style(bar);
+    // the row aligns BASELINES: the logo (a div with no text) offers its border-box bottom, the text its own baseline
+    expect(s.alignItems).toBe('baseline');
+    expect(s.boxSizing).toBe('border-box');
+    expect(s.paddingBottom).toBeUndefined();
+    const mark = walk(bar).find((n) => n.type === FlatIcon)!;
+    const logoH = mark.props.height as number;
+    expect(logoH).toBe(11);
+    const name = walk(bar).find((n) => n.props.children === 'Produktname')!;
+    const t = style(name);
+    expect(t).toMatchObject({ fontWeight: 600, fontSize: 12.5, lineHeight: '18px', overflow: 'hidden' });
+    // Chromium lays the line out with Overpass's metrics rounded to whole px (upm 2000, ascent 1766, descent 766 at
+    // 12.5 px: 11 and 5, measured) and splits the leading evenly, so the 18 px line reaches 12 px above its baseline.
+    const size = 12.5, line = parseFloat(String(t.lineHeight));
+    const asc = Math.round(1766 / 2000 * size), desc = Math.round(766 / 2000 * size);
+    const above = asc + (line - asc - desc) / 2;
+    expect(above).toBe(12);
+    // That is above the logo's 11, so the name touches the top of the row: the shared baseline is the padding + 12.
+    // The padding puts it at 20.5, the bottom of the logo where Figma centres it (9.5 → 20.5 in the 30 px bar).
+    expect((s.paddingTop as number) + above).toBe((30 + logoH) / 2);
+    expect(s.paddingTop).toBe(8.5);
+    // The name clips (overflow hidden, for the ellipsis), so its line must hold German capitals' accents and the
+    // descenders: É reaches 1842/2000 em above the baseline (11.51 px), g 426/2000 em below (2.66 px).
+    expect(above).toBeGreaterThanOrEqual(1842 / 2000 * size);
+    expect(line - above).toBeGreaterThanOrEqual(426 / 2000 * size);
+    // ...and the line stays inside the bar
+    expect((s.paddingTop as number) + line).toBeLessThanOrEqual(30);
+  });
 });
 
 describe('closed geometry', () => {
