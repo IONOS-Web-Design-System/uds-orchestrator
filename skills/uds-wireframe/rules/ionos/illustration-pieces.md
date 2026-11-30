@@ -26,10 +26,4 @@ None is an AI marker: the one marker stays section 6's. The AI bubble's gradient
 
 ## Device mockups (moment in app)
 
-The device the copy names or implies wins; else the screen decides.
-- Phone: a phone app, a call screen, a chat, an inbox or a short list. The flat phone; the realistic one only in a photo-like or hybrid context.
-- Tablet, or a dashboard, a table, a website or a calendar week: an iPad (the 11-inch by default), landscape for those four; portrait for a list, a chat, an inbox or a phone-like app.
-- Laptop, or no mockup of that device listed: the bare `AppWindow` (an iPad never stands in for a phone).
-- Of several, the one whose shape lets the canvas edge cut it.
-
-`<AppWindow device>` goes absolutely at the slot itself (the `screen=` x, y, w, h of the mockup's box), never in a clipping or padded wrapper; `width`, `height` are the slot's. It fills the slot edge to edge (square on a tablet, round on a phone) and bleeds under the bezel; the PNG above it (higher zIndex) masks the corners. The ai-tile overlaps its edge above the PNG.
+Only moment in app takes a listed `[mockup]`: the one the Device choice table picks, else the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's, not the height formula); the canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.

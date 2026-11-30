@@ -50,7 +50,7 @@ The description may start with a type prefix in brackets: `[photo]`, `[website]`
 |---|---|---|
 | `[photo]` | Standalone photo — person, product, scene | Fill an **image placeholder** only (`objectFit:'cover'`). Never the whole client interface. Applies to CATALOG photos only — a supplied character cutout is NOT a catalog photo and is never `cover` (see `shared/product-pop-out/character.md`). |
 | `[website]` | Full website or app UI screenshot | Use **as the customer's site** inside the builder frame (it keeps its own style and theme; only the chrome around it is IONOS). Never also shrink into a thumbnail. |
-| `[mockup]` | Transparent device frame with a blank screen | Place the mockup PNG **ABOVE** your UI (higher `zIndex`). Put the wireframe in a container sized to the **mockup's own aspect ratio**, absolutely positioned at the **exact `screen=x%,y%,w%,h%` slot** given in the `# Available assets` entry. The transparent screen reveals the UI; the opaque bezel frames and rounds it. Do NOT guess the inset — use the provided `screen=` numbers. |
+| `[mockup]` | Transparent device frame with a blank screen | Placed and picked per the "Device mockups" and "Device choice" rules after `# Available assets`. |
 | `[icon]` | Small brand/product icon | Inline in generated UI (integrations row, login button). 16–32px, `objectFit:'contain'`, never a hero. |
 
 **Selection rules — read these in order:**
@@ -69,28 +69,6 @@ The description may start with a type prefix in brackets: `[photo]`, `[website]`
 
 4. **Skip the catalog if nothing fits.** It is always correct to build from Remotion primitives and
    UDS tokens instead of forcing a poorly-matched asset.
-
-```tsx
-// [mockup] — transparent device frame. The mockup's screen AND surround are
-// transparent; only the bezel is opaque. So layer the device PNG ABOVE the UI:
-// the transparent screen reveals the wireframe beneath, and the opaque bezel
-// frames + rounds it (no borderRadius needed on the UI).
-//
-// 1. Size the wrapper to the mockup's OWN aspect ratio (w:h) so the screen=
-//    percentages map 1:1 — e.g. iPad Pro 13" landscape is 3132×2448 → 1040×813.
-// 2. Position the wireframe at the EXACT `screen=x%,y%,w%,h%` from `# Available
-//    assets` (left=x, top=y, width=w, height=h). NEVER guess the inset.
-<div style={{ position: 'relative', width: 1040, height: 813 /* = mockup aspect */ }}>
-  {/* wireframe BENEATH, clipped to the exact screen slot */}
-  <div style={{ position: 'absolute', left: '6.5%', top: '8.3%', width: '87.3%', height: '83.8%',
-                overflow: 'hidden' /* values from this asset's screen= line */ }}>
-    {/* generated UI fills this box (no rounded corners — the bezel masks it) */}
-  </div>
-  {/* device frame ON TOP — transparent screen lets the UI show through */}
-  <Img src={staticFile('apple-ipad-pro-13-space-gray-landscape.png')}
-       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 10, pointerEvents: 'none' }} />
-</div>
-```
 
 ### When the brief gives raw Figma nodeIds (no descriptions)
 

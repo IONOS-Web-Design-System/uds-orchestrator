@@ -57,6 +57,13 @@
  *       composite, a device screen or a Figma reconstruction), stays at or under 3,000 bytes with no hex; and
  *       `rules/ionos/small-format.md`, which the moderator also inlines for the planner, never names it (the planner
  *       never sees the pieces rule; its own planner line carries what it needs).
+ *   (h) the shared device-mockup rules (R13): `uds-ui-core/rules/shared/device-mockups.md` (the physics) and
+ *       `device-choice.md` (which mockup) exist, each opens with exactly the `styles: [mockup-listed]` scope (a style
+ *       no render has, so agent-svc's normal inlining never picks them up; agent-svc appends them after the catalog
+ *       block and the moderator loads the table only when a `[mockup]` is listed or offered; any other key fails
+ *       OPEN and would inline them on every render), stays at or under 1,000 bytes, names no brand and carries no
+ *       hex (shared for all brands), and the table carries its precedence sentence verbatim. Their old copies stay
+ *       gone: the IONOS pieces rule keeps no device table, and `ionos/asset-integration.md` no clipping example.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -364,6 +371,42 @@ if (existsSync(IONOS_RULE) && readFileSync(IONOS_RULE, 'utf8').includes('illustr
   fail('g', `${rel(IONOS_RULE)} names illustration-pieces.md, which the moderator's planner never sees`);
 }
 
+// ── (h): the shared device-mockup rules ────────────────────────────────────
+const UI_SHARED = join(SKILLS, 'uds-ui-core', 'rules', 'shared');
+const DEVICE_RULES = ['device-mockups.md', 'device-choice.md'].map((n) => join(UI_SHARED, n));
+const DEVICE_FRONTMATTER = '---\nstyles: [mockup-listed]\n---';
+const DEVICE_MAX_BYTES = 1000;
+const BRAND_NAME = /\b(ionos|strato|fasthosts|arsys|homepl|sedo|world4you|we22|1&1)\b/i;
+const DEVICE_PRECEDENCE = "The brand's layout rules decide whether a device appears; this table decides which.";
+const deviceBytes = [];
+for (const file of DEVICE_RULES) {
+  if (!existsSync(file)) { fail('h', `${rel(file)} is missing`); continue; }
+  const text = readFileSync(file, 'utf8');
+  const bytes = Buffer.byteLength(text, 'utf8');
+  deviceBytes.push(`${relative(UI_SHARED, file)} ${bytes} B`);
+  if (!text.startsWith(`${DEVICE_FRONTMATTER}\n`)) fail('h', `${rel(file)} does not open with exactly ${JSON.stringify(DEVICE_FRONTMATTER)}`);
+  if (bytes > DEVICE_MAX_BYTES) fail('h', `${rel(file)} is ${bytes} bytes (limit: ${DEVICE_MAX_BYTES})`);
+  for (const m of text.matchAll(HEX)) fail('h', `${rel(file)}:${text.slice(0, m.index).split('\n').length} carries hex ${m[0]}`);
+  const brand = text.match(BRAND_NAME);
+  if (brand) fail('h', `${rel(file)} names the brand ${JSON.stringify(brand[0])} (shared for all brands)`);
+}
+if (existsSync(DEVICE_RULES[1]) && !readFileSync(DEVICE_RULES[1], 'utf8').replace(/\s+/g, ' ').includes(DEVICE_PRECEDENCE)) {
+  fail('h', `${rel(DEVICE_RULES[1])} lacks ${JSON.stringify(DEVICE_PRECEDENCE)}`);
+}
+if (existsSync(PIECES_RULE)) {
+  const flat = readFileSync(PIECES_RULE, 'utf8').replace(/\s+/g, ' ');
+  for (const copy of ['a call screen', 'a calendar week', 'the 11-inch', 'an iPad never stands in', 'canvas edge cut it']) {
+    if (flat.includes(copy)) fail('h', `${rel(PIECES_RULE)} still carries the device table (${JSON.stringify(copy)}); it lives in ${rel(DEVICE_RULES[1])}`);
+  }
+}
+const ASSET_INTEGRATION = join(SKILLS, 'uds-ui-core', 'rules', 'ionos', 'asset-integration.md');
+if (existsSync(ASSET_INTEGRATION)) {
+  const text = readFileSync(ASSET_INTEGRATION, 'utf8');
+  for (const copy of ["overflow: 'hidden'", 'clipped to the exact screen slot', 'Do NOT guess the inset']) {
+    if (text.includes(copy)) fail('h', `${rel(ASSET_INTEGRATION)} still carries the mockup clipping copy (${JSON.stringify(copy)}); the physics live in ${rel(DEVICE_RULES[0])}`);
+  }
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -373,4 +416,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(g) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(h) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')}, no hex; ${scanned} files under skills/ clean.`);
