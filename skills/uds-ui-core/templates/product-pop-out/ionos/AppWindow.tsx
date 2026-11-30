@@ -32,6 +32,18 @@ export const DEVICE_BLEED = 0.015;
  */
 export const DEVICE_PHONE_RADIUS = 0.11;
 const PHONE_SLOT = 1.8;
+/**
+ * A phone screen's safe areas, a share of the slot's short side (R11, user 2026-11-30: "the screen content for mobile
+ * device should pay a special attention on the safe area on the top and bottom, avoid the rounded corner cutting out
+ * the headline or head bar"). Measured on both phone PNGs' alpha (flood fill, full resolution): the glass corners run
+ * 11.8–14.0 % of the short side deep (fitted radius 12.1–14.9 %, the flat phone's the deepest), and nothing opaque
+ * reaches inside the slot at the top centre (the realistic phone's speaker sits in its bezel; Figma's notch mask
+ * cut-out on 837:19627, 126 × 35 at (74, 13), would reach 14.2 %). 16 % clears all of them by another point at any
+ * size. Top: the bar grows by it, its blue running to the slot's edge and its logo and name below it (an empty status
+ * bar in the bar's colour). Bottom: the body ends this far above the slot's edge (an empty home area in the screen's
+ * white), so its rows never meet the corners' curve. A tablet's glass corners are 2 %: no inset.
+ */
+export const DEVICE_PHONE_SAFE = 0.16;
 
 /**
  * Logo and product name on ONE baseline (user ruling 2026-11-30). The bar aligns baselines: the logo, a div with no
@@ -46,14 +58,22 @@ const PHONE_SLOT = 1.8;
  * tablet-shaped slot is square, a phone-shaped one takes `DEVICE_PHONE_RADIUS`. Its surface runs edge to edge and bleeds
  * `DEVICE_BLEED` past the slot under the bezel (a concentric box behind the screen), so the glass shows no gap and
  * nothing passes the body. Bar, body and `children` keep the window's own geometry inside the slot, clipped to it.
+ * A phone-shaped slot also keeps `DEVICE_PHONE_SAFE` clear at the top and the bottom (R11): the bar grows by it (its
+ * blue from the slot's top edge, its logo and name below the inset), and the body ends that far above the bottom edge.
  */
 export function AppWindow({ productName, width, height, device = false, children }: {
   productName: string; width: number; height: number; device?: boolean; children?: ReactNode;
 }) {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const short = Math.min(w, h);
+  const phone = device && short > 0 && Math.max(w, h) >= PHONE_SLOT * short;
+  // A phone's safe areas, the same at top and bottom; 0 elsewhere, where bar and body are exactly the window's own.
+  const safe = phone ? short * DEVICE_PHONE_SAFE : 0;
   const bar = (
     <div style={{
-      height: BAR_HEIGHT, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
-      paddingTop: (BAR_HEIGHT + LOGO_H) / 2 - NAME_ABOVE, paddingLeft: 16, paddingRight: 16, gap: 10, backgroundColor: ACCENT,
+      height: safe + BAR_HEIGHT, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
+      paddingTop: safe + (BAR_HEIGHT + LOGO_H) / 2 - NAME_ABOVE, paddingLeft: 16, paddingRight: 16, gap: 10, backgroundColor: ACCENT,
       overflow: 'hidden',
     }}>
       <FlatIcon svg={ionosMark} size={37.7} height={LOGO_H} colour={TEXT_INVERT} />
@@ -65,7 +85,8 @@ export function AppWindow({ productName, width, height, device = false, children
   );
   const body = (
     <div style={{
-      height: Math.max(0, height - BAR_HEIGHT), flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
+      height: Math.max(0, height - BAR_HEIGHT - 2 * safe), flexShrink: 0, position: 'relative', overflow: 'hidden',
+      backgroundColor: SURFACE_BASE,
     }}>{children}</div>
   );
   if (!device) {
@@ -79,11 +100,8 @@ export function AppWindow({ productName, width, height, device = false, children
       </div>
     );
   }
-  const w = Math.max(0, width);
-  const h = Math.max(0, height);
-  const short = Math.min(w, h);
   const b = short * DEVICE_BLEED;
-  const r = short > 0 && Math.max(w, h) >= PHONE_SLOT * short ? short * DEVICE_PHONE_RADIUS : 0;
+  const r = phone ? short * DEVICE_PHONE_RADIUS : 0;
   return (
     <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
       {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
@@ -92,8 +110,9 @@ export function AppWindow({ productName, width, height, device = false, children
         position: 'absolute', left: -b, top: -b, width: w + 2 * b, height: h + 2 * b, borderRadius: r > 0 ? r + b : 0,
         overflow: 'hidden', backgroundColor: SURFACE_BASE, pointerEvents: 'none',
       }}>
-        <div style={{ height: b + BAR_HEIGHT, backgroundColor: ACCENT }} />
+        <div style={{ height: b + safe + BAR_HEIGHT, backgroundColor: ACCENT }} />
       </div>
+      {/* The screen: the bar from the top edge, the body; on a phone, the empty home area (its own white) below. */}
       <div style={{
         position: 'relative', width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
         borderRadius: r, overflow: 'hidden', backgroundColor: SURFACE_BASE,
