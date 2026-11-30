@@ -50,7 +50,7 @@ The description may start with a type prefix in brackets: `[photo]`, `[website]`
 |---|---|---|
 | `[photo]` | Standalone photo — person, product, scene | Fill an **image placeholder** only (`objectFit:'cover'`). Never the whole client interface. Applies to CATALOG photos only — a supplied character cutout is NOT a catalog photo and is never `cover` (see `shared/product-pop-out/character.md`). |
 | `[website]` | Full website or app UI screenshot | Use **as the customer's site** inside the builder frame (it keeps its own style and theme; only the chrome around it is IONOS). Never also shrink into a thumbnail. |
-| `[mockup]` | Transparent device frame with a blank screen | Placed and picked per the "Device mockups" and "Device choice" rules after `# Available assets`. |
+| `[mockup]` | Transparent device frame with a blank screen | Your UI at its `screen=` slot, the PNG above it; more in "Device mockups" if present. |
 | `[icon]` | Small brand/product icon | Inline in generated UI (integrations row, login button). 16–32px, `objectFit:'contain'`, never a hero. |
 
 **Selection rules — read these in order:**

@@ -62,8 +62,11 @@
  *       no render has, so agent-svc's normal inlining never picks them up; agent-svc appends them after the catalog
  *       block and the moderator loads the table only when a `[mockup]` is listed or offered; any other key fails
  *       OPEN and would inline them on every render), stays at or under 1,000 bytes, names no brand and carries no
- *       hex (shared for all brands), and the table carries its precedence sentence verbatim. Their old copies stay
- *       gone: the IONOS pieces rule keeps no device table, and `ionos/asset-integration.md` no clipping example.
+ *       hex (shared for all brands; the brand names are the uds-style-guide's per-brand rule files), and the table
+ *       carries its precedence sentence verbatim. R15: the physics keep the mockup's box at the PNG's own aspect (never
+ *       stretched to the canvas), and the table's phone row takes a plain list. Their old copies stay gone: the IONOS
+ *       pieces rule keeps no device table, and `ionos/asset-integration.md` no clipping example; its `[mockup]` row
+ *       names the bare minimum (the UI at the `screen=` slot, the PNG above) so it never points at nothing.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -376,7 +379,12 @@ const UI_SHARED = join(SKILLS, 'uds-ui-core', 'rules', 'shared');
 const DEVICE_RULES = ['device-mockups.md', 'device-choice.md'].map((n) => join(UI_SHARED, n));
 const DEVICE_FRONTMATTER = '---\nstyles: [mockup-listed]\n---';
 const DEVICE_MAX_BYTES = 1000;
-const BRAND_NAME = /\b(ionos|strato|fasthosts|arsys|homepl|sedo|world4you|we22|1&1)\b/i;
+// The UDS brands, from the style guide's per-brand rule files (`<brand>.md`, `<brand>-*.md`; `shared-*` is not a brand).
+const STYLE_RULES = join(SKILLS, 'uds-style-guide', 'rules');
+if (!existsSync(STYLE_RULES)) cannotDetermine(`${rel(STYLE_RULES)} not found (the brand list)`);
+const BRANDS = [...new Set(readdirSync(STYLE_RULES).filter((f) => f.endsWith('.md')).map((f) => f.split(/[-.]/)[0]))].filter((b) => b !== 'shared');
+if (!BRANDS.includes('ionos') || !BRANDS.includes('strato')) cannotDetermine(`brand list from ${rel(STYLE_RULES)} lacks ionos or strato: ${BRANDS.join(', ')}`);
+const BRAND_NAME = new RegExp(`\\b(${BRANDS.join('|')})\\b`, 'i');
 const DEVICE_PRECEDENCE = "The brand's layout rules decide whether a device appears; this table decides which.";
 const deviceBytes = [];
 for (const file of DEVICE_RULES) {
@@ -393,6 +401,14 @@ for (const file of DEVICE_RULES) {
 if (existsSync(DEVICE_RULES[1]) && !readFileSync(DEVICE_RULES[1], 'utf8').replace(/\s+/g, ' ').includes(DEVICE_PRECEDENCE)) {
   fail('h', `${rel(DEVICE_RULES[1])} lacks ${JSON.stringify(DEVICE_PRECEDENCE)}`);
 }
+// R15 (review I2, m7): the box keeps the PNG's aspect; a plain list (no device named) is the phone row.
+const DEVICE_REQUIRED = [
+  [DEVICE_RULES[0], "keeps the PNG's own aspect"], [DEVICE_RULES[0], 'never stretched to the canvas'],
+  [DEVICE_RULES[1], 'inbox or list: a phone'],
+];
+for (const [file, phrase] of DEVICE_REQUIRED) {
+  if (existsSync(file) && !readFileSync(file, 'utf8').replace(/\s+/g, ' ').includes(phrase)) fail('h', `${rel(file)} lacks ${JSON.stringify(phrase)}`);
+}
 if (existsSync(PIECES_RULE)) {
   const flat = readFileSync(PIECES_RULE, 'utf8').replace(/\s+/g, ' ');
   for (const copy of ['a call screen', 'a calendar week', 'the 11-inch', 'an iPad never stands in', 'canvas edge cut it']) {
@@ -405,6 +421,11 @@ if (existsSync(ASSET_INTEGRATION)) {
   for (const copy of ["overflow: 'hidden'", 'clipped to the exact screen slot', 'Do NOT guess the inset']) {
     if (text.includes(copy)) fail('h', `${rel(ASSET_INTEGRATION)} still carries the mockup clipping copy (${JSON.stringify(copy)}); the physics live in ${rel(DEVICE_RULES[0])}`);
   }
+  // R15 (review m3): on a leg without the shared rules the row is all there is: it names the slot and the layer itself.
+  const row = text.split('\n').find((l) => l.startsWith('| `[mockup]`')) ?? '';
+  for (const need of ['`screen=` slot', 'PNG above']) {
+    if (!row.includes(need)) fail('h', `${rel(ASSET_INTEGRATION)}'s \`[mockup]\` row lacks ${JSON.stringify(need)} (it must not only point at rules a leg may not get)`);
+  }
 }
 
 // ── report ──────────────────────────────────────────────────────────────────
@@ -416,4 +437,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(h) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')}, no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(h) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
