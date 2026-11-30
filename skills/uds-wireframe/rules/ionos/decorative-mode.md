@@ -140,6 +140,9 @@ The logo is **never** a bar placeholder — it is always the real SVG from the b
 
 Even though decorative mode replaces text with bars, **every illustration must include 1–2 readable context strings** — short noun phrases extracted from the user's prompt. These ground the viewer and make clear what the illustration represents.
 
+`weight="bold"` is SemiBold (600) on IONOS, Overpass headings and Open Sans labels alike; never set a weight above
+600 (no Overpass Bold).
+
 ```tsx
 import { KitText } from './kit';
 

@@ -11,7 +11,8 @@ metadata:
 
 Every AI moment is built from the UDS kit (`./kit`, see the prompt section "# UDS kit"). The brand AI concept
 (gradient, label color, AI surface) comes from the tokens. **Never hand-build an AI button,
-gradient, glow or thinking surface, and never hardcode AI hex values.**
+gradient, glow or thinking surface, and never hardcode AI hex values.** `KitText` `weight="bold"` is
+SemiBold (600) on IONOS, the weight these templates use; never set a weight above 600 (no Overpass Bold).
 
 ```tsx
 import { interpolate, spring, useCurrentFrame } from 'remotion';
