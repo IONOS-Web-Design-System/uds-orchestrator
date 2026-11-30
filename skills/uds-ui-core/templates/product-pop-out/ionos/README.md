@@ -41,11 +41,12 @@ to cap height (`text-box: trim-both cap alphabetic`, as the sheet's leading trim
 exactly the slot, no shadow, its surface edge to edge and bleeding `DEVICE_BLEED` (1.5 % of the slot's short side) under
 the bezel; a tablet-shaped slot is square, a phone-shaped one (long side ≥ 1.8 × short) takes `DEVICE_PHONE_RADIUS`
 (11 %), the middle of the 7–14 % band that leaves no glass uncovered and nothing past either phone mockup's body
-(rasterised against 837:19635 / 837:19627; every iPad is clean square). A phone-shaped slot also keeps its safe areas
-(R11): `DEVICE_PHONE_SAFE` (16 % of the short side) at the top, where the bar's blue still runs to the slot's edge but
-its logo and name start below the inset (an empty status bar), and at the bottom, where the body ends that far above
-the edge (an empty home area in white). 16 % clears the deepest glass corner curve (14.9 %, the flat phone) and Figma's
-notch cut-out on the realistic phone (14.2 %; its PNG draws no notch inside the slot). Tablets get no inset.
+(rasterised against 837:19635 / 837:19627; every iPad is clean square). A phone-shaped slot also keeps small safe areas
+(R11), only as deep as the logo and texts need: `DEVICE_PHONE_SAFE_TOP` (5 % of the short side), where the bar's blue
+still runs to the slot's edge but its logo and name start below the inset, and `DEVICE_PHONE_SAFE_BOTTOM` (7 %), where
+the body ends that far above the edge. Each is the measured worst case (both phones at 200 px, 300 px and PNG size; the
+flat phone at its PNG size is the worst) at which a box 16 px in from the side clears the glass's corner curve by 2 px.
+The mockups draw no notch inside the slot. Tablets get no inset.
 The R8 pieces (Figma 834:19622 / 834:19620 / 834:19621): `ChatBubble` (self: surface/subtle, Overpass 400; ai: the AI
 gradient at the sheet's 190 × 43 angle 20.99°, SemiBold white; padding 12/16, radius 16 with a 4 px tail corner,
 bottom-left / bottom-right) wraps with German hyphenation to a 3-line clamp (the AiThinkingCard title's clip-box recipe

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { BrowserWindow } from '../../ionos/BrowserWindow';
-import { AppWindow, DEVICE_BLEED, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE } from '../../ionos/AppWindow';
+import { AppWindow, DEVICE_BLEED, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP } from '../../ionos/AppWindow';
 import { FlatIcon } from '../../promptWindow.icons';
 import { ACCENT, BROWSER_DOT, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, SURFACE_SUBTLE } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
@@ -132,13 +132,13 @@ describe('AppWindow device mode', () => {
   it('its surface bleeds DEVICE_BLEED of the short side past every slot edge: the bar strip blue, the rest white', () => {
     expect(DEVICE_BLEED).toBeGreaterThanOrEqual(0.01);
     expect(DEVICE_BLEED).toBeLessThanOrEqual(0.02);
-    for (const [{ W, H }, safe] of [[TABLET, 0], [PHONE, DEVICE_PHONE_SAFE * PHONE.W]] as const) {
+    for (const [{ W, H }, safe] of [[TABLET, 0], [PHONE, DEVICE_PHONE_SAFE_TOP * PHONE.W]] as const) {
       const b = Math.min(W, H) * DEVICE_BLEED;
       const { bleed } = parts(W, H);
       expect(style(bleed)).toMatchObject({
         position: 'absolute', left: -b, top: -b, width: W + 2 * b, height: H + 2 * b, backgroundColor: SURFACE_BASE, overflow: 'hidden',
       });
-      // the strip is blue for the bar's whole height, a phone's status-bar inset included (R11)
+      // the strip is blue for the bar's whole height, a phone's top inset included (R11)
       expect(style(kids(bleed)[0]).backgroundColor).toBe(ACCENT);
       expect(style(kids(bleed)[0]).height).toBeCloseTo(b + safe + 30, 6);
     }
@@ -173,23 +173,27 @@ describe('AppWindow device mode', () => {
 
   // R11 (user 2026-11-30): "the screen content for mobile device should pay a special attention on the safe area on the
   // top and bottom, avoid the rounded corner cutting out the headline or head bar". At the slot's top edge the logo and
-  // name sat under the glass's corner curve (on a 543-wide flat phone 237 of their pixels fell under the bezel; at the
-  // 432 board they sat 5.6 px from it) and the body's last rows ran into the bottom corners.
+  // name sat under the glass's corner curve (on a 543-wide flat phone 237 of their pixels fell under the bezel; at 300 px
+  // the logo was 0.5 px from it) and the body's last rows ran into the bottom corners. Then (user): the mockup is no real
+  // iPhone screen with a top component, so the safe area is only as deep as the logo and texts need.
   describe('a phone\'s safe areas (R11)', () => {
-    const safeOf = (W: number, H: number) => DEVICE_PHONE_SAFE * Math.min(W, H);
+    const topOf = (W: number, H: number) => DEVICE_PHONE_SAFE_TOP * Math.min(W, H);
+    const bottomOf = (W: number, H: number) => DEVICE_PHONE_SAFE_BOTTOM * Math.min(W, H);
 
-    it('a phone slot keeps DEVICE_PHONE_SAFE of its short side clear at the top and the bottom; a tablet slot none', () => {
+    it('a phone slot keeps its top and bottom insets clear (shares of its short side); a tablet slot none', () => {
       const p = parts(PHONE.W, PHONE.H);
-      const s = safeOf(PHONE.W, PHONE.H);
+      const t0 = topOf(PHONE.W, PHONE.H), b0 = bottomOf(PHONE.W, PHONE.H);
+      expect(t0).toBeGreaterThan(0);
+      expect(b0).toBeGreaterThan(0);
       // top: the bar grows by the inset and its row (logo + name, the shared baseline) starts below it
-      expect(style(p.bar).height).toBeCloseTo(s + 30, 6);
-      expect(style(p.bar).paddingTop).toBeCloseTo(s + 8.5, 6);
+      expect(style(p.bar).height).toBeCloseTo(t0 + 30, 6);
+      expect(style(p.bar).paddingTop).toBeCloseTo(t0 + 8.5, 6);
       expect(style(p.bar).alignItems).toBe('baseline');
-      // bottom: the body ends the inset above the slot's bottom edge, so bar + body + inset = the slot
-      expect(style(p.body).height).toBeCloseTo(PHONE.H - 30 - 2 * s, 6);
-      expect((style(p.bar).height as number) + (style(p.body).height as number) + s).toBeCloseTo(PHONE.H, 6);
+      // bottom: the body ends the bottom inset above the slot's bottom edge, so bar + body + inset = the slot
+      expect(style(p.body).height).toBeCloseTo(PHONE.H - 30 - t0 - b0, 6);
+      expect((style(p.bar).height as number) + (style(p.body).height as number) + b0).toBeCloseTo(PHONE.H, 6);
       expect(style(p.body).overflow).toBe('hidden'); // rows stop at the inset, never in the corners' curve
-      // the home area below the body is the screen's own white, nothing drawn there
+      // the strip below the body is the screen's own white, nothing drawn there
       expect(kids(p.screen)).toHaveLength(2);
       expect(style(p.screen).backgroundColor).toBe(SURFACE_BASE);
       // a tablet is the window's own bar and body, exactly
@@ -223,41 +227,59 @@ describe('AppWindow device mode', () => {
       expect(style(strips[0]!).height).toBeCloseTo(b + (style(p.bar).height as number), 6);
     });
 
-    it('the insets scale with the slot (a share of its short side), in portrait and landscape', () => {
+    it('the insets scale with the slot (shares of its short side), in portrait and landscape', () => {
       // the flat phone's slot at the 432 board (210 px wide mockup), at 300 px and at its PNG's 543 px
       const sizes = [210, 300, 543].map((pw) => ({ W: 0.9076 * pw, H: 0.957 * pw * 1118 / 543 }));
-      const insets = sizes.map(({ W, H }) => (style(parts(W, H).bar).height as number) - 30);
-      sizes.forEach(({ W }, i) => expect(insets[i]! / W).toBeCloseTo(DEVICE_PHONE_SAFE, 9));
-      expect(insets[2]! / insets[0]!).toBeCloseTo(543 / 210, 6);
+      const tops = sizes.map(({ W, H }) => (style(parts(W, H).bar).height as number) - 30);
+      const bottoms = sizes.map(({ W, H }) => {
+        const p = parts(W, H);
+        return H - (style(p.bar).height as number) - (style(p.body).height as number);
+      });
+      sizes.forEach(({ W }, i) => {
+        expect(tops[i]! / W).toBeCloseTo(DEVICE_PHONE_SAFE_TOP, 9);
+        expect(bottoms[i]! / W).toBeCloseTo(DEVICE_PHONE_SAFE_BOTTOM, 9);
+      });
+      expect(tops[2]! / tops[0]!).toBeCloseTo(543 / 210, 6);
       // the bar's row keeps its own 30 px at every size: only the inset scales
-      sizes.forEach(({ W, H }) => expect((style(parts(W, H).bar).paddingTop as number) - safeOf(W, H)).toBeCloseTo(8.5, 6));
+      sizes.forEach(({ W, H }) => expect((style(parts(W, H).bar).paddingTop as number) - topOf(W, H)).toBeCloseTo(8.5, 6));
       // a landscape phone slot: the short side is its height
       const l = parts(PHONE.H, PHONE.W);
-      expect(style(l.bar).height).toBeCloseTo(safeOf(PHONE.H, PHONE.W) + 30, 6);
-      expect(style(l.body).height).toBeCloseTo(PHONE.W - 30 - 2 * DEVICE_PHONE_SAFE * PHONE.W, 6);
+      expect(style(l.bar).height).toBeCloseTo(topOf(PHONE.H, PHONE.W) + 30, 6);
+      expect(style(l.body).height).toBeCloseTo(PHONE.W - 30 - topOf(PHONE.H, PHONE.W) - bottomOf(PHONE.H, PHONE.W), 6);
     });
 
-    // Measured on both catalog phone PNGs' alpha (flood fill of the transparent glass, full resolution): how deep the
-    // glass's corner curve reaches (rows until the glass spans the slot, or the fitted radius, the larger), and, on the
-    // realistic phone, the Figma notch mask cut-out (837:19627: 126 × 35 at (74, 13) of 278 × 561; the PNG draws no
-    // notch inside the slot, its speaker sits in the bezel). In PNG pixels at the PNG's size.
+    // Measured on both catalog phone PNGs' alpha, resampled to the mockup's width (any alpha > 0 is bezel): how far from
+    // the slot's top / bottom edge a point 16 px in from the side must sit to clear the bezel by 2 px, at each corner
+    // (top-left: the logo's left end; top-right: a long name's ellipsised right end; bottom: a body row's text). CSS px.
+    // The fitted-circle formula y = r − √((r − 2)² − (r − 16)²) gives less at every corner; this is the larger of the two.
     it.each([
-      ['device-phone-flat-portrait (837:19635)', 543, 1118, { x: 0.0442, y: 0.0215, w: 0.9076, h: 0.957 }, { top: 73.2, bottom: 72.2 }],
-      ['device-phone-realistic-portrait (837:19627)', 556, 1122, { x: 0.0551, y: 0.0234, w: 0.8858, h: 0.9531 }, { top: 69.7, bottom: 67 }],
-    ] as const)('%s: the bar\'s row starts below its corners and notch, the body ends above its bottom corners, at any size', (_slug, pngW, pngH, slot, depth) => {
-      for (const scale of [210 / pngW, 300 / pngW, 1]) {
-        const W = slot.w * pngW * scale, H = slot.h * pngH * scale;
+      ['device-phone-flat-portrait (837:19635)', 543, 1118, { w: 0.9076, h: 0.957 }, [
+        [200, { tl: 5.4, tr: 5.2, bl: 5.1, br: 4.8 }], [300, { tl: 12.1, tr: 11.4, bl: 11.5, br: 10.8 }], [543, { tl: 33.9, tr: 31.8, bl: 33.3, br: 31.3 }],
+      ]],
+      ['device-phone-realistic-portrait (837:19627)', 556, 1122, { w: 0.8858, h: 0.9531 }, [
+        [200, { tl: 4.0, tr: 3.9, bl: 4.0, br: 3.9 }], [300, { tl: 8.4, tr: 8.0, bl: 8.2, br: 7.8 }], [556, { tl: 26.0, tr: 23.7, bl: 25.9, br: 23.5 }],
+      ]],
+    ] as const)('%s: the logo and name boxes and the body\'s last row clear the glass by 2 px at 200 px, 300 px and PNG size', (_slug, pngW, pngH, slot, needs) => {
+      for (const [width, need] of needs) {
+        const k = width / pngW;
+        const W = slot.w * pngW * k, H = slot.h * pngH * k;
         const p = parts(W, H);
-        const rowTop = (style(p.bar).paddingTop as number) - 8.5; // where the bar's 30 px row begins
-        const bodyEnd = (style(p.bar).height as number) + (style(p.body).height as number);
-        expect(rowTop).toBeGreaterThan(depth.top * scale);
-        expect(H - bodyEnd).toBeGreaterThan(depth.bottom * scale);
+        const s = style(p.bar);
+        // the boxes sit 16 px in from either side: the measurement's premise
+        expect(s).toMatchObject({ paddingLeft: 16, paddingRight: 16 });
+        const rowTop = (s.paddingTop as number) - 8.5; // the bar's 30 px row
+        expect(rowTop + 9.5).toBeGreaterThanOrEqual(need.tl); // the logo's box: 9.5 → 20.5 in the row
+        expect(rowTop + 8.5).toBeGreaterThanOrEqual(need.tr); // the name's 18 px line box: 8.5 → 26.5
+        const bodyEnd = (s.height as number) + (style(p.body).height as number);
+        expect(H - bodyEnd).toBeGreaterThanOrEqual(Math.max(need.bl, need.br));
       }
     });
 
-    it('DEVICE_PHONE_SAFE clears the deepest measured curve (14.9 % of the short side) and leaves the screen to the app', () => {
-      expect(DEVICE_PHONE_SAFE).toBeGreaterThanOrEqual(0.155);
-      expect(DEVICE_PHONE_SAFE).toBeLessThanOrEqual(0.18);
+    it('the insets are the measured worst cases (flat phone, PNG size: top 4.95 %, bottom 6.75 %), not a status bar', () => {
+      expect(DEVICE_PHONE_SAFE_TOP).toBeGreaterThanOrEqual(0.0495);
+      expect(DEVICE_PHONE_SAFE_TOP).toBeLessThanOrEqual(0.07);
+      expect(DEVICE_PHONE_SAFE_BOTTOM).toBeGreaterThanOrEqual(0.0675);
+      expect(DEVICE_PHONE_SAFE_BOTTOM).toBeLessThanOrEqual(0.09);
     });
   });
 
