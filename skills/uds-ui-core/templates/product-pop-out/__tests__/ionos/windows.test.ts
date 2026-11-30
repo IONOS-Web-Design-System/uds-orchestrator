@@ -152,10 +152,8 @@ describe('AppWindow device mode', () => {
     expect(style(p.bleed).borderRadius).toBeCloseTo(r + b, 6);
     // landscape phone slots are phone-shaped too
     expect(style(parts(PHONE.H, PHONE.W).screen).borderRadius).toBeCloseTo(r, 6);
-    // the iPads (1.43 portrait / landscape) and a 16:10 laptop stay square
-    for (const [w, h] of [[3341, 4781], [4781, 3341], [4100, 5469], [320, 200]]) {
-      expect(style(parts(w!, h!).screen).borderRadius).toBe(0);
-    }
+    // a 16:10 laptop screen stays square (the catalog's own mockups: the next tests)
+    expect(style(parts(320, 200).screen).borderRadius).toBe(0);
   });
 
   it('the screen holds the bar and the body at the window\'s own geometry, and clips them to its corners', () => {
@@ -167,26 +165,31 @@ describe('AppWindow device mode', () => {
     expect(walk(body).some((n) => n.props.id === 'x')).toBe(true);
   });
 
-  // Every device mockup, rasterised at full size (R8 probe `raster.py`, its slot rounded to 0.1 % as agent-svc prints
-  // it): the bleed box against the glass (alpha < 24 enclosed by the body, plus its anti-aliased edge) and against the
-  // canvas (every not-fully-opaque pixel reachable from the border). At a 1.5 % bleed every iPad is clean with square
-  // corners; the phones are clean for a corner radius of 7–14 % of the slot's short side (below it the corners poke out
-  // past the rounded body, 76–1163 px; above it glass shows at the corners, 16–247 px). The pass bands are the
-  // measurement; the constants must sit inside them with margin.
-  // [slot long side / short side in px at the PNG's size, the clean radius band as a share of the short side]
+  // R9 (R8 review: the per-mockup band test re-checked one constant against bands copied next to it, so only a constant
+  // change could fail it). Each catalog mockup's slot is built here from its measured data, the `screen=` fractions the
+  // moderator's detectScreenSlot stored (catalog rows; the measurements sheet's "Device mockups" table) at its PNG's
+  // size, so a re-measured or new mockup whose slot crosses the phone/tablet line fails: the iPads (1.33–1.43) square,
+  // the phones (2.17) rounded to DEVICE_PHONE_RADIUS of the slot's short side.
   it.each([
-    ['iPad Pro 11 (portrait and landscape)', [4781, 3341], [0, 0]],
-    ['iPad Pro 13 (portrait and landscape)', [5469, 4100], [0, 0]],
-    ['flat phone 837:19635', [1069.9, 492.8], [0.07, 0.14]],
-    ['realistic phone 837:19627', [1069.4, 492.5], [0.07, 0.14]],
-  ] as const)('%s: the template\'s corner radius sits inside the measured clean band', (_n, [long, short], [lo, hi]) => {
-    const radius = (style(parts(short, long).screen).borderRadius as number) / short;
-    if (hi === 0) {
-      expect(radius).toBe(0);
-    } else {
-      expect(radius).toBeGreaterThanOrEqual(lo + 0.02);
-      expect(radius).toBeLessThanOrEqual(hi - 0.02);
-    }
+    ['apple-ipad-pro-11-space-gray-portrait', 4136, 5576, { w: 0.8079, h: 0.8574 }, 'tablet'],
+    ['apple-ipad-pro-11-space-gray-landscape', 5576, 4136, { w: 0.8574, h: 0.8079 }, 'tablet'],
+    ['apple-ipad-pro-13-space-gray-portrait', 4896, 6264, { w: 0.8375, h: 0.873 }, 'tablet'],
+    ['apple-ipad-pro-13-space-gray-landscape', 6264, 4896, { w: 0.873, h: 0.8375 }, 'tablet'],
+    ['device-phone-flat-portrait (837:19635)', 543, 1118, { w: 0.9076, h: 0.957 }, 'phone'],
+    ['device-phone-realistic-portrait (837:19627)', 556, 1122, { w: 0.8858, h: 0.9531 }, 'phone'],
+  ] as const)('%s: its measured slot takes its device\'s corners', (_slug, pngW, pngH, slot, device) => {
+    const w = slot.w * pngW, h = slot.h * pngH;
+    const radius = style(parts(w, h).screen).borderRadius as number;
+    if (device === 'tablet') expect(radius).toBe(0);
+    else expect(radius).toBeCloseTo(DEVICE_PHONE_RADIUS * Math.min(w, h), 6);
+  });
+
+  // The R8 probe (`raster.py`) rasterised the bleed box against both phone PNGs at full size: with the 1.5 % bleed a phone
+  // is clean (no glass uncovered, nothing past the body) for a corner radius of 7–14 % of the slot's short side. A
+  // design bound on the constant, as DEVICE_BLEED's above, not a per-mockup measurement.
+  it('DEVICE_PHONE_RADIUS sits inside the probe\'s clean band (7–14 % of the short side) with 2 points of margin', () => {
+    expect(DEVICE_PHONE_RADIUS).toBeGreaterThanOrEqual(0.09);
+    expect(DEVICE_PHONE_RADIUS).toBeLessThanOrEqual(0.12);
   });
 
   it('device omitted is today\'s floating window', () => {
