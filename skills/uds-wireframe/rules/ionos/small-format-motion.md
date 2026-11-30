@@ -29,7 +29,7 @@ The AI CTA, PromptWindow and text-generation templates are for larger canvases, 
 | `children` | `AiThinkingCard` | an AI result: the thinking lines turn into it (section 5 below) |
 | `state` | `AiThinkingCard` | never: AI `"process"`, non-AI `"result"` for the whole clip; `"result"` drops the AI glow |
 
-AiThinkingCard (process) and InlineAiThinking animate themselves: the lines write on, the block's fill and the card's glow (no `children`) breathe; pass nothing (`shimmer={0}` only to freeze).
+AiThinkingCard (process) and InlineAiThinking animate themselves: the lines write on, the block's fill and the card's glow (while it shows thinking lines, its own or `AiTextLines` among its children) breathe; pass nothing (`shimmer={0}` only to freeze).
 Every other prop is fixed for the whole clip: the button keeps its verb (no spinner, no check).
 Move, fade or pop a piece only through a wrapping `div` (for the button and the ai-tile, a `div`
 inside the ×1.3 one, `transformOrigin: 'center'`), never through its props.

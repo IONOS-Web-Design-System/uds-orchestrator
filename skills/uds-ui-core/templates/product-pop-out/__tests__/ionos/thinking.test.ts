@@ -303,8 +303,8 @@ describe('AiThinkingCard (process): the AI glow breathes', () => {
     expect(ofType(AiThinkingCard({ state: 'result', title: 't' }), AiTextLines)).toHaveLength(0);
   });
 
-  // R5 controller ruling: the glow breathes only while the card shows its OWN thinking lines (a process card with no
-  // `children`). A card holding a control (an AI interaction, board 765:5805) never breathes: its glow is the sheet's.
+  // R5/R7 ruling: the glow breathes only while the card shows thinking lines (its own: no `children`; or AiTextLines
+  // among its children). A card holding a control (an AI interaction, board 765:5805) never breathes: its glow is the sheet's.
   it('it breathes only while it shows its own thinking lines: a process card with no children', () => {
     const thinking = AiThinkingCard({ state: 'process', title: 't', badgeSrc: 'badge.png' }) as StyledEl;
     expect(ofType(thinking, AiTextLines)).toHaveLength(1);
@@ -326,6 +326,24 @@ describe('AiThinkingCard (process): the AI glow breathes', () => {
     );
     expect(glows(t)).toBe(2);
     expect(glows(c)).toBe(1);
+  });
+
+  it('it also breathes when AiTextLines sits among its children, however deep (the cross-fade wrapper shape)', () => {
+    const lines = () => createElement(AiTextLines, { width: 240 });
+    const breathes = (children: unknown) =>
+      ofType(AiThinkingCard({ state: 'process', title: 't', children: children as never }), AiGlowBreath).length;
+    expect(breathes(undefined)).toBe(1);
+    expect(breathes(lines())).toBe(1);
+    // r6 composition: grid div > layer div > AiTextLines, beside a sibling layer
+    const nested = createElement('div', { style: { display: 'grid' } },
+      createElement('div', { style: { gridArea: '1 / 1' } }, lines()),
+      createElement('div', { style: { gridArea: '1 / 1' } }, createElement('span', null, 'summary')));
+    expect(breathes(nested)).toBe(1);
+    expect(breathes(createElement('button', null, 'Verbinden'))).toBe(0);
+    expect(breathes(createElement('div', null, createElement('button', null, 'Verbinden')))).toBe(0);
+    expect(ofType(AiThinkingCard({ state: 'result', title: 't', children: lines() }), AiGlowBreath)).toHaveLength(0);
+    expect(ofType(AiThinkingCard({ state: 'result', title: 't' }), AiGlowBreath)).toHaveLength(0);
+    expect(ofType(AiThinkingCard({ state: 'process', title: 't', shimmer: 0, children: lines() }), AiGlowBreath)).toHaveLength(0);
   });
 });
 

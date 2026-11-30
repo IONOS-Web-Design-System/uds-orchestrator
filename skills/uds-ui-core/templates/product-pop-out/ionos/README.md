@@ -16,8 +16,8 @@ inline block 25 % → 45 %, `AI_THINKING_FROM`; compressed into D − 1 s like t
   30 fps; done inside the beat) and hold full. Nothing is written before the beat.
 - `AiThinkingCard` (process): `AiGlowBreath`, a card-sized layer with a second copy of the sheet glow, fades
   0 → `AI_GLOW_BREATH` (0.35) → 0 on a raised cosine over whole slow cycles (`aiBreathCycles`: ≥ 40 frames, one as
-  short as 24). The card's own glow is always the sheet's. Only a card showing its own thinking lines breathes (no
-  `children`); a card holding a control (an AI interaction, 765:5805) or a result stack keeps the still sheet glow.
+  short as 24). The card's own glow is always the sheet's. Only a card showing thinking lines breathes (its own, with no
+  `children`, or an `AiTextLines` anywhere among them); a card holding a control (an AI interaction, 765:5805) or a result stack keeps the still sheet glow.
 - `InlineAiThinking`: its solid #FAE7FE fill is a layer, `AiFillBreath`, whose opacity dips 1 → 1 − `AI_FILL_BREATH`
   (0.85) → 1 on the same breath. The dashed #D746F5 frame never moves.
 

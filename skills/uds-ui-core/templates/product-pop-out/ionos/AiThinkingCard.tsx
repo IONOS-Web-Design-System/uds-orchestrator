@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { copyLang, hyphenate } from './hyphenate';
-import { AI_THINKING_FROM, AiTextLines, BadgeSlot, SkeletonBar, useAiThinking } from './parts';
+import { AI_THINKING_FROM, AiTextLines, AnimatedAiTextLines, BadgeSlot, SkeletonBar, useAiThinking } from './parts';
 import {
   FONT_FAMILY, INK, IONOS_AI_GLOW, IONOS_FLOAT_SHADOW, RADIUS_CARD, SURFACE_BASE,
 } from './tokens';
@@ -42,10 +42,23 @@ export function AiGlowBreath({ from = AI_THINKING_FROM.card }: { from?: number }
   );
 }
 
+/** How deep `showsThinkingLines` looks into `children`: codegen nests the lines in a cross-fade wrapper or two. */
+const THINKING_SEARCH_DEPTH = 6;
+
+/** Whether an `AiTextLines` (or its animated variant) sits anywhere in `node`'s element tree, to a depth limit. */
+function holdsThinkingLines(node: ReactNode, depth: number): boolean {
+  if (depth < 0) return false;
+  return Children.toArray(node).some((child) => {
+    if (!isValidElement(child)) return false;
+    if (child.type === AiTextLines || child.type === AnimatedAiTextLines) return true;
+    return holdsThinkingLines((child.props as { children?: ReactNode }).children, depth - 1);
+  });
+}
+
 /** `state="process"` is the AI thinking card: its lines write themselves on and its AI glow breathes, both on the
  *  template clock (`useAiThinking`, the same as InlineAiThinking): pass no `shimmer`; a number freezes it (`0` = the
- *  sheet: full lines, the still glow). Only a card showing its own thinking lines breathes (no `children`, R5 ruling):
- *  a card holding a control (an AI interaction, 765:5805) or a result stack keeps the sheet glow still. The title wraps
+ *  sheet: full lines, the still glow). Only a card showing thinking lines breathes: its own (no `children`) or an `AiTextLines`
+ *  anywhere in its `children` (codegen's cross-fade wrapper, a depth-limited search): a card holding a control (an AI interaction, 765:5805) or a result stack keeps the sheet glow still. The title wraps
  *  with German hyphenation: soft hyphens from `./hyphenate` (the render's market language, or `lang`). */
 export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, lang, children }: {
   state: 'process' | 'result'; title: string; width?: number; badgeSrc?: string; shimmer?: number; lang?: string;
@@ -54,8 +67,9 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
   const language = copyLang(lang);
   const inner = Math.max(0, width - 2 * PADDING);
   const process = state === 'process';
-  /** The card shows its own thinking lines: the only state in which its glow breathes. */
-  const thinking = process && children == null;
+  /** The card shows thinking lines, its own or an `AiTextLines` among its children: the only state in which its glow
+   *  breathes. */
+  const thinking = process && (children == null || holdsThinkingLines(children, THINKING_SEARCH_DEPTH));
   const body = children ?? (process ? (
     <AiTextLines width={inner} shimmer={shimmer} />
   ) : (
