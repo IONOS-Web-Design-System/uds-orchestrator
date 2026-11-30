@@ -75,6 +75,19 @@ describe('robustness: long copy stays inside the piece', () => {
     expect(style(content!).height as number).toBeGreaterThanOrEqual(0);
   });
 
+  it('AppWindow device mode: the name ellipsises and no size goes negative at a tiny slot', () => {
+    const root = AppWindow({ productName: LONG, width: 0, height: 10, device: true }) as StyledEl;
+    const n = style(holding(root, LONG));
+    expect(n.overflow).toBe('hidden');
+    expect(n.textOverflow).toBe('ellipsis');
+    for (const el of walk(root)) {
+      for (const k of ['width', 'height'] as const) {
+        const v = style(el)[k];
+        if (typeof v === 'number') expect(v, `${k} of ${JSON.stringify(style(el))}`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
   it('AppWindow product name ellipsises and content height is non-negative', () => {
     const root = AppWindow({ productName: LONG, width: 180, height: 10 }) as StyledEl;
     const n = style(holding(root, LONG));
