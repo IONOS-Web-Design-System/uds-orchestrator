@@ -6,13 +6,25 @@ shadows live inside the template; the caller supplies only the enumerated props 
 state) and the placement. There is no `style`, `className`, `height` or padding passthrough.
 
 Colours are hardcoded hex from the sheet (the Figma token name sits in a comment); shared values
-are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`.
-The thinking lines animate themselves: `AiTextLines`, and so `AiThinkingCard` (process) and `InlineAiThinking`,
-run one frame-driven shimmer, `useAiShimmer()` in `parts.tsx` (no CSS animation, export-safe): a cosine
-ping-pong over whole ≥ 24-frame cycles in the thinking beat (the card 15 % → 45 % of the clip, the inline
-block 25 % → 45 %, `AI_THINKING_FROM`), exactly 0 (the sheet gradient) outside it, in the Hold and on the
-still (`ionos/small-format-motion.md` §3/§5). Omit `shimmer`; a number 0..1 only freezes the lines
-(`shimmer={0}` = the sheet gradient).
+are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`. It casts no shadow (Figma's KI-Badge has none). No piece sets Overpass above 600 (user ruling 2026-11-30; the font catalog has no 700 face).
+The thinking process animates itself (user ruling 2026-11-30: write-on, no sweep, a breathing glow and fill). One
+frame-driven clock, `useAiThinking()` / `aiThinkingAt()` in `parts.tsx` (no CSS animation; only `width` and
+`opacity` change, so the vector export keeps it), runs in the thinking beat (the card 15 % → 45 % of the clip, the
+inline block 25 % → 45 %, `AI_THINKING_FROM`; compressed into D − 1 s like the rule's beats):
+- `AiTextLines`: each bar is a radius-4 clip whose width grows over the bar's full-length sheet gradient; the bars
+  write on left → right one after another (`aiWriteOnTiming`: grow 0.45·beat within 6–18 frames, stagger ≤ 10, at
+  30 fps; done inside the beat) and hold full. Nothing is written before the beat.
+- `AiThinkingCard` (process): `AiGlowBreath`, a card-sized layer with a second copy of the sheet glow, fades
+  0 → `AI_GLOW_BREATH` (0.35) → 0 on a raised cosine over whole slow cycles (`aiBreathCycles`: ≥ 40 frames, one as
+  short as 24). The card's own glow is always the sheet's.
+- `InlineAiThinking`: its solid #FAE7FE fill is a layer, `AiFillBreath`, whose opacity dips 1 → 1 − `AI_FILL_BREATH`
+  (0.85) → 1 on the same breath. The dashed #D746F5 frame never moves.
+
+Outside the beat, in the Hold and on a still, every piece is exactly the sheet (`AI_THINKING_REST`: full bars, the
+still glow, the solid fill). The override prop keeps its historical name, `shimmer`, so agent-svc's "pass nothing,
+`shimmer={0}` only to freeze" and stored compositions stay true: omitted = animated; a number freezes the piece
+(`aiThinkingFrozen`): `0` = the sheet, `1` = nothing written yet, in between the write-on at that share; a frozen
+piece never breathes.
 The wrapping labels hyphenate German copy: `AiTile` M's two-line label and the `AiThinkingCard` title get soft hyphens
 (U+00AD) from `hyphenate.ts`, Liang's algorithm over the vendored TeX patterns `hyphenPatternsDe.ts` (hyph-de-1996,
 2024-02-28, MIT, ~270 KB of data). CSS `hyphens: auto` cannot do it: agent-svc's Chromium runs with
@@ -29,8 +41,8 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
 | `AppWindow` | `productName`, `width`, `height`, `children?` | `770:9486` |
-| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
+| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
-| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated) | `770:9557`, focused `770:9554` |
+| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |

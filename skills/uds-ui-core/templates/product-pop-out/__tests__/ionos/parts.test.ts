@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AiTextLines, BadgeSlot, DashedAiFrame, SkeletonBar } from '../../ionos/parts';
 import {
-  AI_END, AI_LINE_END, AI_LINE_GRADIENT, AI_LINE_GRADIENT_LOOP, AI_LINE_START, AI_START, IONOS_AI_GRADIENT,
+  AI_END, AI_LINE_END, AI_LINE_GRADIENT, AI_LINE_START, AI_START, IONOS_AI_GRADIENT,
   SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR, aiGradient,
 } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
@@ -39,7 +39,7 @@ describe('SkeletonBar height', () => {
 });
 
 describe('AiTextLines', () => {
-  // A number freezes the lines at that phase; with none they animate (AnimatedAiTextLines, shimmer.test.ts).
+  // A number freezes the lines (0 = rest); with none they write themselves on (AnimatedAiTextLines, thinking.test.ts).
   const bars = (w: number, shimmer = 0) =>
     kids(AiTextLines({ width: w, shimmer }) as StyledEl);
 
@@ -48,7 +48,7 @@ describe('AiTextLines', () => {
     expect(b).toHaveLength(3);
     expect(b.map((x) => style(x).width)).toEqual([240, 240, 130]);
     for (const x of b) {
-      expect(style(x).backgroundImage).toBe(AI_LINE_GRADIENT_LOOP);
+      expect(style(kids(x)[0]).backgroundImage).toBe(AI_LINE_GRADIENT);
       expect(style(x).height).toBe(8);
       expect(style(x).borderRadius).toBe(4);
     }
@@ -57,25 +57,14 @@ describe('AiTextLines', () => {
   });
 
   it('at rest (shimmer 0) each bar shows the sheet gradient #D746F5 0% -> #FAE7FE 100% across its own width', () => {
-    expect(AI_LINE_GRADIENT).toBe('linear-gradient(90deg, #D746F5 0%, #FAE7FE 100%)');
+    expect(AI_LINE_GRADIENT).toBe(`linear-gradient(90deg, ${AI_LINE_START} 0%, ${AI_LINE_END} 100%)`);
     const zero = bars(240, 0), clampedLow = bars(240, -1);
     expect(clampedLow.map((x) => style(x))).toEqual(zero.map((x) => style(x)));
-    for (const x of zero) {
-      // 200% wide, left half visible: the loop's 0%..50% is the sheet ramp stretched to the bar.
-      expect(style(x).backgroundSize).toBe('200% 100%');
-      expect(style(x).backgroundPosition).toBe('0% 0%');
-      expect(style(x).backgroundImage).toBe(
-        `linear-gradient(90deg, ${AI_LINE_START} 0%, ${AI_LINE_END} 50%, ${AI_LINE_START} 100%)`);
-    }
-  });
-
-  it('shimmer moves only backgroundPosition', () => {
-    const a = bars(240, 0), b = bars(240, 1);
-    expect(a.map((x) => style(x).width)).toEqual(b.map((x) => style(x).width));
-    expect(a.map((x) => style(x).backgroundPosition)).not.toEqual(
-      b.map((x) => style(x).backgroundPosition));
-    const strip = (x: StyledEl) => { const { backgroundPosition: _p, ...rest } = style(x); return rest; };
-    expect(a.map(strip)).toEqual(b.map(strip));
+    zero.forEach((x, i) => {
+      // the clip is the whole bar, and the ramp spans exactly the bar: the sheet, no position or size games
+      expect(style(x).width).toBe([240, 240, 130][i]);
+      expect(style(kids(x)[0])).toEqual({ width: [240, 240, 130][i], height: 8, backgroundImage: AI_LINE_GRADIENT });
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { copyLang, hyphenate } from './hyphenate';
-import { AiTextLines, BadgeSlot, SkeletonBar } from './parts';
+import { AI_THINKING_FROM, AiTextLines, BadgeSlot, SkeletonBar, useAiThinking } from './parts';
 import {
   FONT_FAMILY, INK, IONOS_AI_GLOW, IONOS_FLOAT_SHADOW, RADIUS_CARD, SURFACE_BASE,
 } from './tokens';
@@ -10,8 +10,30 @@ const PADDING = 20;
 /** Third bar of the result card's grey lines: fixed 150 (capped at the content width). */
 const RESULT_SHORT_BAR = 150;
 
-/** `state="process"` draws thinking lines that animate themselves on the template clock (`useAiShimmer`, the same
- *  as InlineAiThinking): pass no `shimmer`; a number freezes them (`0` = the sheet gradient). The title wraps with
+/** The breath's peak: the extra glow layer's opacity mid-breath. A second copy of the sheet glow at 0.35 over it lifts
+ *  the glow's alpha by ~17 % where the sheet glow is half opaque (1 − (1 − g)(1 − 0.35·g) at g = 0.5 is 0.59), and
+ *  relatively more in its faint outer reach: subtle, and never below the sheet. */
+export const AI_GLOW_BREATH = 0.35;
+
+/**
+ * The process card's breathing glow (user ruling 2026-11-30): a layer the size of the card carrying a second copy of
+ * the sheet glow, its opacity `AI_GLOW_BREATH × breath` on the thinking clock (`useAiThinking`, the card's beat). Only
+ * opacity animates, so the vector export keeps it (`shared/motion-choreography.md` §3: never an animated boxShadow);
+ * the card's own glow stays the sheet's, and at rest the layer is invisible.
+ */
+export function AiGlowBreath({ from = AI_THINKING_FROM.card }: { from?: number }) {
+  const { breath } = useAiThinking(from);
+  return (
+    <div style={{
+      position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: RADIUS_CARD,
+      boxShadow: IONOS_AI_GLOW, pointerEvents: 'none', opacity: AI_GLOW_BREATH * breath,
+    }} />
+  );
+}
+
+/** `state="process"` is the AI thinking card: its lines write themselves on and its AI glow breathes, both on the
+ *  template clock (`useAiThinking`, the same as InlineAiThinking): pass no `shimmer`; a number freezes it (`0` = the
+ *  sheet: full lines, the still glow). With `children` the glow still breathes in the card's beat. The title wraps with
  *  German hyphenation: soft hyphens from `./hyphenate` (the render's market language, or `lang`). */
 export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, lang, children }: {
   state: 'process' | 'result'; title: string; width?: number; badgeSrc?: string; shimmer?: number; lang?: string;
@@ -42,6 +64,8 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
         overflow: 'hidden', textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere',
       }}>{hyphenate(title, language)}</div>
       <div style={{ width: inner, overflow: 'hidden' }}>{body}</div>
+      {/* Absolute, after the in-flow content and before the badge: its glow paints outside the card, under the badge. */}
+      {process && shimmer === undefined ? <AiGlowBreath /> : null}
       {process ? <BadgeSlot src={badgeSrc} size={40} /> : null}
     </div>
   );

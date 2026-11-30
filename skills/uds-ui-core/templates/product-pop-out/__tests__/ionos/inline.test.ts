@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { InlineAiThinking } from '../../ionos/InlineAiThinking';
+import { AiFillBreath, InlineAiThinking } from '../../ionos/InlineAiThinking';
 import { AiTextLines, BadgeSlot, DashedAiFrame } from '../../ionos/parts';
 import { AI_PALE_FILL, RADIUS_INLINE } from '../../ionos/tokens';
-import { walk, type StyledEl } from './helpers';
+import { kids, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
 const ofType = (root: unknown, type: unknown) => walk(root).filter((n) => n.type === type);
@@ -14,7 +14,10 @@ describe('InlineAiThinking', () => {
     expect(s.width).toBe(260);
     expect(s.height).toBe(71);
     expect(s.borderRadius).toBe(RADIUS_INLINE);
-    expect(s.backgroundColor).toBe(AI_PALE_FILL);
+    // the solid #FAE7FE fill is the first layer (it breathes while thinking: thinking.test.ts), not the root's
+    expect(s.backgroundColor).toBeUndefined();
+    expect(kids(el)[0].type).toBe(AiFillBreath);
+    expect(style(kids(InlineAiThinking({ focused: false, shimmer: 0 }) as StyledEl)[0]).backgroundColor).toBe(AI_PALE_FILL);
     expect(s.position).toBe('relative');
     expect(s.overflow).not.toBe('hidden');
     expect(s.boxShadow).toBeUndefined();
