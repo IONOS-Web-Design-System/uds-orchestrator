@@ -23,8 +23,8 @@ Hardcode the hex values; CSS custom properties do not reliably resolve in a Remo
 
 Figma `770:9547`: a solid white pill with a soft magenta AI glow, no stroke. The old 0.88 glass
 with `blur(14px)` is retired. `prompt-simple` has no leading AI icon; its one line ends in an
-ellipsis. Width `W` is the MAXIMUM: the window hugs its content (`width:'fit-content'`,
-`maxWidth:W`).
+ellipsis. It hugs its line from a minimum up to `W` (`width:'fit-content'`, `minWidth:0.4606*W`,
+`maxWidth:W`); `prompt-full` is fixed at `W` and grows up to its 3-line clamp.
 
 **Send circle: `linear-gradient(59.47deg, #095BB1 0%, #D746F5 100%)`** (Visual/KI-Senden) —
 static, never animated or interpolated. Its GLYPH is flat `#FFFFFF`: a gradient glyph on a

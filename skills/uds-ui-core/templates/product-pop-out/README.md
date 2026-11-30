@@ -29,8 +29,8 @@ enumerated, so an attempt to reach inside is a compile error.
 | `actions` | `readonly [PromptAction, PromptAction]` | `prompt-full` only; defaults to `['edit','regenerate']` |
 | `leadingIcon` | `AiIconName \| 'none'` | STRATO: the AI glyph in the badge / AI button. Ignored on IONOS (no leading marker) |
 | `sendGlyph` | `'arrow' \| 'paper-plane'` | Ignored: the send glyph is fixed on IONOS (`filled-paper-plane`); kept so stored compositions compile |
-| `width` | `number` (px) | The scale basis AND the maximum width: IONOS hugs its content up to it; STRATO renders at it |
-| `left` / `bottom` | `number` (px) | The window's anchor (absolute, z-index 100). `prompt-simple` (fixed derived height) grows right only; `prompt-full` grows right and up |
+| `width` | `number` (px) | The scale basis. IONOS `prompt-simple` hugs its line between `SIMPLE.minOfW` (0.4606) of it and it; IONOS `prompt-full` and STRATO render at it |
+| `left` / `bottom` | `number` (px) | The window's anchor (absolute, z-index 100). `prompt-simple` (fixed derived height) grows right only; `prompt-full` (fixed width) grows up only |
 
 ## Where every number came from
 
@@ -40,7 +40,7 @@ type of `770:9547`; `prompt-full` keeps its own `398:4489` geometry.
 | | `prompt-simple` (node `770:9547`) | `prompt-full` (node `398:4489`) |
 |---|---|---|
 | measured | 440 x 56, aspect 7.857 | 420.11 x 163.42, aspect 2.571 |
-| width | `width` = maximum; the window hugs its content (one line, ellipsis at the cap) | `width` = maximum; the window hugs its content (wraps at the cap) |
+| width | hugs its one line from `W*0.4606` (the chrome + a third of the 356/440 text box) to `width` (ellipsis at the cap) | fixed: `width`, whatever the copy (wraps, grows up to the 3-line clamp) |
 | height | derived: `width * 56/440` | derived: content, bottom-anchored |
 | padding | left `W*22/440`; top, right, bottom `H*6/56` | `W*0.0494` (one value, all four sides) |
 | gap | `W*12/440` | `W*0.0371` |
@@ -68,10 +68,15 @@ The inset is still uniform on `prompt-full` — one value, all four sides — be
 measures it that way. Deriving separate horizontal and vertical insets makes the card look
 skewed. The measured Figma ratios are unchanged; only the basis they multiply is px.
 
-The IONOS box width is `width: 'fit-content'` + `maxWidth: width` (user ruling 2026-11-26: the
-width "is based on what's the content in it, it is not fixed"); every ratio still multiplies the
-`width` prop, never the hugged box. `prompt-full`'s control row carries the ring gap as a floor, so
-a narrow card never lets the send circle touch the second ring.
+The IONOS `prompt-simple` box is `width: 'fit-content'` + `minWidth: width * SIMPLE.minOfW` +
+`maxWidth: width` (user rulings 2026-11-26: the width "is based on what's the content in it, it is
+not fixed"; 2026-11-30: "should have a minimum width from starting"), so typing starts from a pill
+(202.7 px at 440), not a stub; its text span grows into the free space at the minimum, so the send
+circle stays at the right inset. The IONOS `prompt-full` box is `width: width` (ruling 2026-11-30:
+"should not grow width during inputting, it increases the height for a longer text, but has a
+maximum 3 lines limitation"). Every ratio multiplies the `width` prop, never the hugged box.
+`prompt-full`'s control row carries the ring gap as a floor, so a narrow `width` never lets the send
+circle touch the second ring.
 
 ## Icons
 

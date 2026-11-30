@@ -6,12 +6,15 @@
  * run to run. CONTENT IS OPEN. PLACEMENT IS EXTERNAL: the moderator's contract rect decides
  * where the window sits; this component decides what it looks like.
  *
- * WIDTH IS THE MAXIMUM (IONOS). User ruling 2026-11-26: "the width of prompt-window, especially
- * the single line prompt-window is based on what's the content in it, it is not fixed." `width`
- * stays the scale basis — every inset, gap, radius, the type and the controls derive from it —
- * and is the cap: the IONOS window hugs its content up to it (`fit-content` + `maxWidth`), grows
- * to the right from `left`, and past the cap the one-line text ends in an ellipsis (prompt-full
- * wraps). STRATO still renders at `width`.
+ * WIDTH (IONOS). `width` is the scale basis — every inset, gap, radius, the type and the controls
+ * derive from it. prompt-simple HUGS its one line (user ruling 2026-11-26: "the width of
+ * prompt-window, especially the single line prompt-window is based on what's the content in it,
+ * it is not fixed"), from a MINIMUM (ruling 2026-11-30: "should have a minimum width from
+ * starting") up to `width` (`fit-content` + `minWidth` + `maxWidth`), growing to the right from
+ * `left`; past the cap the line ends in an ellipsis. prompt-full is FIXED at `width` (ruling
+ * 2026-11-30: "should not grow width during inputting, it increases the height for a longer text,
+ * but has a maximum 3 lines limitation"): it grows UP one line at a time to its 3-line clamp.
+ * STRATO renders at `width`.
  *
  * Sources: Figma "Assets for AI" `StkUOHcGRMDXOZWT0E2nft`
  *   prompt-simple  node 770:9547  440 x 56        aspect 7.857 (was 398:4507, 451 x 72)
@@ -49,8 +52,8 @@ export interface PromptWindowProps extends StratoMotion {
    *  STRATO has no send button. Kept so stored compositions passing it still compile. */
   sendGlyph?: SendGlyph;
   /** px, from the contract rect (or the floating window's own rect): the scale basis of every
-   *  inset, gap, radius, font and control, and the MAXIMUM width — IONOS hugs its content up to
-   *  it; STRATO renders at it. */
+   *  inset, gap, radius, font and control. IONOS prompt-simple hugs its line between
+   *  `SIMPLE.minOfW × width` and it; IONOS prompt-full and STRATO render at it. */
   width: number;
   /** px. The window is ALWAYS a floating entity — absolute, a direct child of the root — never
    *  placed inside an interface (a prompt inside an interface is a drawn field + an AI button). */
@@ -113,6 +116,10 @@ export const SIMPLE = {
   glyphOfSend: 22 / 44,
   /** px, not a ratio — a pill is a pill at any width (the sheet's 999 paints the same). */
   radius: 9999,
+  /** The hugged pill's MINIMUM width, so typing starts from a pill, not a stub (user ruling 2026-11-30): the
+   *  design's chrome (22 inset + 12 gap + 44 send + 6 inset) plus a third of its 356 px text box, over 440:
+   *  0.4606 of W, 202.7 px at 440. An empty or short prompt renders at it. */
+  minOfW: (22 + 356 / 3 + 12 + 44 + 6) / 440,
 } as const;
 
 /** prompt-full ratios, all against WIDTH. Node 398:4489, except the type. */
@@ -197,16 +204,15 @@ export function PromptWindow(p: PromptWindowProps) {
   // IONOS (770:9547): the send glyph is ALWAYS the filled paper plane and there is no leading
   // marker. `sendGlyph` / `leadingIcon` stay in the props type and are ignored here.
   const sendGlyph: SendGlyph = 'paper-plane';
-  // `width` is the cap, not the box width: the window hugs its content (see the header).
-  const hug = { width: 'fit-content', maxWidth: p.width };
-
   if (p.variant === 'prompt-simple') {
     const h = p.width / SIMPLE.aspect;   // height is DERIVED from `width`, never a prop
     const inset = h * SIMPLE.insetOfH;
     return (
       <div style={{
         ...placement(p),
-        ...hug, height: h, boxSizing: 'border-box',
+        // hugs its line between the minimum and `width` (see the header)
+        width: 'fit-content', minWidth: p.width * SIMPLE.minOfW, maxWidth: p.width,
+        height: h, boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: p.width * SIMPLE.gapOfW,
         paddingTop: inset, paddingRight: inset,
         paddingBottom: inset, paddingLeft: p.width * SIMPLE.padLeftOfW,
@@ -214,10 +220,11 @@ export function PromptWindow(p: PromptWindowProps) {
         background: b.simple.surface,
         boxShadow: b.shadow,
       }}>
-        {/* Content-sized (`0 1 auto`), not grow-to-fill: the pill hugs this span; at the cap it
-            shrinks (`minWidth: 0`) and the one line ends in an ellipsis. */}
+        {/* `1 1 auto`: its basis is its own text, so above the minimum the pill hugs it; at the
+            minimum it takes the free space, keeping the send circle at the right inset; at the cap
+            it shrinks (`minWidth: 0`) and the one line ends in an ellipsis. */}
         <span style={{
-          flex: '0 1 auto', minWidth: 0, overflow: 'hidden',
+          flex: '1 1 auto', minWidth: 0, overflow: 'hidden',
           whiteSpace: 'nowrap', textOverflow: 'ellipsis',
           color: b.text, fontFamily: b.simple.face, fontWeight: 400,
           fontSize: h * SIMPLE.fontOfH, lineHeight: `${h * SIMPLE.lineOfH}px`,
@@ -228,31 +235,33 @@ export function PromptWindow(p: PromptWindowProps) {
     );
   }
 
-  // prompt-full — NO height. The column grows from its own wrapped line count, anchored on
-  // `bottom`, so 1/2/3 lines all fit exactly: under-fill and mid-glyph clipping both become
-  // unrepresentable. Safe because the sales badge's Y_MIN derives from the constant-shaped
-  // `salesReservedBand`, not from this live rect. Its width hugs the content up to `width`: long
-  // copy wraps at the cap (as before), short copy gives a narrower card.
+  // prompt-full — FIXED width, NO height. The width is `width` for any copy, so typing never
+  // widens it; the column grows from its own wrapped line count, anchored on `bottom` (it grows
+  // UP), clamped at 3 lines, so 1/2/3 lines all fit exactly: under-fill and mid-glyph clipping
+  // both become unrepresentable. Safe because the sales badge's Y_MIN derives from the
+  // constant-shaped `salesReservedBand`, not from this live rect; the moderator sizes its footprint
+  // by the copy's line count at this full text box.
   const actions = p.actions ?? (['edit', 'regenerate'] as const);
   return (
     <div style={{
       ...placement(p),
-      ...hug, boxSizing: 'border-box',
+      width: p.width, boxSizing: 'border-box',
       display: 'flex', flexDirection: 'column', gap: p.width * FULL.gapOfW,
       padding: p.width * FULL.padOfW, borderRadius: p.width * FULL.radiusOfW,
       background: b.full.surface,
       boxShadow: b.shadow,
     }}>
+      {/* `minHeight`: one line even before the first character, so typing never moves the card. */}
       <span style={{
         display: '-webkit-box', WebkitLineClamp: FULL.maxLines,
         WebkitBoxOrient: 'vertical', overflow: 'hidden',
         color: b.text, fontFamily: b.full.face, fontWeight: 400,
         fontSize: p.width * FULL.fontOfW,
-        lineHeight: `${p.width * FULL.lineOfW}px`,
+        lineHeight: `${p.width * FULL.lineOfW}px`, minHeight: p.width * FULL.lineOfW,
       }}>{p.promptText}</span>
-      {/* `gap` is a floor, not a spacing: at the cap `space-between` gives far more. It only
-          shows on a hugged narrow card (short copy, or mid-typing), where the send circle would
-          otherwise touch the second ring. Same value as between the rings. */}
+      {/* `gap` is a floor, not a spacing: at the fixed width `space-between` gives far more. It
+          only shows on a very narrow `width`, where the send circle would otherwise touch the
+          second ring. Same value as between the rings. */}
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         gap: p.width * FULL.actionGapOfW,

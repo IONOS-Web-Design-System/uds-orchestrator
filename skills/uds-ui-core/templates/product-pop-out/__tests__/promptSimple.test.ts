@@ -61,7 +61,39 @@ describe('prompt-simple geometry', () => {
     expect(style.width).toBe('fit-content');
     expect(style.width).not.toBe(W);
     expect(style.boxSizing).toBe('border-box');          // the cap includes the insets
-    expect(style.minWidth).toBeUndefined();
+  });
+
+  it('starts from a pill, not a stub: a minimum width of the chrome plus a third of the design\'s text box', () => {
+    // R4 user ruling 2026-11-30: "the auto width growing single prompt window should have a minimum width from
+    // starting". 770:9547 at 440: 22 (text inset) + 356 (text box) + 12 (gap) + 44 (send) + 6 (inset). The minimum
+    // keeps the chrome and a third of the text box: (22 + 356/3 + 12 + 44 + 6) / 440 = 0.4606 of W, 202.7 px at 440.
+    expect(SIMPLE.minOfW).toBeCloseTo((22 + 356 / 3 + 12 + 44 + 6) / 440, 12);
+    for (const width of [W, 483.6, 300]) {
+      const style = render({ width }).props.style as Record<string, unknown>;
+      expect(style.minWidth as number).toBeCloseTo(width * SIMPLE.minOfW, 6);
+      expect(style.minWidth as number).toBeLessThan(style.maxWidth as number);
+    }
+    expect((render().props.style as Record<string, unknown>).minWidth as number).toBeCloseTo(202.67, 2);
+    // An empty prompt (typing not started) or a few letters: the hugged box (fit-content) is the chrome plus the text,
+    // under the minimum, so the pill renders AT the minimum. Empty: 84 px of chrome < 202.7.
+    for (const promptText of ['', 'Erst']) {
+      const style = render({ promptText }).props.style as Record<string, unknown>;
+      const send = sendOf(render({ promptText })).props as SendProps;
+      const chrome = (style.paddingLeft as number) + (style.gap as number) + send.size + (style.paddingRight as number);
+      expect(chrome).toBeCloseTo(84, 6);
+      // 'Erst' is ~26 px of 15 px Overpass (advance < 0.6 em a letter): far under a third of the 356 px text box
+      expect(chrome + promptText.length * 0.6 * 15).toBeLessThan(style.minWidth as number);
+    }
+  });
+
+  it('the text fills the pill at its minimum, so the send circle sits at the right end from the first frame', () => {
+    // `flex-grow 1`: at the minimum the span takes the free space and the circle stays at the right inset; above it the
+    // span's basis is its own text (fit-content), so nothing is free and the pill hugs; at the cap it shrinks
+    // (`minWidth: 0`) and the one line ends in an ellipsis.
+    const text = walk(render({ promptText: '' })).find((n) => n.type === 'span')!;
+    const s = text.props.style as Record<string, unknown>;
+    expect(s.flex).toBe('1 1 auto');
+    expect(s.minWidth).toBe(0);
   });
 
   it('RESOLVES the measured insets to px — the text starts at 22/440 of W, the circle sits 6/56 of H in', () => {
@@ -110,7 +142,7 @@ describe('prompt-simple geometry', () => {
     for (const node of trees) {
       const style = (node.props?.style ?? {}) as Record<string, unknown>;
       for (const [key, value] of Object.entries(style)) {
-        if (!/^(padding|width|maxWidth)/i.test(key)) continue;
+        if (!/^(padding|width|maxWidth|minWidth)/i.test(key)) continue;
         expect(String(value)).not.toContain('%');
       }
     }
@@ -186,9 +218,9 @@ describe('prompt-simple geometry', () => {
     expect(s.whiteSpace).toBe('nowrap');
     expect(s.textOverflow).toBe('ellipsis');
     expect(s.overflow).toBe('hidden');
-    // Content-sized, not grow-to-fill: the box hugs this span; past the cap it shrinks
+    // Content-sized above the minimum (the box hugs this span), filling the pill at it; past the cap it shrinks
     // (`minWidth: 0`) and the ellipsis takes over.
-    expect(s.flex).toBe('0 1 auto');
+    expect(s.flex).toBe('1 1 auto');
     expect(s.minWidth).toBe(0);
     expect(s.fontFamily).toBe('Overpass');
     expect(s.fontWeight).toBe(400);

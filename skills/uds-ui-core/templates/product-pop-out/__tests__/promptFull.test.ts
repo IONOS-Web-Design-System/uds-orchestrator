@@ -48,16 +48,57 @@ describe('prompt-full geometry', () => {
     expect(style.top).toBeUndefined();
   });
 
-  it('hugs its content up to `width` — long copy wraps at the cap, short copy gives a narrower card', () => {
-    // User ruling 2026-11-26: the window's width is "based on what's the content in it, it is
-    // not fixed". `width` stays the scale basis (padding, type, buttons) AND the maximum.
+  it('its width is FIXED at `width` for any copy: it never hugs and never grows while typing', () => {
+    // R4 user ruling 2026-11-30: "The multiple-line prompt window should not grow width during inputting, it increases
+    // the height for a longer text, but has a maximum 3 lines limitation." (It hugged its content up to `width`
+    // before.) The moderator's footprint estimate already assumed this box: the text box at the full width.
+    const texts = [
+      '',                                                                   // typing not started
+      'Logo',                                                               // one short line
+      'Erstelle eine moderne Website für ein Bistro',                       // one line
+      'Erstelle eine moderne Website für mein Bistro am Marktplatz mit Speisekarte, Öffnungszeiten und Online-Reservierung', // three
+      'Erstelle eine moderne Website für mein Bistro am Marktplatz mit Speisekarte, Öffnungszeiten, Online-Reservierung, Galerie, Anfahrt und einem Blog über die Küche', // past three: clamped
+    ];
+    for (const promptText of texts) {
+      const style = render({ promptText }).props.style as Record<string, unknown>;
+      expect(style.width, promptText).toBe(W);
+      expect(style.maxWidth).toBeUndefined();
+      expect(style.minWidth).toBeUndefined();
+      expect(style.boxSizing).toBe('border-box');
+      expect(style.left).toBe(0);
+      expect(style.right).toBeUndefined();
+    }
+  });
+
+  it('grows UP one line at a time while typing and stops at 3 lines: no height, bottom-anchored, 3-line clamp', () => {
+    // The card's height is its content's: 2·pad + n·line + gap + controls for n wrapped lines (the text box is the
+    // fixed width's), clamped at FULL.maxLines. Chromium measured 128.28 / 150.27 / 172.25 px for 1 / 2 / 3 lines at
+    // W 483.6 under preflight (moderator highlight.ts); the arithmetic gives 128.33 / 150.31 / 172.29.
     const style = render().props.style as Record<string, unknown>;
-    expect(style.maxWidth).toBe(W);
-    expect(style.width).toBe('fit-content');
-    expect(style.width).not.toBe(W);
-    expect(style.boxSizing).toBe('border-box');
-    expect(style.left).toBe(0);
-    expect(style.right).toBeUndefined();  // left-anchored, so it grows to the RIGHT
+    for (const k of ['height', 'minHeight', 'maxHeight']) expect(style[k], k).toBeUndefined();
+    expect(style.bottom).toBe(100);
+    const text = walk(render()).find((n) => typeof n.props?.children === 'string')!.props.style as Record<string, unknown>;
+    expect(text.WebkitLineClamp).toBe(FULL.maxLines);
+    expect(FULL.maxLines).toBe(3);
+    const pad = W * FULL.padOfW, gap = W * FULL.gapOfW, line = W * FULL.lineOfW;
+    const controls = Math.max(W * FULL.actionOfW, W * FULL.sendOfW);
+    const at = (n: number) => pad * 2 + Math.min(n, FULL.maxLines) * line + gap + controls;
+    [128.33, 150.31, 172.29].forEach((h, i) => expect(at(i + 1)).toBeCloseTo(h, 1));
+    expect(at(2) - at(1)).toBeCloseTo(line, 9);
+    expect(at(3) - at(2)).toBeCloseTo(line, 9);
+    expect(at(4)).toBe(at(3));
+    expect(at(9)).toBe(at(3));
+  });
+
+  it('an empty prompt is already one line tall, so the first typed character does not move the card', () => {
+    // Measured in Chromium (gallery PromptWindow-full-strip): with no text the span had no line box and the card was
+    // one 20 px line shorter than with one word, so typing started with a jump. The text keeps one line as a minimum.
+    for (const promptText of ['', 'Logo']) {
+      const text = walk(render({ promptText })).find((n) => n.type === 'span' && n.props?.style?.WebkitLineClamp)!;
+      const s = text.props.style as Record<string, unknown>;
+      expect(s.minHeight as number).toBeCloseTo(W * FULL.lineOfW, 9);
+      expect(s.minHeight as number).toBeCloseTo(parseFloat(String(s.lineHeight)), 9);
+    }
   });
 
   it('RESOLVES padding to px off its own width — one value, all four sides', () => {
@@ -126,7 +167,7 @@ describe('prompt-full geometry', () => {
     for (const node of trees) {
       const style = (node.props?.style ?? {}) as Record<string, unknown>;
       for (const [key, value] of Object.entries(style)) {
-        if (!/^(padding|width|maxWidth)/i.test(key)) continue;
+        if (!/^(padding|width|maxWidth|minWidth)/i.test(key)) continue;
         expect(String(value)).not.toContain('%');
       }
     }
