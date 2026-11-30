@@ -24,7 +24,7 @@ Layout test: a user action on one control → key moment (interaction); several 
 
 - The root `<AbsoluteFill>` background is the primary gradient top to bottom, `linear-gradient(180deg, #02102B, #003D8F)`; transparent only per section 9.
 - Nothing wraps the composition. Lay the cluster out in a 432×432 box in board px, centred and scaled to the shorter side (section 9); only moment in app's window (or mockup) runs past it to the canvas edge.
-- The focused element, every label and the cursor stay ≥ 8% inside the canvas; the marker ≥ 5%.
+- The focused element (moment in app: the window's bar; the window is cut), every label and the cursor stay ≥ 8% inside the canvas; the marker ≥ 5%.
 
 ## 4. The four layouts
 
