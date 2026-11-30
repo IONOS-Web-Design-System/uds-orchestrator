@@ -69,7 +69,7 @@ edge cut through a pivot element or its label.
   the canvas width so most of it stays in view. Anchor it with air above and to one side (at
   least ~8% of the canvas width), let it run off the opposite side and the bottom, keep the pivot in
   the visible upper part, and use the space below for the floating highlight. For a mobile
-  scenario use a phone-shaped frame instead.
+  scenario use the phone mockup when one is listed (see Device mockups), else a phone-shaped frame.
 - **Small canvas** (both sides ≤ 512px): the highlight moment (uds-wireframe `shared/small-format.md`).
 
 This section does not apply to a bare-interface (device screen) render, which fills its canvas
