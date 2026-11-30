@@ -25,3 +25,7 @@ export function kids(el: StyledEl): StyledEl[] {
     (k): k is StyledEl => !!k && typeof k === 'object',
   );
 }
+
+/** The text a reader sees: the wrapping labels carry soft hyphens (U+00AD, `ionos/hyphenate`), invisible unless a
+ *  line breaks there, so "verbatim" compares the copy without them. */
+export const visible = (s: unknown): string => String(s).replaceAll('\u00AD', '');

@@ -8,12 +8,12 @@ import { InlineAiThinking } from '../../ionos/InlineAiThinking';
 import { SubContentCard } from '../../ionos/SubContentCard';
 import { AiTextLines, SkeletonBar } from '../../ionos/parts';
 import { FlatIcon } from '../../promptWindow.icons';
-import { walk, type StyledEl } from './helpers';
+import { visible, walk, type StyledEl } from './helpers';
 
 const LONG = 'Automatische Zusammenfassung aller eingehenden Kundenanrufe';
 const style = (el: StyledEl) => (el.props.style ?? {}) as Record<string, unknown>;
 const holding = (root: unknown, text: string) =>
-  walk(root).find((n) => n.props.children === text) as StyledEl;
+  walk(root).find((n) => typeof n.props.children === 'string' && visible(n.props.children) === text) as StyledEl;
 const bars = (root: unknown) => walk(root).filter((n) => n.type === SkeletonBar);
 
 describe('robustness: long copy stays inside the piece', () => {

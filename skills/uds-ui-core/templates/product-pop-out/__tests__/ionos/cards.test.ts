@@ -7,11 +7,11 @@ import {
   FONT_FAMILY, INK, IONOS_AI_GLOW, IONOS_FLOAT_SHADOW, RADIUS_CARD, SUB_DARK, SUB_DARK_BAR, SUB_LIGHT_BAR,
   SURFACE_BASE, SURFACE_SUBTLE, SKELETON,
 } from '../../ionos/tokens';
-import { kids, walk, type StyledEl } from './helpers';
+import { kids, visible, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
 const text = (el: unknown): string =>
-  walk(el).flatMap((n) => (typeof n.props.children === 'string' ? [n.props.children] : [])).join('|');
+  walk(el).flatMap((n) => (typeof n.props.children === 'string' ? [visible(n.props.children)] : [])).join('|');
 const ofType = (root: unknown, type: unknown) => walk(root).filter((n) => n.type === type);
 
 describe('AiThinkingCard', () => {
@@ -78,7 +78,7 @@ describe('AiThinkingCard', () => {
 
   it('title text is the prop, verbatim, in the heading type', () => {
     const el = AiThinkingCard({ state: 'result', title: '  Ünïcode <b>& co ' }) as StyledEl;
-    const title = walk(el).find((n) => n.props.children === '  Ünïcode <b>& co ')!;
+    const title = walk(el).find((n) => typeof n.props.children === 'string' && visible(n.props.children) === '  Ünïcode <b>& co ')!;
     expect(title).toBeDefined();
     const s = style(title);
     expect(s.fontFamily).toBe(FONT_FAMILY);

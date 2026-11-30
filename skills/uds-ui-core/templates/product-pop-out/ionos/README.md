@@ -13,6 +13,13 @@ ping-pong over whole ≥ 24-frame cycles in the thinking beat (the card 15 % →
 block 25 % → 45 %, `AI_THINKING_FROM`), exactly 0 (the sheet gradient) outside it, in the Hold and on the
 still (`ionos/small-format-motion.md` §3/§5). Omit `shimmer`; a number 0..1 only freezes the lines
 (`shimmer={0}` = the sheet gradient).
+The wrapping labels hyphenate German copy: `AiTile` M's two-line label and the `AiThinkingCard` title get soft hyphens
+(U+00AD) from `hyphenate.ts`, Liang's algorithm over the vendored TeX patterns `hyphenPatternsDe.ts` (hyph-de-1996,
+2024-02-28, MIT, ~270 KB of data). CSS `hyphens: auto` cannot do it: agent-svc's Chromium runs with
+`--disable-component-update`, so it has no hyphenation dictionaries. The language is the `lang` prop, else the render's
+`market` (agent-svc's input props, so a re-render follows its market), else German; only German is hyphenated. One-line
+labels (AiTile L, the button, URL and app name) keep their ellipsis. agent-svc's SVG capture draws a soft hyphen where a
+line broke at it (capture `charRect`), so the SVG matches the raster.
 `SubContentCard` stretches its children to the inner width (width − 40). `IllustrationButton` trims its label
 to cap height (`text-box: trim-both cap alphabetic`, as the sheet's leading trim) and centres it on both axes.
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
@@ -22,8 +29,8 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
 | `AppWindow` | `productName`, `width`, `height`, `children?` | `770:9486` |
-| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated), `children?` | `770:9525` (process), `770:9531` (result) |
+| `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated) | `770:9557`, focused `770:9554` |
-| `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?` | `765:741` (M `765:742`, L `765:746`) |
+| `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |

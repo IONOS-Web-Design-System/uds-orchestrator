@@ -3,7 +3,7 @@ import { FlatIcon, AI_SVG } from '../../promptWindow.icons';
 import { AiTile } from '../../ionos/AiTile';
 import { IllustrationButton } from '../../ionos/IllustrationButton';
 import { AI_END, AI_START, BUTTON_BLUE, IONOS_AI_GRADIENT, IONOS_FLOAT_SHADOW } from '../../ionos/tokens';
-import { kids, walk, type StyledEl } from './helpers';
+import { kids, visible, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
 const ICON = 'data:image/svg+xml,test';
@@ -28,7 +28,7 @@ describe('AiTile', () => {
   it('tile label is the prop, verbatim', () => {
     const el = AiTile({ size: 'm', label: 'E-Mail erstellen' }) as StyledEl;
     const label = kids(el)[1];
-    expect(label.props.children).toBe('E-Mail erstellen');
+    expect(visible(label.props.children)).toBe('E-Mail erstellen');
     expect(style(label)).toMatchObject({ fontWeight: 700, fontSize: 15, lineHeight: 1.2, width: 96 });
     const l = AiTile({ size: 'l', label: 'x' }) as StyledEl;
     expect(style(kids(l)[1]).width).toBe(136);
