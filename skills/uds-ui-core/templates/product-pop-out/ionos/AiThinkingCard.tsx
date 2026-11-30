@@ -9,6 +9,17 @@ import {
 const PADDING = 20;
 /** Third bar of the result card's grey lines: fixed 150 (capped at the content width). */
 const RESULT_SHORT_BAR = 150;
+/** The title's line: Overpass 18 at Figma's line height auto, 23 px (770:9525: the card is 135 tall, not 139). */
+const TITLE_LINE = 23;
+/**
+ * Chromium sets Overpass 18 with ascent 16 + descent 7 = 23, so the 23 px line has no leading and German capitals'
+ * accents rise above it (É 16.58, Ä 16.34 px over the baseline). The clamp therefore does not clip: a box around it
+ * does, reaching `TITLE_HEADROOM` above line 1 and ending `TITLE_TRIM` above line 2's end. Line 2's descenders end
+ * ≥ 2.6 px above that, and the clamped line 3's accents (0.58 px over its top) stay below it. Margins cancel both, so
+ * the title takes exactly its lines.
+ */
+const TITLE_HEADROOM = 2;
+const TITLE_TRIM = 1;
 
 /** The breath's peak: the extra glow layer's opacity mid-breath. A second copy of the sheet glow at 0.35 over it lifts
  *  the glow's alpha by ~17 % where the sheet glow is half opaque (1 − (1 − g)(1 − 0.35·g) at g = 0.5 is 0.59), and
@@ -61,11 +72,16 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
       boxShadow: process ? IONOS_AI_GLOW : IONOS_FLOAT_SHADOW,
     }}>
       <SkeletonBar width={110} tone="grey" />
-      <div lang={language} style={{
-        fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 18, color: INK, letterSpacing: 0,
-        maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
-        overflow: 'hidden', textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere',
-      }}>{hyphenate(title, language)}</div>
+      <div style={{
+        maxWidth: '100%', overflow: 'hidden', paddingTop: TITLE_HEADROOM, marginTop: -TITLE_HEADROOM,
+        marginBottom: TITLE_TRIM,
+      }}>
+        <div lang={language} style={{
+          fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 18, lineHeight: `${TITLE_LINE}px`, color: INK,
+          letterSpacing: 0, maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
+          textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere', marginBottom: -TITLE_TRIM,
+        }}>{hyphenate(title, language)}</div>
+      </div>
       <div style={{ width: inner, overflow: 'hidden' }}>{body}</div>
       {/* Absolute, after the in-flow content and before the badge: its glow paints outside the card, under the badge. */}
       {thinking && shimmer === undefined ? <AiGlowBreath /> : null}

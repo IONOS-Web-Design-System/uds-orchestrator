@@ -18,13 +18,18 @@ const bars = (root: unknown) => walk(root).filter((n) => n.type === SkeletonBar)
 
 describe('robustness: long copy stays inside the piece', () => {
   it('AiThinkingCard title wraps to 2 lines with ellipsis', () => {
-    const t = style(holding(AiThinkingCard({ state: 'process', title: LONG }), LONG));
+    const card = AiThinkingCard({ state: 'process', title: LONG });
+    const text = holding(card, LONG);
+    const t = style(text);
     expect(t.WebkitLineClamp).toBe(2);
     expect(t.display).toBe('-webkit-box');
     expect(t.WebkitBoxOrient).toBe('vertical');
-    expect(t.overflow).toBe('hidden');
     expect(t.textOverflow).toBe('ellipsis');
     expect(t.maxWidth).toBe('100%');
+    // R5: the box around it clips the clamped lines (with headroom for accents; cards.test.ts)
+    const clip = walk(card).find((n) => n.props.children === text)!;
+    expect(style(clip).overflow).toBe('hidden');
+    expect(style(clip).maxWidth).toBe('100%');
   });
 
   it('AiThinkingCard inner width never goes negative', () => {
