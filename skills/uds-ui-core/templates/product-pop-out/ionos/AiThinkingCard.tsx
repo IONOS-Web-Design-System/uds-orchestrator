@@ -33,8 +33,9 @@ export function AiGlowBreath({ from = AI_THINKING_FROM.card }: { from?: number }
 
 /** `state="process"` is the AI thinking card: its lines write themselves on and its AI glow breathes, both on the
  *  template clock (`useAiThinking`, the same as InlineAiThinking): pass no `shimmer`; a number freezes it (`0` = the
- *  sheet: full lines, the still glow). With `children` the glow still breathes in the card's beat. The title wraps with
- *  German hyphenation: soft hyphens from `./hyphenate` (the render's market language, or `lang`). */
+ *  sheet: full lines, the still glow). Only a card showing its own thinking lines breathes (no `children`, R5 ruling):
+ *  a card holding a control (an AI interaction, 765:5805) or a result stack keeps the sheet glow still. The title wraps
+ *  with German hyphenation: soft hyphens from `./hyphenate` (the render's market language, or `lang`). */
 export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, lang, children }: {
   state: 'process' | 'result'; title: string; width?: number; badgeSrc?: string; shimmer?: number; lang?: string;
   children?: ReactNode;
@@ -42,6 +43,8 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
   const language = copyLang(lang);
   const inner = Math.max(0, width - 2 * PADDING);
   const process = state === 'process';
+  /** The card shows its own thinking lines: the only state in which its glow breathes. */
+  const thinking = process && children == null;
   const body = children ?? (process ? (
     <AiTextLines width={inner} shimmer={shimmer} />
   ) : (
@@ -65,7 +68,7 @@ export function AiThinkingCard({ state, title, width = 280, badgeSrc, shimmer, l
       }}>{hyphenate(title, language)}</div>
       <div style={{ width: inner, overflow: 'hidden' }}>{body}</div>
       {/* Absolute, after the in-flow content and before the badge: its glow paints outside the card, under the badge. */}
-      {process && shimmer === undefined ? <AiGlowBreath /> : null}
+      {thinking && shimmer === undefined ? <AiGlowBreath /> : null}
       {process ? <BadgeSlot src={badgeSrc} size={40} /> : null}
     </div>
   );

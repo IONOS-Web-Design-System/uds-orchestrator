@@ -29,7 +29,7 @@ The AI CTA, PromptWindow and text-generation templates are for larger canvases, 
 | `children` | `AiThinkingCard` | an AI result: the thinking lines turn into it (section 5 below) |
 | `state` | `AiThinkingCard` | never: AI `"process"`, non-AI `"result"` for the whole clip; `"result"` drops the AI glow |
 
-AiThinkingCard (process) and InlineAiThinking animate themselves: the lines write on, the card's glow and the block's fill breathe; pass nothing (`shimmer={0}` only to freeze).
+AiThinkingCard (process) and InlineAiThinking animate themselves: the lines write on, the block's fill and the card's glow (no `children`) breathe; pass nothing (`shimmer={0}` only to freeze).
 Every other prop is fixed for the whole clip: the button keeps its verb (no spinner, no check).
 Move, fade or pop a piece only through a wrapping `div` (for the button and the ai-tile, a `div`
 inside the ×1.3 one, `transformOrigin: 'center'`), never through its props.
@@ -56,7 +56,7 @@ Shares of the duration `D`; each beat's start is a constant in `T`.
 | Layout | Beats | The moment |
 |---|---|---|
 | **Key moment, interaction** (765:5805) | context, then focus 0–15%; the cursor's travel ends at `T.press` 40%, presses 40–45%; first result 45–60%; hold | the press and its FIRST result popping where it lands (an appointment in the calendar card); further results fade in 5–8 frames apart, no pop; (AI) the ai-badge lands on the card |
-| **Key moment, result** (765:5806) | context, then the card 0–15%; its lines write on, its glow breathes 15–45%; the result 45–60%; hold | the thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in a `div` whose `width` grows, overflow hidden; entrance curve); (AI) the ai-badge lands on the card |
+| **Key moment, result** (765:5806) | context, then the card 0–15%; its lines write on 15–45%; the result 45–60%; hold | the thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in a `div` whose `width` grows, overflow hidden; entrance curve); (AI) the ai-badge lands on the card |
 | **Floating pieces** (765:5807) | pills fade in top first 0–30%, the button with the last; the cursor's travel ends at `T.press` 45%, presses 45–50%; ai-badge 50–60%; hold | the press, then the ai-badge pops on the top pill's corner |
 | **Moment in app** (770:9378) | the window 0–10%, its rows staggered to 25%; `InlineAiThinking` writes on and breathes 25–45%; ai-tile 45–60%; hold | the ai-tile enters over the window's edge: scale 0.85 → 1 with opacity on one entrance progress, no overshoot (it carries text) |
 | **Icon story** (765:5803) | a hybrid's photo card 0–15%; hub 15–25% (AI: ai-badge 25–30%); connectors draw 30–50%; discs fade in staggered 35–60%; hold | the hub disc pops; its claim mark, a sibling layer above it, fades in once the disc has landed; then (AI) the ai-badge lands on its rim |

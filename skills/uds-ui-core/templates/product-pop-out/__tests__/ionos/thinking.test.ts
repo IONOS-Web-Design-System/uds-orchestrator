@@ -301,9 +301,31 @@ describe('AiThinkingCard (process): the AI glow breathes', () => {
     expect(ofType(AiThinkingCard({ state: 'process', title: 't', shimmer: 0 }), AiGlowBreath)).toHaveLength(0);
     expect(ofType(AiThinkingCard({ state: 'result', title: 't' }), AiGlowBreath)).toHaveLength(0);
     expect(ofType(AiThinkingCard({ state: 'result', title: 't' }), AiTextLines)).toHaveLength(0);
-    // with `children` (an AI result stack holding the lines) the process card still breathes in its beat
-    const withKids = AiThinkingCard({ state: 'process', title: 't', children: createElement('i') });
-    expect(ofType(withKids, AiGlowBreath)).toHaveLength(1);
+  });
+
+  // R5 controller ruling: the glow breathes only while the card shows its OWN thinking lines (a process card with no
+  // `children`). A card holding a control (an AI interaction, board 765:5805) never breathes: its glow is the sheet's.
+  it('it breathes only while it shows its own thinking lines: a process card with no children', () => {
+    const thinking = AiThinkingCard({ state: 'process', title: 't', badgeSrc: 'badge.png' }) as StyledEl;
+    expect(ofType(thinking, AiTextLines)).toHaveLength(1);
+    expect(ofType(thinking, AiGlowBreath)).toHaveLength(1);
+    for (const child of [createElement('button', null, 'Verbinden'), createElement('i')]) {
+      const control = AiThinkingCard({ state: 'process', title: 't', badgeSrc: 'badge.png', children: child }) as StyledEl;
+      expect(ofType(control, AiGlowBreath)).toHaveLength(0);
+      // still the AI card: the sheet glow on the card itself, no thinking lines of its own
+      expect(style(control).boxShadow).toBe(IONOS_AI_GLOW);
+      expect(ofType(control, AiTextLines)).toHaveLength(0);
+    }
+    // at the breath's peak the thinking card's markup carries the sheet glow twice (card + breath layer), the
+    // control card's once (the card)
+    clock.frame = 45;
+    const glows = (html: string) => html.split('rgba(215,70,245,0.7)').length - 1;
+    const t = renderToStaticMarkup(createElement(AiThinkingCard, { state: 'process', title: 't' }));
+    const c = renderToStaticMarkup(
+      createElement(AiThinkingCard, { state: 'process', title: 't' }, createElement('button', null, 'Verbinden')),
+    );
+    expect(glows(t)).toBe(2);
+    expect(glows(c)).toBe(1);
   });
 });
 
