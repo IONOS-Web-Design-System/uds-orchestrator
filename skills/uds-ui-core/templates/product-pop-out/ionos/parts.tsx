@@ -3,7 +3,7 @@
  * Geometry is closed (sheet values); no style passthrough.
  */
 import { Img, useCurrentFrame, useVideoConfig } from 'remotion';
-import { AI_LINE_GRADIENT_LOOP, ELEVATION_MD_FILTER, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './tokens';
+import { AI_LINE_GRADIENT_LOOP, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './tokens';
 
 const TONE = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
 
@@ -106,9 +106,9 @@ export function DashedAiFrame({ width, height, radius }: { width: number; height
 }
 
 /**
- * KI-Badge: centre on the parent's top-right corner. The catalog PNG has no shadow, so it is added here.
- * `maxWidth/maxHeight: 'none'` is load-bearing: Tailwind preflight sets `img { max-width: 100% }`, and an
- * absolute img resolves that against its containing block. In a 0x0 anchor the badge lays out 0px wide and
+ * KI-Badge: centre on the parent's top-right corner. No shadow of its own: Figma's KI-Badge has none (user ruling
+ * 2026-11-30). `maxWidth/maxHeight: 'none'` is load-bearing: Tailwind preflight sets `img { max-width: 100% }`,
+ * and an absolute img resolves that against its containing block. In a 0x0 anchor the badge lays out 0px wide and
  * paints nothing (same opt-out as strato-stage/styles.ts).
  */
 export function BadgeSlot({ src, size }: { src?: string; size: 24 | 40 | 64 }) {
@@ -124,7 +124,6 @@ export function BadgeSlot({ src, size }: { src?: string; size: 24 | 40 | 64 }) {
         height: size,
         maxWidth: 'none',
         maxHeight: 'none',
-        filter: ELEVATION_MD_FILTER,
       }}
     />
   );

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AiTextLines, BadgeSlot, DashedAiFrame, SkeletonBar } from '../../ionos/parts';
 import {
-  AI_END, AI_LINE_END, AI_LINE_GRADIENT, AI_LINE_GRADIENT_LOOP, AI_LINE_START, AI_START, ELEVATION_MD_FILTER, IONOS_AI_GRADIENT,
+  AI_END, AI_LINE_END, AI_LINE_GRADIENT, AI_LINE_GRADIENT_LOOP, AI_LINE_START, AI_START, IONOS_AI_GRADIENT,
   SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR, aiGradient,
 } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
@@ -92,8 +92,15 @@ describe('BadgeSlot', () => {
     expect(s.right).toBe(-20);
     expect(s.width).toBe(40);
     expect(s.height).toBe(40);
-    expect(s.filter).toBe(ELEVATION_MD_FILTER);
     expect(el.props.src).toBe('badge.png');
+  });
+
+  it('casts no shadow of its own: Figma\'s KI-Badge has none (R4 user ruling 2026-11-30)', () => {
+    for (const size of [24, 40, 64] as const) {
+      const s = style(BadgeSlot({ src: 'badge.png', size }) as StyledEl);
+      expect(s.filter).toBeUndefined();
+      expect(s.boxShadow).toBeUndefined();
+    }
   });
 
   it('opts out of the Tailwind preflight img max-width, so a 0-wide host cannot collapse it', () => {
