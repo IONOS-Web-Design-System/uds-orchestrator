@@ -9,13 +9,13 @@ With `small-format.md`: these pieces sit inside its four layouts and never add a
 
 ## When
 
-- `ChatBubble`: a chat context (a chatbot, a reply, messages). `from="self"` is the person's message, `from="ai"` the AI's reply, which sits on the right; self first, the reply last. On a brand (non-AI) feature the reply is a `from="self"` bubble too, never `from="ai"`. `text` only when the body quotes the message, verbatim; else omit it.
+- `ChatBubble`: a chat context (a chatbot, a reply, messages). `from="self"` is the person's message, `from="ai"` the AI's reply, which sits on the right; self first, the reply last. On a brand (non-AI) feature the reply is a `from="self"` bubble too, never `from="ai"`. `text` only when the body quotes the message, verbatim; else omit it. In a chat the AI's thinking and reply are only this `from="ai"` bubble: its own dots, then it grows and streams the reply (pass no `shimmer`); never an `InlineAiThinking`, `AiTextLines` or thinking card.
 - `StatusPill`: a small element showing one status the body states. It floats on the focused element's edge or beside it, never inside a card's body. One pill; a second only for a status the body words apart, never one word for two states. `label` = that word, verbatim, one of the labels; `tone="success"` for a done state, else `"neutral"` (pending: a clock `icon`); `size="s"`, or `"l"` when the pill is the moment.
 - `ResultCard`: a compact ✓ outcome summary when the body states a finished outcome (done, ready, counted): `title` and `subtitle` are the body's own words for it, verbatim, else skeleton; both count toward the 3 labels. The deliverable itself (logo tiles, a page) stays in the focused card.
 
 ## In the layouts
 
-- Key moment: bubbles are the focused card's `children`; an AI reply is the result its thinking lines turn into. The pill floats on the focused card's top edge, clear of the ai-badge's corner. The result card overlaps the focused card's lower edge, offset left.
+- Key moment: bubbles are the focused card's `children`; the AI reply bubble is its own thinking and result. The pill floats on the focused card's top edge, clear of the ai-badge's corner. The result card overlaps the focused card's lower edge, offset left.
 - Moment in app: bubbles inside the window; a pill or result card overlaps the window's edge away from the ai-tile, above a mockup's PNG.
 - Floating pieces: a pill at the last item pill's right end. Icon story: none.
 - At most one result card. A pill or card that is the result lands in the moment's result beat, no overshoot.
@@ -26,4 +26,4 @@ None is an AI marker: the one marker stays section 6's. The AI bubble's gradient
 
 ## Device mockups (moment in app)
 
-Only moment in app takes a listed `[mockup]`, as listed, never swapped or dropped; with none listed, the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's exact size, not the height formula) and does a phone's corner rounding and safe area itself: no padding, radius or wrapper around it. The canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.
+Only moment in app takes a listed `[mockup]`, as listed, never swapped or dropped; with none listed, the bare `AppWindow`. Draw it with `<DeviceApp>`: `file`, `size`, `screen` copied from its row, plus `left`, `top`, `width` and `canvasHeight={432}`; it does the PNG, the screen and their geometry: no padding, radius or wrapper around it. Its children are the app in the device's points (pieces at their own sizes, flex), a chat `layout="chat"`. The canvas edge cuts it as it cuts the window; the ai-tile is its sibling, above it.

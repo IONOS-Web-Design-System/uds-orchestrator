@@ -10,15 +10,14 @@ styles: [plain, opaque-embed]
 
 Animated IONOS canvases with both sides ≤ 512px, in place of `shared/small-format-motion.md`.
 The picture is `small-format.md`: its layouts, pieces, 432 box and ×1.3 wrappers; the Hold is
-its still (result in place, marker landed, cursor at its press position). Curves, the cursor
-click (its ring: section 2) and export-safe properties: `shared/motion-choreography.md`; its
-section 1 beats and `T` give way to section 5 below.
+its still. Curves, the cursor click (its ring: section 2) and export-safe properties:
+`shared/motion-choreography.md`; its section 1 beats and `T` give way to section 5 below.
 The AI CTA, PromptWindow and text-generation templates are for larger canvases, never here.
 
 ## 2. Principles (`shared/motion-choreography.md` sections 1–3, for small canvases)
 
 - ONE moment per layout (section 5 below); only its non-text layers overshoot (the pop curve), with at most one soft press ring (opacity ≤ 0.55 → 0, white; #001B41 on a transparent or light canvas). Everything else enters once on the entrance curve, staggered 5–8 frames, drift ≤ 6 px; after the moment nothing pops, and nothing recoils.
-- Text never moves: a text-bearing piece (card, pill, button, ai-tile, the hub's word) never overshoots; its entrance ends at exactly scale 1, then it holds still (only the button's `press` moves it). The canvas stays quiet: no background device.
+- Text never moves: a text-bearing piece (card, pill, button, ai-tile, the hub's word) never overshoots; its entrance ends at exactly scale 1, then it holds still (only the button's `press` moves it).
 - Frame-driven only (`useCurrentFrame`, clamped `interpolate`, a snapped `spring`), no CSS animation; never animate `boxShadow` or `filter`: the AI glow arrives with its piece's opacity.
 
 ## 3. Template motion props
@@ -35,7 +34,7 @@ Move, fade or pop a piece only through a wrapping `div` (for the button and the 
 inside the ×1.3 one, `transformOrigin: 'center'`), never through its props.
 
 ```tsx
-// key moment (interaction); the other layouts' shares: section 5 below
+// key moment (interaction); other layouts: section 5
 const T = { act: Math.round(D * 0.15), press: Math.round(D * 0.4), moment: Math.round(D * 0.45), hold: Math.round(D * 0.6) };
 const travel = interpolate(frame, [T.press - 18, T.press], [0, 1], { easing: Easing.bezier(0.45, 0, 0.55, 1), ...clamp });
 const press = interpolate(frame, [T.press, T.press + 3, T.press + 10], [0, 1, 0], clamp);
@@ -45,7 +44,7 @@ const pop = interpolate(frame, [T.moment, T.moment + 15], [0, 1], { easing: Easi
 ## 4. The cursor (IONOS keeps it)
 
 `cursor.png` at its listed size, ×1.3 from its tip (`transformOrigin: 'top left'`), on the box.
-It enters ~60 px below-right of its press point (the button's lower right, ~90% across, ~85% down), inside the 8% margin, fading in over
+It enters ~60 px below-right of its press point, inside the 8% margin, fading in over
 12–24 frames on the move curve, ending at `T.press`, and presses on the button's `press` frames:
 its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests on that point, off the label.
 
@@ -64,6 +63,8 @@ Shares of the duration `D`; each beat's start is a constant in `T`.
 - An AI result keeps one `children` stack, its height reserved by a grid cell holding both
   layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, no `shimmer`: it
   writes on too) and the result, cross-faded by opacity on their parent `div`s. The glow is the template's.
+- A chat: the AI `ChatBubble` thinks (dots) and streams its reply 45–60% by itself, entering with
+  its row (moment in app: `start={0.25}`); no thinking lines or cross-fade.
 - The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's
   moment (pop curve, scale 0 → 1), always the same way: a 0×0 `div` (`position: 'absolute'`) at
   the corner point (card's top-right, top pill's top-right, hub's upper-right rim) with
@@ -82,7 +83,7 @@ Shares of the duration `D`; each beat's start is a constant in `T`.
 
 ## 6. Anti-patterns
 
-- `KitButton` (also `concept="ai"`), extra sparkle icons, a `PromptWindow`, typing, a loading flow.
+- `KitButton` (also `concept="ai"`), extra sparkle icons, a `PromptWindow`, typing (but the AI `ChatBubble`'s own), a loading flow.
 - A second moment: a pop, ring, glow or marker after the moment; a background device.
 - The cursor leaving, a second cursor, or a hand-drawn pointer.
-- `state` changing mid-clip; a glow or shadow you animate; CSS `animation` or `transition`.
+- `state` changing mid-clip; CSS `animation` or `transition`.

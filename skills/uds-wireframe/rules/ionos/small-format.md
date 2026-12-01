@@ -18,7 +18,7 @@ produced → the **focus**, the one element in front; where it lands or comes fr
 the card behind; named items, the control, the parts → the **pieces**. Heading, Context → emphasis;
 sibling tiles share one treatment.
 
-Layout test: a user action on one control → key moment (interaction); several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
+Layout test: a user action on one control → key moment (interaction); several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
 
 ## 3. Canvas
 
@@ -77,7 +77,7 @@ invented claim or a paraphrase. A calendar's weekdays and dates are structure, n
 
 ## 8. Unlimited badge
 
-Never placed: this rule defines no context for it yet.
+Never placed: no context is defined yet.
 
 ## 9. Transparent canvas; light scheme
 

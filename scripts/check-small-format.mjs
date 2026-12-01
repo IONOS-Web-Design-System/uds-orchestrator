@@ -74,6 +74,12 @@
  *       embeds (the composites, a Figma reconstruction, a device screen). Scope keys only narrow, so one file cannot
  *       say "large, or small and not drawn". The scope keys (agent-svc `parseRuleScope`'s five) are exactly these, the
  *       `name`s differ, and the two bodies after the frontmatter are byte-identical, so the copy can never drift.
+ *   (j) R24: the IONOS small rules' byte budgets (`ionos/small-format.md` ≤ 12,000, `ionos/small-format-motion.md`
+ *       ≤ 7,000; controller budgets, the composed-prompt ceilings are agent-svc's), and the rule lines of the R24
+ *       templates. When the ChatBubble template thinks and streams by itself (its `shimmer` and `start` props, R19), the
+ *       pieces rule makes the AI bubble a chat's only thinking and reply (user ruling 2026-12-01) and the motion rule
+ *       gives the chat beat with `start={0.25}`. When `ionos/DeviceApp.tsx` ships (R21c), the pieces rule's device
+ *       section draws a listed mockup with `<DeviceApp>` and the row's values, and never teaches `<AppWindow device>`.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -144,10 +150,12 @@ const IONOS_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format.md');
 const IONOS_PLANNER_SENTENCE =
   'IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; ' +
   'the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.';
+// R24 (R20 e2e: "KI-Zusammenfassung direkt in der Tablet-App" became a key moment with no mockup): a tablet app is a
+// named app too. The moderator's planner line mirrors it only when the inlined rule carries it.
 const IONOS_LAYOUT_TEST =
   'Layout test: a user action on one control → key moment (interaction); several items handled together ' +
   '(upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the ' +
-  'result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone); a lasting ' +
+  'result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting ' +
   'claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a ' +
   'process over a claim.';
 
@@ -554,6 +562,49 @@ if (existsSync(AI_ANIMATIONS)) {
   fail('i', `${rel(AI_ANIMATIONS_COPY)} exists without ${rel(AI_ANIMATIONS)}, the file it copies`);
 }
 
+// ── (j): the IONOS small budgets and the R24 template lines ─────────────────
+// The controller's byte budgets for the IONOS small rules (composed-prompt ceilings live in agent-svc and never move).
+const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md');
+const IONOS_BUDGETS = [[IONOS_RULE, 12000], [IONOS_MOTION_RULE, 7000]];
+for (const [file, max] of IONOS_BUDGETS) {
+  if (!existsSync(file)) continue;
+  const bytes = Buffer.byteLength(readFileSync(file, 'utf8'), 'utf8');
+  if (bytes > max) fail('j', `${rel(file)} is ${bytes} bytes (budget: ${max})`);
+}
+// R24 (user ruling 2026-12-01, "the chat bubble for ai thinking process and reaction should be exclusive"): once the
+// ChatBubble template thinks and streams by itself (R19: its `shimmer` and `start` props), a chat's AI thinking and
+// reply are only that bubble, and moment in app starts its thinking after the window's rows (`start={0.25}`).
+const IONOS_TEMPLATES = join(SKILLS, 'uds-ui-core', 'templates', 'product-pop-out', 'ionos');
+const templateParams = (name) => {
+  const file = join(IONOS_TEMPLATES, `${name}.tsx`);
+  if (!existsSync(file)) return null;
+  const m = readFileSync(file, 'utf8').match(new RegExp(`export function ${name}\\(\\{([^}]*)\\}`));
+  return m ? m[1].split(',').map((p) => p.trim().split(/[\s=]/)[0]).filter(Boolean) : null;
+};
+const chatReply = ['shimmer', 'start'].every((p) => (templateParams('ChatBubble') ?? []).includes(p));
+if (chatReply && existsSync(PIECES_RULE)) {
+  const flat = readFileSync(PIECES_RULE, 'utf8').replace(/\s+/g, ' ');
+  for (const need of ["In a chat the AI's thinking and reply are only this `from=\"ai\"` bubble", 'never an `InlineAiThinking`, `AiTextLines` or thinking card']) {
+    if (!flat.includes(need)) fail('j', `${rel(PIECES_RULE)} lacks the exclusive AI chat bubble (${JSON.stringify(need)})`);
+  }
+  if (flat.includes('the result its thinking lines turn into')) fail('j', `${rel(PIECES_RULE)} still turns thinking lines into the AI reply`);
+}
+if (chatReply && existsSync(IONOS_MOTION_RULE)) {
+  const flat = readFileSync(IONOS_MOTION_RULE, 'utf8').replace(/\s+/g, ' ');
+  const bullet = flat.match(/- A chat: .*?(?= - |$)/)?.[0] ?? '';
+  if (!bullet.includes('`ChatBubble`') || !bullet.includes('`start={0.25}`')) fail('j', `${rel(IONOS_MOTION_RULE)} lacks the chat beat ("- A chat: … \`ChatBubble\` … \`start={0.25}\`")`);
+}
+// R24 (R21c): `DeviceApp` owns a listed mockup's geometry; the rule names it with the row's values and never teaches a
+// bare `<AppWindow device …>` again (R21c concern 5: it brings back codegen's slot arithmetic).
+if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE)) {
+  const text = readFileSync(PIECES_RULE, 'utf8');
+  const section = text.slice(Math.max(0, text.indexOf('## Device mockups'))).replace(/\s+/g, ' ');
+  for (const need of ['`<DeviceApp>`', '`file`, `size`, `screen` copied from its row', '`canvasHeight={432}`']) {
+    if (!section.includes(need)) fail('j', `${rel(PIECES_RULE)}'s device section lacks ${JSON.stringify(need)}`);
+  }
+  if (/AppWindow device|<AppWindow[^>]*\bdevice\b/.test(text)) fail('j', `${rel(PIECES_RULE)} still teaches a bare \`<AppWindow device>\` (DeviceApp owns the device geometry)`);
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -563,4 +614,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(i) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(j) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
