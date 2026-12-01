@@ -23,12 +23,12 @@ vi.mock('remotion', async (importOriginal) => ({
 
 import {
   AnimatedChatBubble, CHAT_DOTS_BOX, CHAT_REPLY_REST, ChatBubble, chatDotsCycles, chatReplyAt, chatReplyFrozen,
-  streamOpacity, streamUnits, STREAM_EDGE, useChatReply,
+  streamBars, streamLines, STREAM_EDGE, useChatReply,
 } from '../../ionos/ChatBubble';
 import { hyphenate, SHY } from '../../ionos/hyphenate';
 import { AI_THINKING_FROM, aiResultWindow, aiThinkingWindow } from '../../ionos/parts';
 import { AI_END, AI_START, TEXT_INVERT } from '../../ionos/tokens';
-import { walk, type StyledEl } from './helpers';
+import { kids, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => (el.props.style ?? {}) as Record<string, unknown>;
 const html = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(ChatBubble as never, props as never));
@@ -258,7 +258,7 @@ describe('the transition: the gradient grows from the dots box to the reply\'s b
     }
   });
 
-  it('the dots fade out as it grows (opacity only), and are gone once it has grown', () => {
+  it('the dots fade out as it grows (opacity only), into the reply\'s first frames, and are gone once it streams', () => {
     for (const frame of [68, 70, 72, 74, 80]) {
       clock.frame = frame;
       const row = walk(liveTree(CASES.aiShort!)).find((n) => style(n).gap === 5)!;
@@ -266,36 +266,27 @@ describe('the transition: the gradient grows from the dots box to the reply\'s b
     }
     for (let f = 68; f < 90; f++) {
       const s = chatReplyAt(f, 150, 30);
-      if (s.grow >= 1) expect(s.dots).toBe(0);
+      if (s.stream >= 0.25) expect(s.dots).toBe(0); // R32: before, they were gone once it had grown (an empty gradient)
     }
   });
 });
 
 describe('the stream: the reply reveals left → right with a soft trailing edge; the text never moves', () => {
-  it('units are graphemes; whitespace, soft hyphens and marks ride on the grapheme before them', () => {
-    expect(streamUnits('Ja, ok')).toEqual(['J', 'a', ', ', 'o', 'k']);
-    expect(streamUnits(`Rech${SHY}nung`)).toEqual(['R', 'e', 'c', `h${SHY}`, 'n', 'u', 'n', 'g']);
-    expect(streamUnits('éx')).toEqual(['é', 'x']);
-    expect(streamUnits(' Hallo')).toEqual([' ', 'H', 'a', 'l', 'l', 'o']);
-    for (const s of [LONG, SHORT, hyphenate(LONG, 'de'), ' a  b ', '']) expect(streamUnits(s).join('')).toBe(s);
-    for (const u of streamUnits(hyphenate(LONG, 'de'))) expect(u.startsWith(SHY)).toBe(false);
-  });
+  /** The band windows (each holds one copy of the text) of a live tree, in order. */
+  const bandsOf = (t: StyledEl) => kids(walk(t).find((n) => style(n).containerType !== undefined)!);
+  /** A band's edge (0 .. 1 + STREAM_EDGE) from its window's `left` (`(edge − 1 − STREAM_EDGE) · 100cqw`). */
+  const edgeOf = (b: StyledEl) => +(parseFloat(String(style(b).left)) / 100 + 1 + STREAM_EDGE).toFixed(6);
 
-  it('a soft edge: the head\'s newest units ramp 0 → 1 over STREAM_EDGE units; earlier ones are full, later ones none', () => {
-    expect(STREAM_EDGE).toBeGreaterThanOrEqual(4);
-    expect(STREAM_EDGE).toBeLessThanOrEqual(12);
-    const n = 40;
-    for (const s of [0, 0.1, 0.33, 0.5, 0.9, 1]) {
-      const ops = Array.from({ length: n }, (_, i) => streamOpacity(i, n, s));
-      for (let i = 1; i < n; i++) expect(ops[i]!).toBeLessThanOrEqual(ops[i - 1]!); // left → right
-      const ramp = ops.filter((o) => o > 0 && o < 1).length;
-      expect(ramp).toBeLessThanOrEqual(STREAM_EDGE);
-    }
-    expect(Array.from({ length: n }, (_, i) => streamOpacity(i, n, 0))).toEqual(new Array(n).fill(0));
-    expect(Array.from({ length: n }, (_, i) => streamOpacity(i, n, 1))).toEqual(new Array(n).fill(1));
-    // mid-stream there IS a soft edge (several partial units), not a hard cut
-    expect(Array.from({ length: n }, (_, i) => streamOpacity(i, n, 0.5)).filter((o) => o > 0 && o < 1).length)
-      .toBeGreaterThanOrEqual(STREAM_EDGE - 1);
+  it('a soft edge: each band window ramps to transparent over its right STREAM_EDGE; earlier text is full, later none', () => {
+    clock.frame = 80;
+    const [band] = bandsOf(liveTree(CASES.aiLong!));
+    const pct = +((100 * STREAM_EDGE) / (1 + STREAM_EDGE)).toFixed(3);
+    expect(style(band!).maskImage).toBe(`linear-gradient(to left, transparent 0%, #000 ${pct}%)`);
+    expect(style(band!).WebkitMaskImage).toBe(style(band!).maskImage);
+    expect(style(band!).width).toBe(`${+((1 + STREAM_EDGE) * 100).toFixed(4)}cqw`);
+    // mid-stream a band's edge is inside its line: some of it full, its newest part ramping, the rest hidden
+    const mid = streamLines(0.5);
+    expect(mid.some((e) => e > STREAM_EDGE && e < 1)).toBe(true);
   });
 
   it('the text is laid out at its final wrap from the first frame: same boxes, same text, only paint moves', () => {
@@ -307,28 +298,20 @@ describe('the stream: the reply reveals left → right with a soft trailing edge
       clock.frame = frame;
       const t = liveTree(CASES.aiLong!);
       const box = textBox(t);
-      const clip = walk(t).find((n) => n.props.children === box)!;
+      const clip = walk(t).find((n) => kids(n)[0] === box)!;
       // the outer box, the clip and the text keep every layout property of the rest tree
       const { background: _bg, ...restOuter } = style(rest);
       expect(style(t)).toEqual({ ...restOuter, position: 'relative' });
       expect(style(clip)).toEqual({ ...style(restClip), position: 'relative' });
-      // the text box: every property of the rest's, its own colour aside (only a clamp's ellipsis paints in it)
+      // the in-flow text box: every property of the rest's, transparent (the band copies paint the reply); the same text
       const { color: boxInk, ...boxRest } = style(box);
       const { color: restInk, ...restTextRest } = style(restText);
       expect(boxRest).toEqual(restTextRest);
       expect(restInk).toBe(TEXT_INVERT);
+      expect(boxInk).toBe('transparent');
       expect(box.props.lang).toBe(restText.props.lang);
-      // every unit is a span styled only with paint (the white and its opacity); together they are the rest text, soft
-      // hyphens and all
-      const s = spans(t);
-      expect(s.map((n) => n.props.children).join('')).toBe(restText.props.children);
-      for (const n of s) {
-        expect(Object.keys(style(n))).toEqual(['color', 'opacity']);
-        expect(style(n).color).toBe(TEXT_INVERT);
-      }
-      // the clamp's ellipsis arrives with the stream's tail: the box's white at the last unit's opacity
-      expect(boxInk).toBe(`rgba(255,255,255,${+(style(s.at(-1)!).opacity as number).toFixed(3)})`);
-      seen.add(s.map((n) => style(n).opacity).join(','));
+      expect(box.props.children).toBe(restText.props.children);
+      seen.add(bandsOf(t).map(edgeOf).join(','));
     }
     expect(seen.size).toBeGreaterThan(10);
   });
@@ -336,24 +319,26 @@ describe('the stream: the reply reveals left → right with a soft trailing edge
   it('streams in reading order inside the reply beat: nothing before it, all of it by its end', () => {
     for (let frame = 0; frame < 90; frame++) {
       clock.frame = frame;
-      const ops = spans(liveTree(CASES.aiLong!)).map((n) => style(n).opacity as number);
+      const edges = bandsOf(liveTree(CASES.aiLong!)).map(edgeOf);
       const s = chatReplyAt(frame, 150, 30);
-      ops.forEach((o, i) => expect(o).toBe(streamOpacity(i, ops.length, s.stream)));
-      if (frame <= 68) expect(ops.every((o) => o === 0)).toBe(true);
+      expect(edges).toEqual(streamLines(s.stream).map((e) => +e.toFixed(6)));
+      if (frame <= 68) expect(edges).toEqual([0, 0, 0]);
     }
-    clock.frame = 89;
-    expect(spans(liveTree(CASES.aiLong!)).filter((n) => style(n).opacity === 1).length).toBeGreaterThan(50);
+    clock.frame = 89; // the last live frame: lines 1 and 2 whole, line 3 well under way
+    const last = bandsOf(liveTree(CASES.aiLong!)).map(edgeOf);
+    expect(last[0]).toBeCloseTo(1 + STREAM_EDGE, 6);
+    expect(last[1]).toBeCloseTo(1 + STREAM_EDGE, 6);
+    expect(last[2]!).toBeGreaterThan(0.5);
   });
 
   it('soft hyphens are kept: the streamed text hyphenates exactly like the rest text', () => {
     clock.frame = 80;
     const t = liveTree(CASES.aiLong!);
-    const joined = spans(t).map((n) => n.props.children).join('');
-    expect(joined).toBe(hyphenate(LONG, 'de'));
-    expect(joined).toContain(SHY);
+    const copies = walk(t).filter((n) => n.props.lang !== undefined);
+    for (const c of copies) expect(c.props.children).toBe(hyphenate(LONG, 'de'));
+    expect(copies[0]!.props.children).toContain(SHY);
     // an English reply is not hyphenated, streamed or not
-    const en = liveTree(CASES.aiEn!);
-    expect(spans(en).map((n) => n.props.children).join('')).toBe(CASES.aiEn!.text);
+    for (const c of walk(liveTree(CASES.aiEn!)).filter((n) => n.props.lang !== undefined)) expect(c.props.children).toBe(CASES.aiEn!.text);
   });
 });
 
@@ -413,7 +398,9 @@ describe('a number freezes the AI bubble: 0 = the reply at rest, 1 = the thinkin
       const [layer] = walk(t).filter((n) => style(n).background !== undefined);
       expect(style(layer!).width).toBe('calc(60px + (100% - 60px) * 0)');
       expect(style(layer!).height).toBe('calc(43px + (100% - 43px) * 0)');
-      expect(spans(t).every((n) => style(n).opacity === 0)).toBe(true);
+      expect(style(textBox(t)).color).toBe('transparent');
+      const stage = walk(t).find((n) => style(n).containerType !== undefined)!;
+      expect(kids(stage).map((b) => style(b).left)).toEqual(new Array(3).fill(`${-(1 + STREAM_EDGE) * 100}cqw`));
       expect(html({ from: 'ai', text: LONG, shimmer: 1 })).toBe(html({ from: 'ai', text: LONG, shimmer: 1 }));
     }
   });
@@ -580,6 +567,174 @@ describe('R19c: the bubble aligns itself (ai right, self left), however it is wr
       const self = renderToStaticMarkup(wrap(createElement(ChatBubble, { from: 'self', shimmer })) as never);
       expect(ai).toMatch(/<div style="width:fit-content;[^"]*margin-left:auto"/);
       expect(self).toMatch(/<div style="width:fit-content;[^"]*margin-right:auto"/);
+    }
+  });
+});
+
+// R32 (user 2026-12-01): "checking the chat bubble ai animation, the transition still buggy". Every frame of dots → grow
+// → reply → Hold rendered at 2× (gallery, r28's key-moment card, r30's phone chat, a text reply) and the delivered SVG
+// rasterised mid-frame. Four defects, each pinned here at the level that would have caught it:
+//  1. the SVG Hold switch: the rest tree reused the live tree's fiber ids (`div:0` was the gradient layer live and bar 1
+//     / the reply's clip at rest), so agent-svc's capture, which keys elements by fiber path and interpolates each one
+//     between frames, morphed the gradient into bar 1 and faded the invisible dots back in over the last 1/30 s;
+//  2. per-grapheme spans are inline items: each rounds its advance, so lines ran up to 0.7 px long, the glyphs settled
+//     at the Hold (pixel deltas to 159/255), and 36 of 2010 reply × width pairs wrapped differently (3 changed height);
+//  3. a bar's first stream frame could be 2 px wide: an 8 px tall sliver ("|"), not a pill;
+//  4. the dots were gone 2–3 frames before the reply's first unit: an empty gradient between them.
+
+/** agent-svc's svg-capture identity (template-addons/svg-capture/identity.ts): an element's id is its fiber path, one
+ *  `type:(key ?? index)` per level. A nested children array is a Fragment fiber (`#7:index`); null / false slots count. */
+function fiberIds(el: unknown, path = 'root', out = new Map<string, StyledEl>()): Map<string, StyledEl> {
+  const node = el as StyledEl;
+  out.set(path, node);
+  const level = (c: unknown, base: string) => {
+    const items = Array.isArray(c) ? c : [c];
+    items.forEach((k, i) => {
+      if (Array.isArray(k)) level(k, `${base}/#7:${i}`);
+      else if (k && typeof k === 'object' && (k as StyledEl).props) {
+        const e = k as StyledEl;
+        const name = typeof e.type === 'string' ? e.type : (e.type as { name?: string }).name;
+        fiberIds(e, `${base}/${name}:${e.key ?? i}`, out);
+      }
+    });
+  };
+  const c = node.props.children;
+  if (c !== undefined && c !== null && typeof c !== 'string') level(c, path);
+  return out;
+}
+
+describe('R32: the transition is continuous in the PNG and in the delivered SVG', () => {
+  const REPLIES: Record<string, unknown>[] = [{}, { maxWidth: 200 }, { maxWidth: 100 }, { text: LONG }, { text: SHORT, maxWidth: 200 }];
+
+  it('1. the Hold switch is a clean cut in the SVG: below the root the live tree and the rest tree share no id', () => {
+    // agent-svc interpolates an id's box and opacity from its last live frame into its first rest frame, and draws the
+    // id in the paint phase (in flow or positioned) of its LAST frame; so a shared id either morphs one piece into
+    // another (before R32: the gradient layer into bar 1, the dots row into bar 2) or paints a live piece in the rest's
+    // phase (a positioned live bar drawn in flow, under the gradient layer). Disjoint ids: one set ends, the other begins.
+    for (const props of REPLIES) {
+      const rest = fiberIds(ChatBubble({ from: 'ai', ...props, shimmer: 0 } as never));
+      for (const frame of [0, 30, 68, 70, 75, 80, 89]) {
+        clock.frame = frame;
+        const live = fiberIds(liveTree(props));
+        const shared = [...rest.keys()].filter((id) => live.has(id));
+        expect(shared, `${JSON.stringify(props)} f${frame}`).toEqual(['root']);
+        // the live tree's content paints over its gradient layer: it is positioned, after the layer in DOM order
+        const content = kids(liveTree(props)).filter((n) => style(n).background === undefined && style(n).gap !== 5);
+        for (const n of content) expect(style(n).position, `${JSON.stringify(props)} f${frame}`).toBe('relative');
+      }
+    }
+  });
+
+  it('2. the reply is never split: the text box and every band copy hold the whole reply as ONE text node', () => {
+    const rest = ChatBubble({ ...CASES.aiLong, shimmer: 0 } as never) as StyledEl;
+    const restText = textBox(rest);
+    const { color: _ink, ...typo } = style(restText);
+    for (const k of ['aiLong', 'aiShort', 'aiEn', 'aiLong200']) {
+      for (let frame = 0; frame < 90; frame += 3) {
+        clock.frame = frame;
+        const t = liveTree(CASES[k]!);
+        const boxes = walk(t).filter((n) => n.props.lang !== undefined);
+        expect(spans(t), `${k} f${frame}`).toHaveLength(0);
+        const want = hyphenate(CASES[k]!.text as string, (CASES[k]!.lang as string) ?? 'de');
+        expect(boxes.length, `${k} f${frame}`).toBe(4); // the in-flow text box and three band copies
+        for (const b of boxes) expect(b.props.children, `${k} f${frame}`).toBe(want);
+        // the in-flow box is the rest's, but transparent; each copy has every typographic style, at the box's own width
+        const [base, ...copies] = boxes;
+        if (k === 'aiLong') expect(style(base!)).toEqual({ ...typo, color: 'transparent' });
+        for (const c of copies) {
+          const { position, left, top, width, ...ctypo } = style(c);
+          if (k === 'aiLong') expect(ctypo).toEqual({ ...typo, color: TEXT_INVERT });
+          expect({ position, width }).toEqual({ position: 'absolute', width: '100cqw' });
+          expect(typeof top).toBe('number');
+          expect(String(left)).toMatch(/cqw$/);
+        }
+      }
+    }
+  });
+
+  it('2. the bands: one head sweeps line 1, 2, 3 in reading order, a soft edge, nothing at 0 and all of it at 1', () => {
+    expect(STREAM_EDGE).toBeGreaterThan(0.1);
+    expect(STREAM_EDGE).toBeLessThanOrEqual(0.3);
+    expect(streamLines(0)).toEqual([0, 0, 0]);
+    expect(streamLines(1)).toEqual([1 + STREAM_EDGE, 1 + STREAM_EDGE, 1 + STREAM_EDGE]);
+    let prev = streamLines(0);
+    for (let s = 0.01; s <= 1.0001; s += 0.01) {
+      const e = streamLines(s);
+      for (const i of [0, 1, 2]) expect(e[i]!).toBeGreaterThanOrEqual(prev[i]!);
+      // line i + 1 starts only once line i's edge has reached its end (its last letters may still be fading in)
+      for (const i of [1, 2]) if (e[i]! > 0) expect(e[i - 1]!).toBeGreaterThanOrEqual(1);
+      prev = e;
+    }
+  });
+
+  it('2. each band is a constant-size masked window (export-safe) that slides; its copy stays put', () => {
+    const sizes = [new Set<string>(), new Set<string>(), new Set<string>()];
+    for (let frame = 0; frame < 90; frame++) {
+      clock.frame = frame;
+      const t = liveTree(CASES.aiLong!);
+      const stage = walk(t).find((n) => style(n).containerType !== undefined)!;
+      expect(style(stage)).toMatchObject({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, containerType: 'inline-size' });
+      const bands = kids(stage);
+      expect(bands).toHaveLength(3);
+      const edges = streamLines(chatReplyAt(frame, 150, 30).stream);
+      let bottom = 0;
+      bands.forEach((b, i) => {
+        const s = style(b);
+        expect(s.top, `band ${i} top`).toBe(bottom); // contiguous: the headroom, line 1, 2, 3 and below
+        bottom = (s.top as number) + (s.height as number);
+        sizes[i]!.add(JSON.stringify([s.width, s.height, s.maskImage, s.WebkitMaskImage]));
+        expect(s.left).toBe(`${+((edges[i]! - 1 - STREAM_EDGE) * 100).toFixed(4)}cqw`);
+        const copy = kids(b)[0]!;
+        expect(style(copy).left).toBe(`${+((1 + STREAM_EDGE - edges[i]!) * 100).toFixed(4)}cqw`);
+        expect(style(copy).top).toBe(2 - (s.top as number));
+      });
+      expect(bottom).toBeGreaterThanOrEqual(2 + 3 * 19);
+    }
+    for (const z of sizes) expect(z.size).toBe(1); // per band one size and one mask on every frame (agent-svc: one mask)
+  });
+
+  it('3. a drawn bar is never narrower than it is tall: under 8 px it is an 8 px dot fading in', () => {
+    const fills = (t: StyledEl) => walk(t).filter((n) => style(n).backgroundColor === 'rgba(255,255,255,0.6)');
+    let dots = 0;
+    for (const fps of FPS) for (const d of [150, 180, 300, 5 * fps, 10 * fps]) for (const maxWidth of [260, 200, 100]) {
+      Object.assign(clock, { durationInFrames: d, fps });
+      const slots = [160, 110].map((w) => Math.max(0, Math.min(w, maxWidth - 32)));
+      const [, h] = aiResultWindow(d, fps);
+      for (let f = 0; f < h; f++) { // the live frames (from the Hold on it is the R8 pills)
+        clock.frame = f;
+        const drawn = streamBars(slots, chatReplyAt(f, d, fps).stream);
+        fills(liveTree({ maxWidth })).forEach((n, i) => {
+          const m = `${maxWidth} ${d}@${fps} f${f} bar ${i}: drawn ${drawn[i]}`;
+          const w = style(n).width as number;
+          const op = (style(n).opacity as number | undefined) ?? 1;
+          // the head's length, but never a pill narrower than its height; that dot fades in over the head's first 8 px
+          expect(w, m).toBe(drawn[i]! > 0 ? Math.min(slots[i]!, Math.max(8, drawn[i]!)) : 0);
+          expect(op, m).toBeCloseTo(Math.min(1, drawn[i]! / 8), 6);
+          if (drawn[i]! > 0 && drawn[i]! < 8) dots++;
+        });
+      }
+    }
+    expect(dots).toBeGreaterThan(0); // the case occurs
+    // the first frame of bar 2 in a 5 s clip (the head 2 px into it): a faint 8 px dot, not a 2 px stroke
+    Object.assign(clock, { durationInFrames: 150, fps: 30, frame: 84 });
+    const [, second] = fills(liveTree({}));
+    expect(style(second!).width).toBe(8);
+    expect(style(second!).opacity).toBeCloseTo(2 / 8, 5);
+  });
+
+  it('4. no empty frame between the dots and the reply: until the reply shows, the dots do', () => {
+    for (const fps of FPS) for (const d of DURATIONS.filter((x) => x >= 5 * fps).concat([5 * fps, 8 * fps])) {
+      for (const start of STARTS) {
+        const [, b] = aiThinkingWindow(d, fps, start);
+        const [, h] = aiResultWindow(d, fps);
+        for (let f = b; f < h; f++) {
+          const s = chatReplyAt(f, d, fps, start);
+          // the dots read at ≥ 0.1 (row × their resting 0.5) on every frame the reply has not begun
+          expect(s.stream > 0 || 0.5 * s.dots >= 0.1, `${d}@${fps} from ${start} f${f}: dots ${s.dots} stream ${s.stream}`).toBe(true);
+          // and they are gone soon after it has
+          if (s.stream >= 0.25) expect(s.dots, `${d}@${fps} f${f}`).toBe(0);
+        }
+      }
     }
   });
 });

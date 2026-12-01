@@ -1,5 +1,5 @@
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { copyLang, hyphenate, SHY } from './hyphenate';
+import { copyLang, hyphenate } from './hyphenate';
 import { AI_THINKING_FROM, aiResultWindow, aiThinkingWindow, SkeletonBar } from './parts';
 import { aiGradient, FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_INVERT } from './tokens';
 
@@ -87,7 +87,7 @@ export type ChatReplyState = {
   dots: number;
   /** The gradient's growth from the dots box to the reply's box, 0..1 (the move curve). */
   grow: number;
-  /** The stream's head, 0..1: 0 nothing of the reply shows, 1 all of it at full (`streamOpacity`). */
+  /** The stream's head, 0..1: 0 nothing of the reply shows, 1 all of it at full (`streamLines`, `streamBars`). */
   stream: number;
 };
 /** Exactly the sheet (`ai-chat-bubble` 770:9550): the whole reply, the full gradient, no dots. */
@@ -115,12 +115,18 @@ function pulseAt(frame: number, a: number, b: number, fps: number): ChatReplySta
   return [crest(0), crest(1), crest(2)];
 }
 
+/** R32: the dots hand over to the reply. They fade out over `fade` frames that END this many frames (2 at 30 fps) after
+ *  the reply's first unit shows, so some of the bubble's content is visible on every frame. Before R32 they faded over
+ *  the grow's first 6 frames and the gradient stood empty for 2–3 frames before the reply began. */
+const HANDOFF = 2;
+
 /**
  * The AI bubble at `frame` (`ionos/small-format-motion.md` §5's beats): before the thinking beat it is the compact dots
  * bubble, still; in the thinking beat (`start` → 45 %, `aiThinkingWindow`) its dots wave; in the result beat (45 % →
  * 60 %, `aiResultWindow`) the gradient grows from the dots box to the reply's box over `grow` frames (0.4 of the beat,
- * ≤ 12 at 30 fps) on the move curve while the dots fade (≤ 6 frames), and once it is past `GROWN` the reply streams
- * to the beat's end. From 60 % on, in the Hold and on a still, this is exactly `CHAT_REPLY_REST`.
+ * ≤ 12 at 30 fps) on the move curve, once it is past `GROWN` the reply streams to the beat's end, and the dots fade
+ * (≤ 6 frames) into the reply's first frames (`HANDOFF`). From 60 % on, in the Hold and on a still, this is exactly
+ * `CHAT_REPLY_REST`.
  */
 export function chatReplyAt(frame: number, durationInFrames: number, fps: number, start: number = AI_THINKING_FROM.card): ChatReplyState {
   const [a, b] = aiThinkingWindow(durationInFrames, fps, start);
@@ -133,10 +139,11 @@ export function chatReplyAt(frame: number, durationInFrames: number, fps: number
   const fade = Math.max(1, Math.min(Math.round(6 * k), grow));
   let lead = 0; // the stream's first frame: from the next one on the bubble is past GROWN
   while (lead < beat - 1 && GROW(Math.min(1, (lead + 1) / grow)) <= GROWN) lead++;
+  const gone = Math.min(beat, lead + 1 + Math.round(HANDOFF * k)); // ≥ 1: the dots' last frame is after the beat's first
   const t = frame - b;
   return {
     pulse: THINKING.pulse,
-    dots: interpolate(t, [0, fade], [1, 0], clamp),
+    dots: interpolate(t, [Math.max(0, gone - fade), gone], [1, 0], clamp),
     grow: interpolate(t, [0, grow], [0, 1], { easing: GROW, ...clamp }),
     stream: interpolate(t, [lead, beat], [0, 1], clamp),
   };
@@ -163,32 +170,19 @@ export function useChatReply(start: number = AI_THINKING_FROM.card): ChatReplySt
 
 // ------------------------------------------------------------------------------------------------ the stream
 
-/** The soft trailing edge: the head's newest units ramp from transparent to full over this many graphemes. */
-export const STREAM_EDGE = 8;
+/** The reply's soft edge, a share of the text's width: the newest part of a line ramps from transparent to full over it
+ *  (0.2 of a 228 px text: 46 px, about 6 graphemes). */
+export const STREAM_EDGE = 0.2;
 
-const graphemes: (s: string) => string[] = (() => {
-  const Seg = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
-  if (!Seg) return (s: string) => [...s];
-  const seg = new Seg(undefined, { granularity: 'grapheme' });
-  return (s: string) => Array.from(seg.segment(s), (x) => x.segment);
-})();
-
-/** The streamed units of `text`: its graphemes, each carrying the whitespace, soft hyphen or mark after it, so a soft
- *  hyphen (and the hyphen Chromium draws at a break there) reveals with the letter before it. Joined, they are `text`. */
-export function streamUnits(text: string): string[] {
-  const out: string[] = [];
-  for (const g of graphemes(text)) {
-    if (out.length && (g === SHY || /^[\s\p{M}]+$/u.test(g))) out[out.length - 1] += g;
-    else out.push(g);
-  }
-  return out;
-}
-
-/** Unit `i` of `n` at stream head `stream` (0..1): units behind the head's edge are full, the `STREAM_EDGE` newest
- *  ramp 0 → 1 left → right, the rest are transparent. 0 shows nothing, 1 everything. */
-export function streamOpacity(i: number, n: number, stream: number): number {
-  const head = stream * (n - 1 + STREAM_EDGE);
-  return Math.min(1, Math.max(0, (head - i) / STREAM_EDGE));
+/**
+ * The reply's three line bands at stream head `stream` (0..1): each band's edge, from 0 (nothing of its line shows) to
+ * `1 + STREAM_EDGE` (all of it), in shares of the text's width. One head sweeps line 1, then 2, then 3 at constant
+ * speed, a line's soft edge still finishing as the next begins; a line the reply does not have sweeps empty space.
+ */
+export function streamLines(stream: number): [number, number, number] {
+  const head = Math.min(1, Math.max(0, stream)) * (LINES + STREAM_EDGE);
+  const edge = (i: number) => Math.min(1 + STREAM_EDGE, Math.max(0, head - i));
+  return [edge(0), edge(1), edge(2)];
 }
 
 /**
@@ -210,13 +204,30 @@ export function streamBars(widths: readonly number[], stream: number): number[] 
 
 type Props = { text?: string; maxWidth: number; lang?: string };
 
-/** The text box's own colour while it streams: white at the stream's last unit's opacity. Only the ellipsis of a reply
- *  clamped at 3 lines paints in it (Chromium draws the clamp's "…" in the block's colour, outside every span), so it
- *  arrives with the tail instead of showing from the first frame over the dots; every unit carries its own white. */
-const clampInk = (tail: number) => `rgba(255,255,255,${+tail.toFixed(3)})`;
+/** The bars' height: 8 px pills. */
+const BAR_H = 8;
 
-/** `calc` from the dots box's side `c` to the reply box's (100 %) at growth `g`. */
-const grown = (c: number, g: number) => (g >= 1 ? '100%' : `calc(${c}px + (100% - ${c}px) * ${+g.toFixed(4)})`);
+/** The text box's styles (R8), in the order the sheet's markup has them. */
+const textStyle = (type: (typeof SPEC)['self' | 'ai']['type']) => ({
+  fontFamily: FONT_FAMILY, ...type, fontSize: 15, lineHeight: `${LINE}px`,
+  letterSpacing: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: LINES,
+  textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere', marginBottom: -TRIM,
+} as const);
+/** The clip box around it (see the header: HEADROOM above line 1, TRIM above line 3's end). */
+const CLIP = { minWidth: 0, overflow: 'hidden', paddingTop: HEADROOM, marginTop: -HEADROOM, marginBottom: TRIM } as const;
+
+/**
+ * Fiber identity (R32). agent-svc's SVG capture keys every element by its React fiber path (`type:(key ?? index)` per
+ * level), interpolates each id's box and opacity between frames, and draws an id in the paint phase (in flow or
+ * positioned) of its last frame. So below the root the live tree and the rest tree share no id: the Hold switch is a
+ * clean cut, one set of elements ending and the other beginning on the same frame. Before, the rest's bar 1 (or the
+ * reply's clip box) was `div:0`, the live gradient layer's id, and bar 2 `div:1`, the dots row's: over the last 1/30 s
+ * before the Hold the delivered SVG shrank the gradient into bar 1 and faded the dots back in.
+ */
+const KEY = {
+  rest: { bars: ['bar-0', 'bar-1'], reply: 'reply' },
+  live: { bars: ['stream-bar-0', 'stream-bar-1'], reply: 'stream-reply', fill: 'fill', dots: 'dots' },
+} as const;
 
 /** The bubble exactly as the sheet draws it (R8): the rest, every still, and the self bubble always. */
 function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
@@ -231,29 +242,47 @@ function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
     }}>
       {!text ? (
         BARS.map((w, i) => (from === 'self'
-          ? <SkeletonBar key={i} width={bar(w)} tone="grey" />
-          : <div key={i} style={{ width: bar(w), height: 8, borderRadius: 999, backgroundColor: AI_BAR, flexShrink: 0 }} />))
+          ? <SkeletonBar key={KEY.rest.bars[i]} width={bar(w)} tone="grey" />
+          : <div key={KEY.rest.bars[i]} style={{ width: bar(w), height: BAR_H, borderRadius: 999, backgroundColor: AI_BAR, flexShrink: 0 }} />))
       ) : (
-        <div style={{ minWidth: 0, overflow: 'hidden', paddingTop: HEADROOM, marginTop: -HEADROOM, marginBottom: TRIM }}>
-          <div lang={language} style={{
-            fontFamily: FONT_FAMILY, ...s.type, fontSize: 15, lineHeight: `${LINE}px`,
-            letterSpacing: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: LINES,
-            textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere', marginBottom: -TRIM,
-          }}>{hyphenate(text, language)}</div>
+        <div key={KEY.rest.reply} style={CLIP}>
+          <div lang={language} style={textStyle(s.type)}>{hyphenate(text, language)}</div>
         </div>
       )}
     </div>
   );
 }
 
+/** The text's three bands, in the clip box's padding box: line 1 with the headroom above it, line 2, line 3 and below
+ *  (the clip box ends at most HEADROOM + 3 · LINE − TRIM down). */
+const BANDS = [
+  { top: 0, height: HEADROOM + LINE },
+  { top: HEADROOM + LINE, height: LINE },
+  { top: HEADROOM + 2 * LINE, height: LINE + HEADROOM },
+] as const;
+/** A band's window is `1 + STREAM_EDGE` text widths wide; its right `STREAM_EDGE` ramps to transparent (the soft edge). */
+const EDGE_MASK = `linear-gradient(to left, transparent 0%, #000 ${+((100 * STREAM_EDGE) / (1 + STREAM_EDGE)).toFixed(3)}%)`;
+const cqw = (v: number) => `${+(v * 100).toFixed(4)}cqw`;
+/** `calc` from the dots box's side `c` to the reply box's (100 %) at growth `g`. */
+const grown = (c: number, g: number) => (g >= 1 ? '100%' : `calc(${c}px + (100% - ${c}px) * ${+g.toFixed(4)})`);
+
 /**
- * The AI bubble mid-sequence. The box is the rest box, laid out at the reply's final size from the first frame (the
- * whole text at its final wrap, the unrevealed part transparent), so no line reflows and nothing re-measures; it has
- * no fill of its own. Over it, in paint order: the gradient as a layer anchored at the tail corner whose `width` and
- * `height` grow from the dots box to 100 %, the dots row, then the content (positioned, so it paints over both). Each
- * streamed unit is a span styled only with paint (white, its opacity); the text box keeps every rest property but its
- * own colour (`clampInk`). The skeleton's bars stream as the text's lines would (`streamBars`) inside fixed full-width
- * slots. Only width, height, opacity, colour alpha and the dots' translateY change: export-safe.
+ * The AI bubble mid-sequence. The box is the rest box, laid out at the reply's final size from the first frame, with no
+ * fill of its own. Over it, in paint order: the gradient as a layer anchored at the tail corner whose `width` and
+ * `height` grow from the dots box to 100 %, the dots row, then the content (positioned, so it paints over both).
+ *
+ * The reply (R32): the clip box and the text box are the rest's, the text box transparent, so the layout IS the rest's.
+ * Over it a stage of the text's width (`container-type: inline-size`, so `100cqw` is exactly that width) holds three
+ * band windows, one per line; each is a constant-size box (`1 + STREAM_EDGE` text widths, a fixed soft-edge mask) that
+ * slides right with its line's edge (`streamLines`), and holds a copy of the whole text box (one text node, every
+ * typographic style, width `100cqw`) counter-shifted so it stays exactly over the in-flow text: the same text at the
+ * same width wraps and places every glyph exactly as the rest does. Before R32 the reply was a span per grapheme; each
+ * inline item rounds its advance, so lines ran up to 0.7 px long, every glyph settled at the Hold switch and some
+ * replies wrapped differently (36 of 2010 reply × width pairs; 3 changed height).
+ *
+ * The skeleton's bars stream as the text's lines would (`streamBars`) inside fixed full-width slots; a bar the head has
+ * entered by less than its height is an 8 px dot at that share of its opacity, never a narrower sliver (R32). Only
+ * width, height, left, opacity and the dots' translateY change; each band's mask and size are constant: export-safe.
  */
 function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
   const s = SPEC.ai;
@@ -261,50 +290,61 @@ function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
   const bar = (w: number) => Math.max(0, Math.min(w, inner));
   const language = copyLang(lang);
   const boxW = Math.max(0, Math.min(CHAT_DOTS_BOX.width, maxWidth));
-  const units = text ? streamUnits(hyphenate(text, language)) : [];
   const drawn = streamBars(BARS.map(bar), st.stream);
+  const content = !text
+    ? BARS.map((w, i) => (
+      <div key={KEY.live.bars[i]} style={{ width: bar(w), height: BAR_H, flexShrink: 0, position: 'relative' }}>
+        <div style={{
+          width: drawn[i]! > 0 ? Math.min(bar(w), Math.max(BAR_H, drawn[i]!)) : 0, height: BAR_H, borderRadius: 999,
+          backgroundColor: AI_BAR, opacity: Math.min(1, drawn[i]! / BAR_H),
+        }} />
+      </div>
+    ))
+    : [(() => {
+      const copy = hyphenate(text, language);
+      const edges = streamLines(st.stream);
+      return (
+        <div key={KEY.live.reply} style={{ ...CLIP, position: 'relative' }}>
+          <div lang={language} style={{ ...textStyle(s.type), color: 'transparent' }}>{copy}</div>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, containerType: 'inline-size' }}>
+            {BANDS.map((b, i) => (
+              <div key={i} style={{
+                position: 'absolute', top: b.top, height: b.height, left: cqw(edges[i]! - 1 - STREAM_EDGE),
+                width: cqw(1 + STREAM_EDGE), maskImage: EDGE_MASK, WebkitMaskImage: EDGE_MASK,
+              }}>
+                <div lang={language} style={{
+                  ...textStyle(s.type), position: 'absolute', top: HEADROOM - b.top, left: cqw(1 + STREAM_EDGE - edges[i]!),
+                  width: '100cqw',
+                }}>{copy}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    })()];
   return (
     <div style={{
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 6,
       padding: `12px ${PAD_X}px`, borderRadius: s.radius, position: 'relative', ...s.align,
     }}>
-      <div style={{
-        position: 'absolute', right: 0, bottom: 0, width: grown(boxW, st.grow), height: grown(CHAT_DOTS_BOX.height, st.grow),
-        borderRadius: s.radius, ...s.fill,
-      }} />
-      <div style={{
-        position: 'absolute', right: PAD_X, bottom: PAD_Y, width: DOTS_W, height: LINE, display: 'flex',
-        alignItems: 'center', gap: DOT_GAP, opacity: st.dots,
-      }}>
-        {st.pulse.map((p, i) => (
-          <div key={i} style={{
-            width: DOT, height: DOT, borderRadius: 999, backgroundColor: TEXT_INVERT, flexShrink: 0,
-            opacity: DOT_REST + (1 - DOT_REST) * p, transform: `translateY(${-DOT_LIFT * p}px)`,
-          }} />
-        ))}
-      </div>
-      {!text ? (
-        BARS.map((w, i) => (
-          <div key={i} style={{ width: bar(w), height: 8, flexShrink: 0, position: 'relative' }}>
-            <div style={{ width: drawn[i]!, height: 8, borderRadius: 999, backgroundColor: AI_BAR }} />
-          </div>
-        ))
-      ) : (
-        <div style={{
-          minWidth: 0, overflow: 'hidden', paddingTop: HEADROOM, marginTop: -HEADROOM, marginBottom: TRIM, position: 'relative',
+      {[
+        <div key={KEY.live.fill} style={{
+          position: 'absolute', right: 0, bottom: 0, width: grown(boxW, st.grow), height: grown(CHAT_DOTS_BOX.height, st.grow),
+          borderRadius: s.radius, ...s.fill,
+        }} />,
+        <div key={KEY.live.dots} style={{
+          position: 'absolute', right: PAD_X, bottom: PAD_Y, width: DOTS_W, height: LINE, display: 'flex',
+          alignItems: 'center', gap: DOT_GAP, opacity: st.dots,
         }}>
-          <div lang={language} style={{
-            fontFamily: FONT_FAMILY, ...s.type, fontSize: 15, lineHeight: `${LINE}px`,
-            letterSpacing: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: LINES,
-            textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere', marginBottom: -TRIM,
-            color: clampInk(streamOpacity(units.length - 1, units.length, st.stream)),
-          }}>
-            {units.map((u, i) => (
-              <span key={i} style={{ color: s.type.color, opacity: streamOpacity(i, units.length, st.stream) }}>{u}</span>
-            ))}
-          </div>
-        </div>
-      )}
+          {st.pulse.map((p, i) => (
+            <div key={i} style={{
+              width: DOT, height: DOT, borderRadius: 999, backgroundColor: TEXT_INVERT, flexShrink: 0,
+              opacity: DOT_REST + (1 - DOT_REST) * p, transform: `translateY(${-DOT_LIFT * p}px)`,
+            }} />
+          ))}
+        </div>,
+        ...content,
+      ]}
     </div>
   );
 }

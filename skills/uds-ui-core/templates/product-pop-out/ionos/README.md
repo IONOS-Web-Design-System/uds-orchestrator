@@ -109,22 +109,30 @@ white 6 px dots 5 px apart, centred on the one 19 px line at the tail corner. In
 default `AI_THINKING_FROM.card`; 0.25 in moment in app) the dots wave: each crests in turn (opacity 0.5 → 1, lifted
 2 px), in whole cycles of 2/3–4/3 s (`chatDotsCycles`), still outside the beat. In the result beat (45 % → 60 %,
 `aiResultWindow`) the gradient, a layer anchored at the tail corner (`right: 0, bottom: 0`), grows its `width` and
-`height` from the dots box to the box's 100 % on the move curve (the entrance curve popped 53 % in one frame) while the
-dots fade; once it is 97 % grown the reply streams: the text is laid out at its final wrap from the first frame (the
-unrevealed part transparent), each grapheme a span whose only styles are white and its opacity, revealed left → right
-with a soft edge of `STREAM_EDGE` (8) graphemes; a soft hyphen rides with the letter before it, and a clamp's "…"
-(the block's colour) arrives with the tail. No `text`: the two white bars stream as two lines would (`streamBars`): the
-same constant-speed head sweeps bar 1 then bar 2 in fixed full-width slots (R19b: on the entrance curve each bar popped
-in at about half its width in one frame). R19c: each bubble aligns itself, as the sheet and board 765:6210 place them by
-their tail corners: the reply's root carries `marginLeft: 'auto'`, the visitor's `marginRight: 'auto'`, which a block, a
-flex row (even centred), a flex column and a grid parent all honour, so a composition's wrapper `div` cannot leave the
-reply on the left (r25) and the dots bubble always starts at the right edge; a shrink-wrapped parent keeps it where the
-parent is. From
-60 % on, in the Hold and on any still, it is exactly the R8 bubble above (the same markup). `shimmer` freezes it (`0` =
-the R8 bubble, `1` = the still dots, in between along grow → stream); the self bubble never moves. Only `width`,
-`height`, `opacity`, the clamp ink's alpha and the dots' `translateY` change. In agent-svc's SVG the stream costs one opacity track per
-grapheme; the rest text's glyphs are emitted again for the Hold, and they sit up to 0.36 px left of the streamed ones at
-a 3-line reply's line end (each span boundary rounds the inline width).
+`height` from the dots box to the box's 100 % on the move curve (the entrance curve popped 53 % in one frame); once it
+is 97 % grown the reply streams, and the dots fade out into its first two frames (R32: before, they were gone 2–3 frames
+before it began, an empty gradient between them). The text: the clip box and the text box are the rest's (one text
+node, transparent while it streams), so the layout IS the rest's; over it a stage of the text's width
+(`container-type: inline-size`) holds one window per line band (`streamLines`: one head sweeps line 1, 2, 3 at constant
+speed), each a constant-size box `1 + STREAM_EDGE` (0.2) text widths wide with a fixed soft-edge mask, sliding right and
+holding a copy of the whole text box at `width: 100cqw`, counter-shifted so it stays exactly over the in-flow text. R32:
+the reply had been a span per grapheme; each inline item rounds its advance, so lines ran up to 0.7 px long, every glyph
+settled at the Hold switch, and 36 of 2010 reply × width pairs wrapped differently (3 changed the bubble's height); the
+copies place every glyph exactly where the rest does. No `text`: the two white bars stream as two lines would
+(`streamBars`): the same constant-speed head sweeps bar 1 then bar 2 in fixed full-width slots (R19b: on the entrance
+curve each bar popped in at about half its width in one frame); a bar the head has entered by less than its 8 px height
+is an 8 px dot at that share of its opacity (R32: it had been a 2 px vertical sliver). R19c: each bubble aligns itself, as
+the sheet and board 765:6210 place them by their tail corners: the reply's root carries `marginLeft: 'auto'`, the
+visitor's `marginRight: 'auto'`, which a block, a flex row (even centred), a flex column and a grid parent all honour, so
+a composition's wrapper `div` cannot leave the reply on the left (r25) and the dots bubble always starts at the right
+edge; a shrink-wrapped parent keeps it where the parent is. From 60 % on, in the Hold and on any still, it is exactly the
+R8 bubble above (the same markup). `shimmer` freezes it (`0` = the R8 bubble, `1` = the still dots, in between along
+grow → stream); the self bubble never moves. Only `width`, `height`, `left`, `opacity` and the dots' `translateY` change;
+each band's size and mask are constant. Identity (R32): agent-svc's SVG keys every element by its fiber path,
+interpolates it between frames and paints it in its last frame's phase, so below the root the live tree and the rest
+tree share no id (rest `bar-0`, `bar-1`, `reply`; live `fill`, `dots`, `stream-bar-*`, `stream-reply`) and the Hold
+switch is a clean cut. Before, the rest's bar 1 (or the reply's clip box) had the live gradient layer's id and bar 2 the
+dots row's: over the last 1/30 s before the Hold the delivered SVG shrank the gradient into bar 1 and faded the dots in.
 `StatusPill` (success: #C7FAE2 / #0FA954; neutral: #DBEDF8, a #8896AA glyph, #001B41 label; s 24 / l 32 high) and
 `ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep every
 label on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
