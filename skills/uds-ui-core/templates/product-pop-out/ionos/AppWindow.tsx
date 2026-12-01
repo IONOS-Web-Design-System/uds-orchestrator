@@ -1,19 +1,30 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
-import { FlatIcon } from '../promptWindow.icons';
+import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import {
-  ACCENT, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, TEXT_INVERT,
+  ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, TEXT_DISABLED,
+  TEXT_INVERT,
 } from './tokens';
 
-/** Sheet §app-window `770:9486`. The wordmark is the white mono brandmark, drawn as a mask. */
-const BAR_HEIGHT = 30;
-/** The wordmark's box: 37.7 × 11, its letters end at its bottom (151 × 44 viewBox, letters to y 43.9). */
-const LOGO_H = 11;
-/** The name's line: Chromium sets Overpass 12.5 px with its metrics rounded (ascent 11, descent 5) and the leading
- *  split evenly, so an 18 px line reaches NAME_ABOVE = 12 px above its baseline and 6 below. That holds German capitals'
- *  accents (É 11.5 px) and the descenders (2.7 px): the name clips at its line (overflow hidden, for the ellipsis). */
-const NAME_LINE = 18;
-const NAME_ABOVE = 12;
+/** The bar's geometry: height, wordmark box, the name's type and line, the gap and the side padding. */
+type BarMetrics = {
+  height: number; logoW: number; logoH: number; font: number; line: number; above: number; gap: number; padX: number;
+};
+/**
+ * Sheet §app-window `770:9486`: a 30 px bar, the white mono brandmark as a 37.7 × 11 mask (its letters end at its
+ * bottom: 151 × 44 viewBox, letters to y 43.9). The name's line: Chromium sets Overpass 12.5 px with its metrics rounded
+ * (ascent 11, descent 5) and the leading split evenly, so an 18 px line reaches `above` = 12 px over its baseline and 6
+ * below. That holds German capitals' accents (É 11.5 px) and the descenders (2.7 px): the name clips at its line
+ * (overflow hidden, for the ellipsis).
+ */
+const SHEET_BAR: BarMetrics = { height: 30, logoW: 37.7, logoH: 11, font: 12.5, line: 18, above: 12, gap: 10, padX: 16 };
+/**
+ * The bar on a device (R21), in the device's points: a 56 pt app bar, the name at 17 pt (the iOS title size) SemiBold,
+ * the wordmark at the sheet's ratio to the name (11 / 12.5: 15 pt high, 51.4 wide), 16 pt margins. Chromium rounds
+ * Overpass 17 px to ascent 15 / descent 7, so a 24 px line has 16 above its baseline (É 15.7) and 8 below (g 3.6); the
+ * name reaches higher than the 15 pt logo, so the shared baseline sits at padding + 16 = the bottom of the centred logo.
+ */
+const DEVICE_BAR: BarMetrics = { height: 56, logoW: 15 * 37.7 / 11, logoH: 15, font: 17, line: 24, above: 16, gap: 12, padX: 16 };
 
 /**
  * Device mode's bleed, a share of the slot's short side on every side (R8). The catalog's `screen=` slot is the bounding
@@ -28,31 +39,89 @@ export const DEVICE_BLEED = 0.015;
  * barely wider, so a square window pokes out past the body. Rasterised against the two phone mockups (837:19635 flat,
  * 837:19627 realistic) with the 1.5 % bleed, a radius of 7–14 % is clean (no glass uncovered, nothing past the body):
  * 0.11 is its middle. A slot whose long side is ≥ `PHONE_SLOT` × its short side is a phone's (the phones' 2.17; the
- * iPads' 1.33–1.43, a laptop's 1.6).
+ * iPads' 1.33–1.43, a laptop's 1.6). The corners follow the slot's shape, whatever class is named.
  */
 export const DEVICE_PHONE_RADIUS = 0.11;
 const PHONE_SLOT = 1.8;
+
+/** The device classes the catalog's mockups show. */
+export type DeviceKind = 'phone' | 'ipad-11' | 'ipad-13';
+/**
+ * Each class's logical screen, short side in points (R21, user 2026-12-01: "the container, and elements, including the
+ * mockup size should reflect the real world sizes"): iPhone 390 × 844 (6.1", the iPhone 12–15 class), iPad Pro 11"
+ * 834 × 1194, iPad Pro 13" 1032 × 1376. The long side comes from the slot's own aspect (the catalog's slots land within
+ * 0.5 % of the real ones: phones 390 × 847, iPads 834 × 1194 and 1032 × 1376), so the viewport is exactly the slot's
+ * shape and fills it with no gap.
+ */
+export const DEVICE_LOGICAL_SHORT: Record<DeviceKind, number> = { phone: 390, 'ipad-11': 834, 'ipad-13': 1032 };
+/**
+ * Each class's physical screen, short side in millimetres: iPhone 15 1179 px at 460 ppi = 65.1 mm, iPad Pro 11" (M4)
+ * 1668 px at 264 ppi = 160.5 mm, 13" 2064 px at 264 ppi = 198.6 mm. Two mockups shown together keep these proportions
+ * (their slots' short sides in this ratio): a phone is ~0.41 × an iPad 11. Points do not (an iPhone has more per mm).
+ */
+export const DEVICE_SCREEN_MM: Record<DeviceKind, number> = { phone: 65.1, 'ipad-11': 160.5, 'ipad-13': 198.6 };
+
 /**
  * A phone screen's safe areas, shares of the slot's short side (R11, user 2026-11-30: "avoid the rounded corner cutting
  * out the headline or head bar"; then: the mockup is no real iPhone screen with a top component, so the safe area only
- * keeps the logo and texts from being clipped). Each is the smallest inset at which a box 16 px in from the side (the
- * bar's padding: the logo's left end, a long name's right end; a body row's text) clears the glass's corner curve by
- * 2 px, measured on both phone PNGs' alpha resampled to 200 px, 300 px and the PNG's own width (543 / 556), the worst
- * of the four corners and of the alpha and the fitted circle. The flat phone at its PNG size is the worst: the logo box
- * (9.5 px below the row's top) needs 4.95 %, the body's bottom corners 6.75 %; at 200 px the logo needs none. The need
- * grows with size (16 px is fixed, the curve scales), so a phone wider than its PNG has less than the 2 px margin.
- * Nothing opaque reaches inside either slot (the realistic phone's speaker sits in its bezel): no notch inset.
- * Top: the bar grows by it, its blue from the slot's edge, its logo and name below it. Bottom: the body ends this far
- * above the slot's edge, in the screen's white. A tablet's glass corners are 2 %: no inset.
+ * keeps the logo and texts from being clipped). Since R21 the screen is laid out in the phone's 390 points and scaled
+ * whole into the slot, so a clearance is one share of the short side at every size. Measured on both phone PNGs' alpha
+ * (r21/need-logical.py), clearing every bezel pixel by 2 pt, the flat phone the worst:
+ * - top: the 56 pt bar's logo box (20.5 pt below the row's top, 16 pt in) needs its row 2.85 pt down (0.73 %), the
+ *   name's line (19.5 pt down, its right end 16 pt in) 2.15 pt: 1 % = 3.9 pt;
+ * - bottom: a box 16 pt in needs 22.6 pt (5.8 %), 12 pt in 28.2 pt: 7 % = 27.3 pt (a row 12.5 pt in, by 2 pt).
+ * Top: the bar grows by it, its blue from the slot's edge. Bottom: the body's (or the footer's) padding: its background
+ * runs to the edge, what fits ends above it. A tablet's glass corners are 2 %: no inset.
  */
-export const DEVICE_PHONE_SAFE_TOP = 0.05;
+export const DEVICE_PHONE_SAFE_TOP = 0.01;
 export const DEVICE_PHONE_SAFE_BOTTOM = 0.07;
+
+/** The chat stack (`layout="chat"`), in the window's own units: 16 pt margins, 12 pt above and below, 8 pt between. */
+const CHAT = { padY: 12, padX: 16, gap: 8 } as const;
+/** The chat's input bar: a 40 pt filled field and a 40 pt send button, 8 pt apart, 8 pt / 16 pt around them. */
+const INPUT = { padY: 8, padX: 16, size: 40, gap: 8, font: 15 } as const;
+
+const phoneShaped = (w: number, h: number) => {
+  const short = Math.min(w, h);
+  return short > 0 && Math.max(w, h) >= PHONE_SLOT * short;
+};
+
+/**
+ * The device class of a `device` value: a class name as is; a catalog mockup slug by its name (`…ipad…13…` the
+ * 13-inch, `…ipad…` the 11-inch, `…phone…` a phone); `true` or any other name by the slot's shape (a phone-shaped
+ * slot a phone, else the 11-inch iPad, the default tablet). `false` / omitted: none.
+ */
+export function deviceKind(device: boolean | string | undefined, width: number, height: number): DeviceKind | null {
+  if (device === undefined || device === false) return null;
+  if (device === 'phone' || device === 'ipad-11' || device === 'ipad-13') return device;
+  if (typeof device === 'string') {
+    const name = device.toLowerCase();
+    if (name.includes('ipad')) return /(^|[^0-9])13([^0-9]|$)/.test(name) ? 'ipad-13' : 'ipad-11';
+    if (name.includes('phone')) return 'phone';
+  }
+  return phoneShaped(Math.max(0, width), Math.max(0, height)) ? 'phone' : 'ipad-11';
+}
+
+/**
+ * The logical viewport `<AppWindow device>` lays its screen out in: the class's short side in points, the long side
+ * from the slot's aspect, and the one scale (slot short side / logical short side) that maps it onto the slot exactly.
+ * An empty slot keeps scale 1.
+ */
+export function deviceViewport(width: number, height: number, device: true | string = true):
+  { kind: DeviceKind; width: number; height: number; scale: number } {
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const kind = deviceKind(device, w, h) ?? 'ipad-11';
+  const short = Math.min(w, h);
+  const scale = short > 0 ? short / DEVICE_LOGICAL_SHORT[kind] : 1;
+  return { kind, width: w / scale, height: h / scale, scale };
+}
 
 /**
  * Logo and product name on ONE baseline (user ruling 2026-11-30). The bar aligns baselines: the logo, a div with no
  * text, offers its border-box bottom, which is where its letters end; the name offers its text baseline. The name's
  * line is the taller one above the baseline, so it touches the top of the row and the padding puts the shared
- * baseline at (30 + 11) / 2 = 20.5: the logo hangs from it at 9.5 → 20.5, where Figma centres it. Measured in
+ * baseline at (bar + logo) / 2: the logo hangs from it, centred as in Figma (sheet bar: 9.5 → 20.5 of 30). Measured in
  * Chromium: text baseline − logo letter bottoms = −2.40 px with centred items (the name sat high), +0.10 px now.
  *
  * `device` (R8, user 2026-11-30): the window IS a device mockup's screen (an iPad's or a phone's). It sits at the
@@ -60,69 +129,150 @@ export const DEVICE_PHONE_SAFE_BOTTOM = 0.07;
  * 16 px radius (in r6-tablet-1 those corners left the slot's white showing inside the iPad's smaller glass corners): a
  * tablet-shaped slot is square, a phone-shaped one takes `DEVICE_PHONE_RADIUS`. Its surface runs edge to edge and bleeds
  * `DEVICE_BLEED` past the slot under the bezel (a concentric box behind the screen), so the glass shows no gap and
- * nothing passes the body. Bar, body and `children` keep the window's own geometry inside the slot, clipped to it.
- * A phone-shaped slot also keeps `DEVICE_PHONE_SAFE_TOP` / `_BOTTOM` clear (R11): the bar grows by the top one (its
- * blue from the slot's top edge, its logo and name below the inset), and the body ends the bottom one above the edge.
+ * nothing passes the body. A phone-shaped slot also keeps `DEVICE_PHONE_SAFE_TOP` / `_BOTTOM` clear (R11).
+ *
+ * R21 (user 2026-12-01: "the screen content on a mockup screen should pay attention on the fitting in, without
+ * overlapping, white space, etc. that not aligning into the screen area; and the container, and elements, including the
+ * mockup size should reflect the real world sizes"): the screen is the device's logical viewport (`deviceViewport`),
+ * laid out in points and scaled once from its top-left into the slot. `device` names the class (`'phone'`, `'ipad-11'`,
+ * `'ipad-13'` or the mockup's catalog slug); `true` infers it from the slot. In it: a 56 pt app bar, then the body,
+ * which fills the rest: its one content box grows to the bottom (a dashboard's `flex: 1` or `height: '100%'` tiles the
+ * screen) and never shrinks its rows (a list runs on past the bottom edge, cut there). `layout="chat"` stacks the
+ * children from the bottom up above an input bar (`input`: its placeholder, else a skeleton bar); a child with
+ * `from="ai"` sits on the right. `footer` pins any content below the body (in a chat, in place of the input bar).
+ *
+ * Without `device`, `layout` or `footer`, the floating window is the sheet's, unchanged.
  */
-export function AppWindow({ productName, width, height, device = false, children }: {
-  productName: string; width: number; height: number; device?: boolean; children?: ReactNode;
+export function AppWindow({ productName, width, height, device = false, layout = 'fill', input, footer, children }: {
+  productName: string; width: number; height: number;
+  device?: boolean | DeviceKind | (string & {});
+  layout?: 'fill' | 'chat'; input?: string; footer?: ReactNode; children?: ReactNode;
 }) {
-  const w = Math.max(0, width);
-  const h = Math.max(0, height);
-  const short = Math.min(w, h);
-  const phone = device && short > 0 && Math.max(w, h) >= PHONE_SLOT * short;
-  // A phone's safe areas; 0 elsewhere, where bar and body are exactly the window's own.
-  const top = phone ? short * DEVICE_PHONE_SAFE_TOP : 0;
-  const bottom = phone ? short * DEVICE_PHONE_SAFE_BOTTOM : 0;
-  const bar = (
+  const bar = (m: BarMetrics, top: number) => (
     <div style={{
-      height: top + BAR_HEIGHT, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
-      paddingTop: top + (BAR_HEIGHT + LOGO_H) / 2 - NAME_ABOVE, paddingLeft: 16, paddingRight: 16, gap: 10, backgroundColor: ACCENT,
-      overflow: 'hidden',
+      height: top + m.height, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
+      paddingTop: top + (m.height + m.logoH) / 2 - m.above, paddingLeft: m.padX, paddingRight: m.padX, gap: m.gap,
+      backgroundColor: ACCENT, overflow: 'hidden',
     }}>
-      <FlatIcon svg={ionosMark} size={37.7} height={LOGO_H} colour={TEXT_INVERT} />
+      <FlatIcon svg={ionosMark} size={m.logoW} height={m.logoH} colour={TEXT_INVERT} />
       <div style={{
-        fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 12.5, lineHeight: `${NAME_LINE}px`,
+        fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: m.font, lineHeight: `${m.line}px`,
         color: TEXT_INVERT, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
       }}>{productName}</div>
     </div>
   );
-  const body = (
+  const chat = layout === 'chat';
+  const pinned = footer !== undefined ? footer : chat ? inputBar(input) : undefined;
+  // The body fills what the bar and the footer leave (a flex column). Fill: one content box that grows to the bottom and
+  // never shrinks (its rows keep their height and run on, cut by the edge). Chat: the stack sits on the bottom and, when
+  // longer, runs off at the top under the bar; a `from="ai"` child is moved to the right. `bottom`: the safe area, kept
+  // by the footer when there is one, else by the body (its padding: its background still reaches the edge).
+  const body = (bottom: number) => (
     <div style={{
-      height: Math.max(0, height - BAR_HEIGHT - top - bottom), flexShrink: 0, position: 'relative', overflow: 'hidden',
-      backgroundColor: SURFACE_BASE,
-    }}>{children}</div>
+      flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
+      display: 'flex', flexDirection: 'column', justifyContent: chat ? 'flex-end' : 'flex-start', boxSizing: 'border-box',
+      paddingBottom: pinned === undefined ? bottom : 0,
+    }}>
+      {chat ? (
+        <div style={{
+          flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: CHAT.gap, padding: `${CHAT.padY}px ${CHAT.padX}px`,
+        }}>
+          {Children.map(children, (c) => (isValidElement(c) && (c.props as { from?: unknown }).from === 'ai'
+            ? <div style={{ alignSelf: 'flex-end', maxWidth: '100%' }}>{c}</div>
+            : c))}
+        </div>
+      ) : (
+        <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>{children}</div>
+      )}
+    </div>
   );
+  const foot = (bottom: number) => (pinned === undefined ? null : (
+    <div style={{ flexShrink: 0, paddingBottom: bottom, backgroundColor: SURFACE_BASE }}>{pinned}</div>
+  ));
+
   if (!device) {
+    const legacy = !chat && footer === undefined;
     return (
       <div style={{
         width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
         borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden',
       }}>
-        {bar}
-        {body}
+        {bar(SHEET_BAR, 0)}
+        {legacy ? (
+          <div style={{
+            height: Math.max(0, height - SHEET_BAR.height), flexShrink: 0, position: 'relative', overflow: 'hidden',
+            backgroundColor: SURFACE_BASE,
+          }}>{children}</div>
+        ) : body(0)}
+        {legacy ? null : foot(0)}
       </div>
     );
   }
+
+  const w = Math.max(0, width);
+  const h = Math.max(0, height);
+  const short = Math.min(w, h);
+  const vp = deviceViewport(w, h, device);
+  const corners = phoneShaped(w, h);
+  const r = corners ? short * DEVICE_PHONE_RADIUS : 0;
   const b = short * DEVICE_BLEED;
-  const r = phone ? short * DEVICE_PHONE_RADIUS : 0;
+  // The safe areas in points: the same share of the logical short side as of the slot's.
+  const L = DEVICE_LOGICAL_SHORT[vp.kind];
+  const top = corners ? L * DEVICE_PHONE_SAFE_TOP : 0;
+  const bottom = corners ? L * DEVICE_PHONE_SAFE_BOTTOM : 0;
   return (
     <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
       {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
-          positioned and comes later, so it paints above). Only the bezel above it ever covers it. */}
+          positioned and comes later, so it paints above). Only the bezel above it ever covers it. Its blue strip is
+          the bar's height as scaled. */}
       <div style={{
         position: 'absolute', left: -b, top: -b, width: w + 2 * b, height: h + 2 * b, borderRadius: r > 0 ? r + b : 0,
         overflow: 'hidden', backgroundColor: SURFACE_BASE, pointerEvents: 'none',
       }}>
-        <div style={{ height: b + top + BAR_HEIGHT, backgroundColor: ACCENT }} />
+        <div style={{ height: b + (top + DEVICE_BAR.height) * vp.scale, backgroundColor: ACCENT }} />
       </div>
-      {/* The screen: the bar from the top edge, the body; on a phone, the empty home area (its own white) below. */}
+      {/* The screen: exactly the slot, clipped to its corners; in it the device's viewport, in points, scaled once from
+          its top-left onto the slot. */}
       <div style={{
-        position: 'relative', width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
-        borderRadius: r, overflow: 'hidden', backgroundColor: SURFACE_BASE,
+        position: 'relative', width, height, boxSizing: 'border-box', borderRadius: r, overflow: 'hidden',
+        backgroundColor: SURFACE_BASE,
       }}>
-        {bar}
-        {body}
+        <div style={{
+          width: vp.width, height: vp.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+          transform: `scale(${vp.scale})`, transformOrigin: '0 0',
+        }}>
+          {bar(DEVICE_BAR, top)}
+          {body(bottom)}
+          {foot(bottom)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The chat's input bar: a filled field (IONOS: fill, no lines) with the given placeholder or a skeleton bar (no word the
+ *  body does not give), and a blue send button with the paper plane. */
+function inputBar(placeholder?: string) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: INPUT.gap, padding: `${INPUT.padY}px ${INPUT.padX}px` }}>
+      <div style={{
+        flex: '1 1 0', minWidth: 0, height: INPUT.size, boxSizing: 'border-box', borderRadius: INPUT.size / 2,
+        backgroundColor: SURFACE_SUBTLE, display: 'flex', alignItems: 'center', padding: `0 ${INPUT.padX}px`,
+      }}>
+        {placeholder?.trim() ? (
+          <div style={{
+            fontFamily: FONT_FAMILY, fontSize: INPUT.font, lineHeight: '20px', color: TEXT_DISABLED, minWidth: 0,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+          }}>{placeholder}</div>
+        ) : (
+          <div style={{ width: '45%', height: 8, borderRadius: 999, backgroundColor: SKELETON, flexShrink: 0 }} />
+        )}
+      </div>
+      <div style={{
+        width: INPUT.size, height: INPUT.size, flexShrink: 0, borderRadius: INPUT.size / 2, backgroundColor: BUTTON_BLUE,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <FlatIcon svg={SEND_SVG['paper-plane']} size={20} colour={TEXT_INVERT} />
       </div>
     </div>
   );

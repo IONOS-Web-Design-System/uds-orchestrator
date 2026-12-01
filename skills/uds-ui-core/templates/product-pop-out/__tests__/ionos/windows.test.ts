@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { BrowserWindow } from '../../ionos/BrowserWindow';
-import { AppWindow, DEVICE_BLEED, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP } from '../../ionos/AppWindow';
-import { FlatIcon } from '../../promptWindow.icons';
-import { ACCENT, BROWSER_DOT, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, SURFACE_SUBTLE } from '../../ionos/tokens';
+import {
+  AppWindow, DEVICE_BLEED, DEVICE_LOGICAL_SHORT, DEVICE_PHONE_RADIUS, DEVICE_SCREEN_MM, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP,
+  deviceKind, deviceViewport,
+} from '../../ionos/AppWindow';
+import { ChatBubble } from '../../ionos/ChatBubble';
+import { FlatIcon, SEND_SVG } from '../../promptWindow.icons';
+import {
+  ACCENT, BROWSER_DOT, BUTTON_BLUE, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE,
+} from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
@@ -107,17 +113,30 @@ describe('AppWindow', () => {
 // shadow, exactly the slot, its surface running edge to edge and bleeding under the bezel. A phone's screen corners are
 // far rounder than an iPad's: a square window there pokes out past the phone's rounded body (the gallery's first phone
 // still), so a phone-shaped slot gets rounded corners.
+// R21 (user 2026-12-01): "the screen content on a mockup screen should pay attention on the fitting in, without
+// overlapping, white space, etc. that not aligning into the screen area; and the container, and elements, including the
+// mockup size should reflect the real world sizes". The screen is now the device's own logical viewport (iPhone 390 pt,
+// iPad Pro 11" 834 pt, 13" 1032 pt on the short side, the long side from the slot's aspect), laid out in points and
+// scaled once into the slot; its bar is a 56 pt app bar; its body fills the rest (a chat stacks from the bottom above an
+// input bar).
 describe('AppWindow device mode', () => {
   const child = createElement('span', { id: 'x' });
-  const parts = (W: number, H: number) => {
-    const dev = AppWindow({ productName: 'Frontdesk', width: W, height: H, device: true, children: child }) as StyledEl;
+  type Props = Parameters<typeof AppWindow>[0];
+  const parts = (W: number, H: number, more: Partial<Props> = {}) => {
+    const dev = AppWindow({ productName: 'Frontdesk', width: W, height: H, device: true, children: child, ...more }) as StyledEl;
     const [bleed, screen] = kids(dev);
-    const [bar, body] = kids(screen);
-    return { dev, bleed, screen, bar, body };
+    const [viewport] = kids(screen);
+    const [bar, body, footer] = kids(viewport);
+    return { dev, bleed, screen, viewport, bar, body, footer };
   };
   // iPad Pro 11 portrait at r6-tablet-1's size, and the flat phone's slot (detectScreenSlot on 837:19635) at 210 px wide.
   const TABLET = { W: 255, H: 365 };
   const PHONE = { W: 190.7, H: 413.6 };
+  const scaleOf = (el: StyledEl) => {
+    const m = /^scale\(([0-9.eE+-]+)\)$/.exec(String(style(el).transform));
+    expect(m).not.toBeNull();
+    return Number(m![1]);
+  };
 
   it('is exactly the slot, with no radius, no shadow and no clip of its own', () => {
     for (const { W, H } of [TABLET, PHONE]) {
@@ -129,18 +148,17 @@ describe('AppWindow device mode', () => {
     }
   });
 
-  it('its surface bleeds DEVICE_BLEED of the short side past every slot edge: the bar strip blue, the rest white', () => {
+  it('its surface bleeds DEVICE_BLEED of the short side past every slot edge: the bar strip blue (the scaled bar), the rest white', () => {
     expect(DEVICE_BLEED).toBeGreaterThanOrEqual(0.01);
     expect(DEVICE_BLEED).toBeLessThanOrEqual(0.02);
-    for (const [{ W, H }, safe] of [[TABLET, 0], [PHONE, DEVICE_PHONE_SAFE_TOP * PHONE.W]] as const) {
+    for (const { W, H } of [TABLET, PHONE]) {
       const b = Math.min(W, H) * DEVICE_BLEED;
-      const { bleed } = parts(W, H);
+      const { bleed, viewport, bar } = parts(W, H);
       expect(style(bleed)).toMatchObject({
         position: 'absolute', left: -b, top: -b, width: W + 2 * b, height: H + 2 * b, backgroundColor: SURFACE_BASE, overflow: 'hidden',
       });
-      // the strip is blue for the bar's whole height, a phone's top inset included (R11)
       expect(style(kids(bleed)[0]).backgroundColor).toBe(ACCENT);
-      expect(style(kids(bleed)[0]).height).toBeCloseTo(b + safe + 30, 6);
+      expect(style(kids(bleed)[0]).height).toBeCloseTo(b + (style(bar).height as number) * scaleOf(viewport), 6);
     }
   });
 
@@ -158,127 +176,287 @@ describe('AppWindow device mode', () => {
     expect(style(parts(320, 200).screen).borderRadius).toBe(0);
   });
 
-  it('the screen holds the bar and the body at the window\'s own geometry, and clips them to its corners', () => {
-    const { screen, bar, body } = parts(TABLET.W, TABLET.H);
-    expect(style(screen)).toMatchObject({ position: 'relative', width: TABLET.W, height: TABLET.H, overflow: 'hidden' });
-    expect(style(bar)).toMatchObject({ height: 30, paddingTop: 8.5, backgroundColor: ACCENT });
-    expect(text(bar)).toBe('Frontdesk');
-    expect(style(body)).toMatchObject({ height: TABLET.H - 30, overflow: 'hidden', position: 'relative' });
-    expect(walk(body).some((n) => n.props.id === 'x')).toBe(true);
-    const p = parts(PHONE.W, PHONE.H);
-    expect(style(p.screen)).toMatchObject({ position: 'relative', width: PHONE.W, height: PHONE.H, overflow: 'hidden' });
-    expect(text(p.bar)).toBe('Frontdesk');
-    expect(walk(p.body).some((n) => n.props.id === 'x')).toBe(true);
+  it('the screen is the slot, clips to its corners, and holds one viewport with the bar, the body and the children', () => {
+    for (const { W, H } of [TABLET, PHONE]) {
+      const { screen, viewport, bar, body } = parts(W, H);
+      expect(style(screen)).toMatchObject({ position: 'relative', width: W, height: H, overflow: 'hidden', backgroundColor: SURFACE_BASE });
+      expect(kids(screen)).toHaveLength(1);
+      expect(style(viewport)).toMatchObject({ display: 'flex', flexDirection: 'column' });
+      expect(style(bar).backgroundColor).toBe(ACCENT);
+      expect(text(bar)).toBe('Frontdesk');
+      expect(style(body)).toMatchObject({ overflow: 'hidden', position: 'relative' });
+      expect(walk(body).some((n) => n.props.id === 'x')).toBe(true);
+    }
   });
 
-  // R11 (user 2026-11-30): "the screen content for mobile device should pay a special attention on the safe area on the
-  // top and bottom, avoid the rounded corner cutting out the headline or head bar". At the slot's top edge the logo and
-  // name sat under the glass's corner curve (on a 543-wide flat phone 237 of their pixels fell under the bezel; at 300 px
-  // the logo was 0.5 px from it) and the body's last rows ran into the bottom corners. Then (user): the mockup is no real
-  // iPhone screen with a top component, so the safe area is only as deep as the logo and texts need.
-  describe('a phone\'s safe areas (R11)', () => {
-    const topOf = (W: number, H: number) => DEVICE_PHONE_SAFE_TOP * Math.min(W, H);
-    const bottomOf = (W: number, H: number) => DEVICE_PHONE_SAFE_BOTTOM * Math.min(W, H);
+  describe('the logical viewport (R21)', () => {
+    it('each device class has its real logical short side: iPhone 390 pt, iPad Pro 11" 834 pt, iPad Pro 13" 1032 pt', () => {
+      expect(DEVICE_LOGICAL_SHORT).toEqual({ phone: 390, 'ipad-11': 834, 'ipad-13': 1032 });
+    });
 
-    it('a phone slot keeps its top and bottom insets clear (shares of its short side); a tablet slot none', () => {
+    it('each class\'s physical screen (short side, mm) sizes two mockups shown together: a phone ~0.41 × an iPad 11', () => {
+      // iPhone 15: 1179 px at 460 ppi; iPad Pro 11" (M4): 1668 px at 264 ppi; 13": 2064 px at 264 ppi
+      expect(DEVICE_SCREEN_MM.phone).toBeCloseTo(1179 / 460 * 25.4, 1);
+      expect(DEVICE_SCREEN_MM['ipad-11']).toBeCloseTo(1668 / 264 * 25.4, 1);
+      expect(DEVICE_SCREEN_MM['ipad-13']).toBeCloseTo(2064 / 264 * 25.4, 1);
+      const ratio = DEVICE_SCREEN_MM.phone / DEVICE_SCREEN_MM['ipad-11'];
+      expect(ratio).toBeGreaterThan(0.4);
+      expect(ratio).toBeLessThan(0.42);
+    });
+
+    it('the class: named, from a catalog slug, or (device = true / an unknown name) from the slot\'s shape', () => {
+      expect(deviceKind('phone', 834, 1194)).toBe('phone');
+      expect(deviceKind('ipad-11', 190, 413)).toBe('ipad-11');
+      expect(deviceKind('ipad-13', 100, 100)).toBe('ipad-13');
+      expect(deviceKind('device-phone-flat-portrait', 300, 300)).toBe('phone');
+      expect(deviceKind('device-phone-realistic-portrait', 300, 300)).toBe('phone');
+      expect(deviceKind('apple-ipad-pro-11-space-gray-landscape', 300, 300)).toBe('ipad-11');
+      expect(deviceKind('apple-ipad-pro-13-space-gray-portrait', 300, 300)).toBe('ipad-13');
+      expect(deviceKind('apple-ipad-pro-13-space-gray-landscape', 300, 300)).toBe('ipad-13');
+      // true: a phone-shaped slot (long ≥ 1.8 × short, short / long ≤ 0.556) is a phone, else the 11-inch iPad
+      expect(deviceKind(true, PHONE.W, PHONE.H)).toBe('phone');
+      expect(deviceKind(true, PHONE.H, PHONE.W)).toBe('phone');
+      expect(deviceKind(true, TABLET.W, TABLET.H)).toBe('ipad-11');
+      expect(deviceKind(true, 320, 200)).toBe('ipad-11');
+      expect(deviceKind('some-laptop', TABLET.W, TABLET.H)).toBe('ipad-11');
+      expect(deviceKind(false, PHONE.W, PHONE.H)).toBeNull();
+      expect(deviceKind(undefined, PHONE.W, PHONE.H)).toBeNull();
+    });
+
+    // Every catalog mockup at its PNG size and at a 432 tile (the mockup ~300 px on its long side). The logical long
+    // side comes from the slot's own aspect, so it lands on the real device's within 0.5 %.
+    it.each([
+      ['apple-ipad-pro-11-space-gray-portrait', 4136, 5576, { w: 0.8079, h: 0.8574 }, 'ipad-11', 834, 1194],
+      ['apple-ipad-pro-11-space-gray-landscape', 5576, 4136, { w: 0.8574, h: 0.8079 }, 'ipad-11', 1194, 834],
+      ['apple-ipad-pro-13-space-gray-portrait', 4896, 6264, { w: 0.8375, h: 0.873 }, 'ipad-13', 1032, 1376],
+      ['apple-ipad-pro-13-space-gray-landscape', 6264, 4896, { w: 0.873, h: 0.8375 }, 'ipad-13', 1376, 1032],
+      ['device-phone-flat-portrait', 543, 1118, { w: 0.9076, h: 0.957 }, 'phone', 390, 844],
+      ['device-phone-realistic-portrait', 556, 1122, { w: 0.8858, h: 0.9531 }, 'phone', 390, 844],
+    ] as const)('%s: the viewport is the device\'s points, scaled by slot / logical into exactly the slot', (slug, pngW, pngH, slot, kind, realW, realH) => {
+      for (const k of [1, 300 / Math.max(pngW, pngH)]) {
+        const w = slot.w * pngW * k, h = slot.h * pngH * k;
+        // device = true infers phone or the default 11-inch tablet from the slot's shape: the named slug is exact
+        const inferred = kind === 'phone' ? 'phone' : 'ipad-11';
+        expect(deviceViewport(w, h, true).kind).toBe(inferred);
+        expect(deviceViewport(w, h, true).scale).toBeCloseTo(Math.min(w, h) / DEVICE_LOGICAL_SHORT[inferred], 9);
+        for (const device of [slug, kind] as const) {
+          const v = deviceViewport(w, h, device);
+          expect(v.kind).toBe(kind);
+          expect(Math.min(v.width, v.height)).toBeCloseTo(DEVICE_LOGICAL_SHORT[kind], 6);
+          expect(v.width / realW).toBeGreaterThan(0.995);
+          expect(v.width / realW).toBeLessThan(1.005);
+          expect(v.height / realH).toBeGreaterThan(0.995);
+          expect(v.height / realH).toBeLessThan(1.005);
+          expect(v.scale).toBeCloseTo(Math.min(w, h) / DEVICE_LOGICAL_SHORT[kind], 9);
+          // the element: the viewport's box in points, one uniform scale from the top-left: exactly the slot
+          const { viewport, screen } = parts(w, h, { device });
+          const s = style(viewport);
+          expect(s).toMatchObject({ transformOrigin: '0 0', boxSizing: 'border-box' });
+          expect(s.position).toBeUndefined();
+          expect(s.left).toBeUndefined();
+          expect(s.top).toBeUndefined();
+          expect(s.margin).toBeUndefined();
+          expect(scaleOf(viewport)).toBeCloseTo(v.scale, 9);
+          expect((s.width as number) * scaleOf(viewport)).toBeCloseTo(w, 6);
+          expect((s.height as number) * scaleOf(viewport)).toBeCloseTo(h, 6);
+          expect(style(screen)).toMatchObject({ width: w, height: h });
+        }
+      }
+    });
+
+    it('the bar is a 56 pt app bar in points: the name at 17 pt, the wordmark 15 pt high, logo and name on one baseline', () => {
+      for (const { W, H } of [TABLET, PHONE]) {
+        const { bar } = parts(W, H);
+        const s = style(bar);
+        const top = (s.height as number) - 56;
+        expect(top).toBeGreaterThanOrEqual(0);
+        expect(s).toMatchObject({ alignItems: 'baseline', boxSizing: 'border-box', paddingLeft: 16, paddingRight: 16 });
+        const mark = walk(bar).find((n) => n.type === FlatIcon)!;
+        expect(mark.props).toMatchObject({ height: 15, colour: '#FFFFFF' });
+        expect(mark.props.size as number).toBeCloseTo(15 * 37.7 / 11, 6); // the sheet's 37.7 × 11 wordmark
+        const name = walk(bar).find((n) => n.props.children === 'Frontdesk')!;
+        const t = style(name);
+        expect(t).toMatchObject({ fontWeight: 600, fontSize: 17, lineHeight: '24px', overflow: 'hidden', textOverflow: 'ellipsis' });
+        // Chromium rounds Overpass 17 px to ascent 15 / descent 7; a 24 px line splits 2 px of leading: 16 above the
+        // baseline. The name reaches higher than the 15 pt logo, so the shared baseline is padding + 16: the logo's
+        // bottom when the logo is centred in the 56 pt bar ((56 + 15) / 2 = 35.5 below the inset).
+        const asc = Math.round(1766 / 2000 * 17), desc = Math.round(766 / 2000 * 17);
+        const above = asc + (24 - asc - desc) / 2;
+        expect(above).toBe(16);
+        expect((s.paddingTop as number) - top + above).toBeCloseTo((56 + 15) / 2, 9);
+        expect(above).toBeGreaterThanOrEqual(1842 / 2000 * 17); // É
+        expect(24 - above).toBeGreaterThanOrEqual(426 / 2000 * 17); // g
+        expect((s.paddingTop as number) - top + 24).toBeLessThanOrEqual(56);
+      }
+    });
+
+    it('the body fills the rest by construction: a flex column whose one content box grows to the bottom and never shrinks its rows', () => {
+      for (const { W, H } of [TABLET, PHONE]) {
+        const { viewport, body } = parts(W, H);
+        expect(kids(viewport)).toHaveLength(2); // bar, body: no footer unless asked
+        expect(style(body)).toMatchObject({
+          flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', boxSizing: 'border-box',
+          backgroundColor: SURFACE_BASE,
+        });
+        const [content] = kids(body);
+        expect(kids(body)).toHaveLength(1);
+        // grows to fill (a dashboard's flex: 1 / height: 100 % tiles the screen), never shrinks (rows keep their height
+        // and run on past the bottom, cut there)
+        expect(style(content)).toMatchObject({ flex: '1 0 auto', display: 'flex', flexDirection: 'column' });
+        expect(walk(content).some((n) => n.props.id === 'x')).toBe(true);
+      }
+    });
+
+    it('a footer (any) is pinned below the body, its white running to the bottom edge', () => {
+      const foot = createElement('span', { id: 'foot' });
+      for (const { W, H } of [TABLET, PHONE]) {
+        const { viewport, body, footer } = parts(W, H, { footer: foot });
+        expect(kids(viewport)).toHaveLength(3);
+        expect(style(footer)).toMatchObject({ flexShrink: 0, backgroundColor: SURFACE_BASE });
+        expect(walk(footer).some((n) => n.props.id === 'foot')).toBe(true);
+        expect(style(body).paddingBottom).toBe(0); // the footer keeps the bottom safe area, not the body
+      }
+    });
+
+    describe('layout="chat"', () => {
+      const self1 = createElement(ChatBubble, { from: 'self', text: 'Haben Sie samstags geöffnet?' });
+      const ai1 = createElement(ChatBubble, { from: 'ai', text: 'Ja, 9–14 Uhr.' });
+      const self2 = createElement(ChatBubble, { from: 'self' });
+      const chat = (W: number, H: number, more: Partial<Props> = {}) =>
+        parts(W, H, { layout: 'chat', children: [self1, ai1, self2], ...more });
+
+      it('the messages stack from the bottom up, oldest first, above the input bar; a long chat runs off under the bar at the top', () => {
+        for (const { W, H } of [TABLET, PHONE]) {
+          const { viewport, body, footer } = chat(W, H);
+          expect(kids(viewport)).toHaveLength(3); // bar, messages, input bar
+          // justify-content flex-end: messages sit on the body's bottom; with more than fit, they overflow at its TOP
+          // (under the bar), the newest staying just above the input bar
+          expect(style(body)).toMatchObject({ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden' });
+          const [stack] = kids(body);
+          expect(kids(body)).toHaveLength(1);
+          expect(style(stack)).toMatchObject({ flex: '0 0 auto', display: 'flex', flexDirection: 'column' });
+          expect(style(stack).gap).toBe(8);
+          expect(style(stack).padding).toBe('12px 16px');
+          // order kept: the last child is the newest, at the bottom
+          const order = walk(stack).filter((n) => n.type === ChatBubble).map((n) => n.props);
+          expect(order).toEqual([self1.props, ai1.props, self2.props]);
+          expect(footer).toBeDefined();
+        }
+      });
+
+      it('the AI reply sits on the right, the person\'s message on the left (a child\'s `from`)', () => {
+        const { body } = chat(PHONE.W, PHONE.H);
+        const items = kids(kids(body)[0]!);
+        expect(items).toHaveLength(3);
+        // the AI bubble is wrapped to the right edge; the self ones stay as given (fit-content, at the left). Children.map
+        // re-keys the elements, so compare type and props.
+        const same = (a: StyledEl | undefined, b: StyledEl) => { expect(a!.type).toBe(b.type); expect(a!.props).toEqual(b.props); };
+        same(items[0], self1 as StyledEl);
+        expect(style(items[1]!)).toMatchObject({ alignSelf: 'flex-end' });
+        same(kids(items[1]!)[0], ai1 as StyledEl);
+        same(items[2], self2 as StyledEl);
+      });
+
+      it('the input bar: a filled field (the given placeholder, else a skeleton bar) and a blue send button, 16 pt in', () => {
+        const withText = chat(PHONE.W, PHONE.H, { input: 'Nachricht schreiben' }).footer;
+        expect(text(withText)).toBe('Nachricht schreiben');
+        const plain = chat(PHONE.W, PHONE.H).footer;
+        expect(text(plain)).toBe('');
+        expect(walk(plain).some((n) => n.props.style?.backgroundColor === SKELETON)).toBe(true);
+        for (const f of [withText, plain]) {
+          const [bar] = kids(f);
+          expect(style(bar)).toMatchObject({ display: 'flex', alignItems: 'center', padding: '8px 16px' });
+          const [field, send] = kids(bar);
+          expect(style(field)).toMatchObject({ height: 40, borderRadius: 20, backgroundColor: SURFACE_SUBTLE });
+          expect(style(send)).toMatchObject({ width: 40, height: 40, borderRadius: 20, backgroundColor: BUTTON_BLUE });
+          expect(walk(send).find((n) => n.type === FlatIcon)!.props).toMatchObject({ svg: SEND_SVG['paper-plane'], colour: '#FFFFFF' });
+        }
+        // a footer given replaces the input bar
+        const foot = createElement('span', { id: 'foot' });
+        expect(walk(chat(PHONE.W, PHONE.H, { footer: foot }).footer).some((n) => n.props.id === 'foot')).toBe(true);
+      });
+
+      it('a chat in the floating window (no device) stacks the same way at the sheet\'s scale', () => {
+        const win = AppWindow({ productName: 'a', width: 360, height: 260, layout: 'chat', children: [self1, ai1] }) as StyledEl;
+        const [bar, body, footer] = kids(win);
+        expect(style(bar).height).toBe(30);
+        expect(style(body)).toMatchObject({ flex: '1 1 0', justifyContent: 'flex-end' });
+        expect(footer).toBeDefined();
+        expect(style(footer).paddingBottom).toBe(0);
+      });
+    });
+  });
+
+  // R11 (user 2026-11-30): "avoid the rounded corner cutting out the headline or head bar"; then "the safe area can be
+  // much small, just for ensuring none logo or texts been clipped". R21: in the logical viewport everything scales with
+  // the slot, so the clearance is one share of the short side at every size (R11's fixed 16 px padding was not).
+  describe('a phone\'s safe areas (R11, in points since R21)', () => {
+    const L = 390;
+
+    it('a phone keeps DEVICE_PHONE_SAFE_TOP above the bar\'s row and DEVICE_PHONE_SAFE_BOTTOM below the content; a tablet none', () => {
       const p = parts(PHONE.W, PHONE.H);
-      const t0 = topOf(PHONE.W, PHONE.H), b0 = bottomOf(PHONE.W, PHONE.H);
-      expect(t0).toBeGreaterThan(0);
-      expect(b0).toBeGreaterThan(0);
-      // top: the bar grows by the inset and its row (logo + name, the shared baseline) starts below it
-      expect(style(p.bar).height).toBeCloseTo(t0 + 30, 6);
-      expect(style(p.bar).paddingTop).toBeCloseTo(t0 + 8.5, 6);
-      expect(style(p.bar).alignItems).toBe('baseline');
-      // bottom: the body ends the bottom inset above the slot's bottom edge, so bar + body + inset = the slot
-      expect(style(p.body).height).toBeCloseTo(PHONE.H - 30 - t0 - b0, 6);
-      expect((style(p.bar).height as number) + (style(p.body).height as number) + b0).toBeCloseTo(PHONE.H, 6);
-      expect(style(p.body).overflow).toBe('hidden'); // rows stop at the inset, never in the corners' curve
-      // the strip below the body is the screen's own white, nothing drawn there
-      expect(kids(p.screen)).toHaveLength(2);
-      expect(style(p.screen).backgroundColor).toBe(SURFACE_BASE);
-      // a tablet is the window's own bar and body, exactly
+      const top = DEVICE_PHONE_SAFE_TOP * L, bottom = DEVICE_PHONE_SAFE_BOTTOM * L;
+      expect(top).toBeGreaterThan(0);
+      expect(style(p.bar).height).toBeCloseTo(top + 56, 6);
+      expect(style(p.bar).paddingTop).toBeCloseTo(top + 19.5, 6);
+      // the body's background runs to the bottom edge (no white strip under a grey screen); its content box ends the
+      // safe area above it, so a row that fits never meets the corners' curve (one cut by the edge runs on, as cut)
+      expect(style(p.body).paddingBottom).toBeCloseTo(bottom, 6);
       const t = parts(TABLET.W, TABLET.H);
-      expect(style(t.bar)).toMatchObject({ height: 30, paddingTop: 8.5 });
-      expect(style(t.body).height).toBe(TABLET.H - 30);
-      expect(style(kids(t.bleed)[0]).height).toBeCloseTo(DEVICE_BLEED * TABLET.W + 30, 6);
-      // and so is the floating window (no device)
-      const [bar, body] = kids(AppWindow({ productName: 'a', width: PHONE.W, height: PHONE.H }) as StyledEl);
-      expect(style(bar)).toMatchObject({ height: 30, paddingTop: 8.5 });
-      expect(style(body).height).toBe(PHONE.H - 30);
+      expect(style(t.bar).height).toBe(56);
+      expect(style(t.body).paddingBottom).toBe(0);
+      // the input bar keeps it below its own padding
+      const c = parts(PHONE.W, PHONE.H, { layout: 'chat' });
+      expect(style(c.footer).paddingBottom).toBeCloseTo(bottom, 6);
+      expect(style(c.body).paddingBottom).toBe(0);
+      expect(style(parts(TABLET.W, TABLET.H, { layout: 'chat' }).footer).paddingBottom).toBe(0);
     });
 
     it('the bar\'s blue still reaches the slot\'s top edge: no gap above it, under the corners and the bleed', () => {
       const p = parts(PHONE.W, PHONE.H);
-      // the bar is the screen's first child, at its top, with nothing above it: the inset is the bar's own padding
-      expect(kids(p.screen)[0]).toBe(p.bar);
+      expect(kids(p.viewport)[0]).toBe(p.bar);
+      expect(style(p.viewport).paddingTop).toBeUndefined();
       expect(style(p.screen).paddingTop).toBeUndefined();
-      expect(style(p.screen).flexDirection).toBe('column');
       expect(style(p.bar)).toMatchObject({ backgroundColor: ACCENT, boxSizing: 'border-box' });
       expect(style(p.bar).marginTop).toBeUndefined();
-      expect(style(p.bar).top).toBeUndefined();
-      // the bleed's strip behind it is blue from b above the slot down to the bar's bottom
       const b = DEVICE_BLEED * PHONE.W;
       expect(style(p.bleed).top).toBeCloseTo(-b, 6);
       const strips = kids(p.bleed);
-      expect(strips).toHaveLength(1); // the strip alone, in flow at the bleed box's top
+      expect(strips).toHaveLength(1);
       expect(style(strips[0]!).position).toBeUndefined();
-      expect(style(strips[0]!).marginTop).toBeUndefined();
       expect(style(strips[0]!)).toMatchObject({ backgroundColor: ACCENT });
-      expect(style(strips[0]!).height).toBeCloseTo(b + (style(p.bar).height as number), 6);
     });
 
-    it('the insets scale with the slot (shares of its short side), in portrait and landscape', () => {
-      // the flat phone's slot at the 432 board (210 px wide mockup), at 300 px and at its PNG's 543 px
-      const sizes = [210, 300, 543].map((pw) => ({ W: 0.9076 * pw, H: 0.957 * pw * 1118 / 543 }));
-      const tops = sizes.map(({ W, H }) => (style(parts(W, H).bar).height as number) - 30);
-      const bottoms = sizes.map(({ W, H }) => {
-        const p = parts(W, H);
-        return H - (style(p.bar).height as number) - (style(p.body).height as number);
-      });
-      sizes.forEach(({ W }, i) => {
-        expect(tops[i]! / W).toBeCloseTo(DEVICE_PHONE_SAFE_TOP, 9);
-        expect(bottoms[i]! / W).toBeCloseTo(DEVICE_PHONE_SAFE_BOTTOM, 9);
-      });
-      expect(tops[2]! / tops[0]!).toBeCloseTo(543 / 210, 6);
-      // the bar's row keeps its own 30 px at every size: only the inset scales
-      sizes.forEach(({ W, H }) => expect((style(parts(W, H).bar).paddingTop as number) - topOf(W, H)).toBeCloseTo(8.5, 6));
-      // a landscape phone slot: the short side is its height
-      const l = parts(PHONE.H, PHONE.W);
-      expect(style(l.bar).height).toBeCloseTo(topOf(PHONE.H, PHONE.W) + 30, 6);
-      expect(style(l.body).height).toBeCloseTo(PHONE.W - 30 - topOf(PHONE.H, PHONE.W) - bottomOf(PHONE.H, PHONE.W), 6);
-    });
-
-    // Measured on both catalog phone PNGs' alpha, resampled to the mockup's width (any alpha > 0 is bezel): how far from
-    // the slot's top / bottom edge a point 16 px in from the side must sit to clear the bezel by 2 px, at each corner
-    // (top-left: the logo's left end; top-right: a long name's ellipsised right end; bottom: a body row's text). CSS px.
-    // The fitted-circle formula y = r − √((r − 2)² − (r − 16)²) gives less at every corner; this is the larger of the two.
+    // Measured on both phone PNGs' alpha at their own size (scratchpad r21/need-logical.py), in points of the 390 pt
+    // viewport: how far from the slot's top / bottom edge a box corner d pt in from the side must sit to clear every
+    // bezel pixel by 2 pt (the larger of the alpha and the fitted circle). The bar's logo box sits 20.5 pt below its
+    // row's top, 16 pt in; the name's 24 pt line 19.5 pt below, its right end 16 pt in; the input bar's field and send
+    // button 16 pt in, 8 pt above the safe area; a row 16 pt in (or 12.5) ends at the safe area.
     it.each([
-      ['device-phone-flat-portrait (837:19635)', 543, 1118, { w: 0.9076, h: 0.957 }, [
-        [200, { tl: 5.4, tr: 5.2, bl: 5.1, br: 4.8 }], [300, { tl: 12.1, tr: 11.4, bl: 11.5, br: 10.8 }], [543, { tl: 33.9, tr: 31.8, bl: 33.3, br: 31.3 }],
-      ]],
-      ['device-phone-realistic-portrait (837:19627)', 556, 1122, { w: 0.8858, h: 0.9531 }, [
-        [200, { tl: 4.0, tr: 3.9, bl: 4.0, br: 3.9 }], [300, { tl: 8.4, tr: 8.0, bl: 8.2, br: 7.8 }], [556, { tl: 26.0, tr: 23.7, bl: 25.9, br: 23.5 }],
-      ]],
-    ] as const)('%s: the logo and name boxes and the body\'s last row clear the glass by 2 px at 200 px, 300 px and PNG size', (_slug, pngW, pngH, slot, needs) => {
-      for (const [width, need] of needs) {
-        const k = width / pngW;
+      ['device-phone-flat-portrait (837:19635)', 543, 1118, { w: 0.9076, h: 0.957 }, { tl16: 23.35, tr16: 21.65, b16: 22.56, b12: 28.16 }],
+      ['device-phone-realistic-portrait (837:19627)', 556, 1122, { w: 0.8858, h: 0.9531 }, { tl16: 17.2, tr16: 15.94, b16: 17.11, b12: 21.9 }],
+    ] as const)('%s: logo, name, rows and the input bar clear the glass by 2 pt at every size', (_slug, pngW, pngH, slot, need) => {
+      for (const k of [200 / pngW, 300 / pngW, 1, 2]) {
         const W = slot.w * pngW * k, H = slot.h * pngH * k;
         const p = parts(W, H);
+        expect(deviceViewport(W, H).width).toBeCloseTo(L, 6);
         const s = style(p.bar);
-        // the boxes sit 16 px in from either side: the measurement's premise
         expect(s).toMatchObject({ paddingLeft: 16, paddingRight: 16 });
-        const rowTop = (s.paddingTop as number) - 8.5; // the bar's 30 px row
-        expect(rowTop + 9.5).toBeGreaterThanOrEqual(need.tl); // the logo's box: 9.5 → 20.5 in the row
-        expect(rowTop + 8.5).toBeGreaterThanOrEqual(need.tr); // the name's 18 px line box: 8.5 → 26.5
-        const bodyEnd = (s.height as number) + (style(p.body).height as number);
-        expect(H - bodyEnd).toBeGreaterThanOrEqual(Math.max(need.bl, need.br));
+        const rowTop = (s.height as number) - 56;
+        expect(rowTop + 20.5).toBeGreaterThanOrEqual(need.tl16); // the logo box
+        expect((s.paddingTop as number)).toBeGreaterThanOrEqual(need.tr16); // the name's line box
+        expect(style(p.body).paddingBottom as number).toBeGreaterThanOrEqual(need.b16);
+        const c = parts(W, H, { layout: 'chat' });
+        expect((style(c.footer).paddingBottom as number) + 8).toBeGreaterThanOrEqual(need.b16);
+        // a row only 12 pt in still clears the curve (without the 2 pt margin: 2 pt less)
+        expect(style(p.body).paddingBottom as number).toBeGreaterThanOrEqual(need.b12 - 2);
       }
     });
 
-    it('the insets are the measured worst cases (flat phone, PNG size: top 4.95 %, bottom 6.75 %), not a status bar', () => {
-      expect(DEVICE_PHONE_SAFE_TOP).toBeGreaterThanOrEqual(0.0495);
-      expect(DEVICE_PHONE_SAFE_TOP).toBeLessThanOrEqual(0.07);
-      expect(DEVICE_PHONE_SAFE_BOTTOM).toBeGreaterThanOrEqual(0.0675);
+    it('the safe areas are the measured worst cases: top ≥ 2.85 pt (0.73 %), bottom ≥ 22.6 pt (5.8 %), neither a status bar', () => {
+      expect(DEVICE_PHONE_SAFE_TOP * L).toBeGreaterThanOrEqual(23.35 - 20.5);
+      expect(DEVICE_PHONE_SAFE_TOP).toBeLessThanOrEqual(0.03);
+      expect(DEVICE_PHONE_SAFE_BOTTOM * L).toBeGreaterThanOrEqual(22.56);
       expect(DEVICE_PHONE_SAFE_BOTTOM).toBeLessThanOrEqual(0.09);
     });
   });
@@ -295,11 +473,13 @@ describe('AppWindow device mode', () => {
     ['apple-ipad-pro-13-space-gray-landscape', 6264, 4896, { w: 0.873, h: 0.8375 }, 'tablet'],
     ['device-phone-flat-portrait (837:19635)', 543, 1118, { w: 0.9076, h: 0.957 }, 'phone'],
     ['device-phone-realistic-portrait (837:19627)', 556, 1122, { w: 0.8858, h: 0.9531 }, 'phone'],
-  ] as const)('%s: its measured slot takes its device\'s corners', (_slug, pngW, pngH, slot, device) => {
+  ] as const)('%s: its measured slot takes its device\'s corners', (slug, pngW, pngH, slot, device) => {
     const w = slot.w * pngW, h = slot.h * pngH;
-    const radius = style(parts(w, h).screen).borderRadius as number;
-    if (device === 'tablet') expect(radius).toBe(0);
-    else expect(radius).toBeCloseTo(DEVICE_PHONE_RADIUS * Math.min(w, h), 6);
+    for (const d of [true, slug.split(' ')[0]!] as const) {
+      const radius = style(parts(w, h, { device: d }).screen).borderRadius as number;
+      if (device === 'tablet') expect(radius).toBe(0);
+      else expect(radius).toBeCloseTo(DEVICE_PHONE_RADIUS * Math.min(w, h), 6);
+    }
   });
 
   // The R8 probe (`raster.py`) rasterised the bleed box against both phone PNGs at full size: with the 1.5 % bleed a phone
@@ -310,12 +490,60 @@ describe('AppWindow device mode', () => {
     expect(DEVICE_PHONE_RADIUS).toBeLessThanOrEqual(0.12);
   });
 
-  it('device omitted is today\'s floating window', () => {
-    const plain = style(AppWindow({ productName: 'a', width: 255, height: 365 }) as StyledEl);
-    expect(plain.borderRadius).toBe(RADIUS_WINDOW);
-    expect(plain.boxShadow).toBe(IONOS_FLOAT_SHADOW);
-    expect(plain.overflow).toBe('hidden');
-    expect(kids(AppWindow({ productName: 'a', width: 255, height: 365 }) as StyledEl)).toHaveLength(2);
+  it('narrow, empty and extreme slots clamp sanely: finite sizes, one scale, nothing negative', () => {
+    const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+    for (const [W, H] of [[0, 0], [0, 400], [300, 0], [-5, 200], [1000, 10], [10, 1000], [2, 3], [4000, 6000]] as const) {
+      const v = deviceViewport(W, H);
+      expect(finite(v.width) && finite(v.height) && finite(v.scale)).toBe(true);
+      expect(v.scale).toBeGreaterThan(0);
+      const p = parts(W, H);
+      const s = style(p.viewport);
+      expect(finite(s.width) && finite(s.height)).toBe(true);
+      expect(finite(scaleOf(p.viewport))).toBe(true);
+      expect(finite(style(p.bleed).width) && finite(style(p.bleed).height)).toBe(true);
+      expect(finite(style(kids(p.bleed)[0]!).height)).toBe(true);
+      // the body takes what is left (flex), never a negative height of its own
+      expect(style(p.body).height).toBeUndefined();
+      expect(style(p.body).minHeight).toBe(0);
+    }
+    // a slot larger than the device scales up the same way
+    const big = deviceViewport(780, 1688, 'phone');
+    expect(big.scale).toBeCloseTo(2, 9);
+    expect(big.height).toBeCloseTo(844, 9);
+  });
+
+  it('device={true} keeps working: the same tree as the class its slot implies', () => {
+    const json = (e: unknown) => JSON.stringify(e, (k, v) => (k === '_owner' || k === '_store' ? undefined : v));
+    expect(json(AppWindow({ productName: 'F', width: PHONE.W, height: PHONE.H, device: true, children: child })))
+      .toBe(json(AppWindow({ productName: 'F', width: PHONE.W, height: PHONE.H, device: 'phone', children: child })));
+    expect(json(AppWindow({ productName: 'F', width: TABLET.W, height: TABLET.H, device: true, children: child })))
+      .toBe(json(AppWindow({ productName: 'F', width: TABLET.W, height: TABLET.H, device: 'ipad-11', children: child })));
+    // a named class sets the points, not the corners: those follow the slot's shape
+    const ipadInPhone = parts(PHONE.W, PHONE.H, { device: 'ipad-11' });
+    expect(style(ipadInPhone.screen).borderRadius).toBeCloseTo(DEVICE_PHONE_RADIUS * PHONE.W, 6);
+    expect(deviceViewport(PHONE.W, PHONE.H, 'ipad-11').width).toBeCloseTo(834, 6);
+  });
+
+  it('device omitted is today\'s floating window, byte for byte', () => {
+    const win = AppWindow({ productName: 'a', width: 255, height: 365, children: child }) as StyledEl;
+    expect(style(win)).toEqual({
+      width: 255, height: 365, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+      borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden',
+    });
+    const [bar, body] = kids(win);
+    expect(kids(win)).toHaveLength(2);
+    expect(style(bar)).toEqual({
+      height: 30, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
+      paddingTop: 8.5, paddingLeft: 16, paddingRight: 16, gap: 10, backgroundColor: ACCENT, overflow: 'hidden',
+    });
+    const [mark, name] = kids(bar);
+    expect(mark!.props).toEqual({ svg: mark!.props.svg, size: 37.7, height: 11, colour: '#FFFFFF' });
+    expect(style(name!)).toEqual({
+      fontFamily: 'Overpass', fontWeight: 600, fontSize: 12.5, lineHeight: '18px',
+      color: '#FFFFFF', whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
+    });
+    expect(style(body)).toEqual({ height: 335, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE });
+    expect(body.props.children).toBe(child);
   });
 });
 
