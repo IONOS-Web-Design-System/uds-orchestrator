@@ -11,7 +11,7 @@ With `small-format.md`: these pieces sit inside its four layouts and never add a
 
 - `ChatBubble`: a chat context (a chatbot, a reply, messages). `from="self"` is the person's message, `from="ai"` the AI's reply, which sits on the right; self first, the reply last. On a brand (non-AI) feature the reply is a `from="self"` bubble too, never `from="ai"`. `text` only when the body quotes the message, verbatim; else omit it.
 - `StatusPill`: a small element showing one status the body states. It floats on the focused element's edge or beside it, never inside a card's body. One pill; a second only for a status the body words apart, never one word for two states. `label` = that word, verbatim, one of the labels; `tone="success"` for a done state, else `"neutral"` (pending: a clock `icon`); `size="s"`, or `"l"` when the pill is the moment.
-- `ResultCard`: the finished deliverable that ends the moment (a logo, page, report, variants), not a thinking card. `title`, `subtitle` verbatim from the body, else skeleton; both count toward the 3 labels.
+- `ResultCard`: a compact ✓ outcome summary when the body states a finished outcome (done, ready, counted): `title` and `subtitle` are the body's own words for it, verbatim, else skeleton; both count toward the 3 labels. The deliverable itself (logo tiles, a page) stays in the focused card.
 
 ## In the layouts
 
@@ -26,4 +26,4 @@ None is an AI marker: the one marker stays section 6's. The AI bubble's gradient
 
 ## Device mockups (moment in app)
 
-Only moment in app takes a listed `[mockup]`: the one the Device choice table picks, else the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's, not the height formula); the canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.
+Only moment in app takes a listed `[mockup]`: the one the Device choice table picks, else the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's exact size, not the height formula) and does a phone's corner rounding and safe area itself: no padding, radius or wrapper around it. The canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.

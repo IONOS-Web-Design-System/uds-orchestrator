@@ -401,19 +401,32 @@ for (const file of DEVICE_RULES) {
 if (existsSync(DEVICE_RULES[1]) && !readFileSync(DEVICE_RULES[1], 'utf8').replace(/\s+/g, ' ').includes(DEVICE_PRECEDENCE)) {
   fail('h', `${rel(DEVICE_RULES[1])} lacks ${JSON.stringify(DEVICE_PRECEDENCE)}`);
 }
-// R15 (review I2, m7): the box keeps the PNG's aspect; a plain list (no device named) is the phone row.
+// R15 (review I2, m7; e2e E1, E2): the PNG keeps its aspect, one scale factor, never cropped; a plain list (no device
+// named) is a phone; the table picks the device first and an iPad's orientation from the content alone, so a named
+// tablet never lands in the landscape row.
 const DEVICE_REQUIRED = [
-  [DEVICE_RULES[0], "keeps the PNG's own aspect"], [DEVICE_RULES[0], 'never stretched to the canvas'],
-  [DEVICE_RULES[1], 'inbox or list: a phone'],
+  [DEVICE_RULES[0], 'at its own aspect'], [DEVICE_RULES[0], 'one scale factor'], [DEVICE_RULES[0], 'never stretched to the canvas'],
+  [DEVICE_RULES[0], 'never cropped'],
+  [DEVICE_RULES[1], 'inbox or list → a phone'], [DEVICE_RULES[1], 'iPad orientation, from the content alone'],
 ];
 for (const [file, phrase] of DEVICE_REQUIRED) {
   if (existsSync(file) && !readFileSync(file, 'utf8').replace(/\s+/g, ' ').includes(phrase)) fail('h', `${rel(file)} lacks ${JSON.stringify(phrase)}`);
+}
+if (existsSync(DEVICE_RULES[1])) {
+  for (const l of readFileSync(DEVICE_RULES[1], 'utf8').split(/(?<=[.;])\s|\n/).filter((x) => /landscape/.test(x))) {
+    if (/tablet/i.test(l)) fail('h', `${rel(DEVICE_RULES[1])}: "tablet" sits in a landscape row (${JSON.stringify(l.trim())}); the device comes first, the orientation from the content`);
+  }
 }
 if (existsSync(PIECES_RULE)) {
   const flat = readFileSync(PIECES_RULE, 'utf8').replace(/\s+/g, ' ');
   for (const copy of ['a call screen', 'a calendar week', 'the 11-inch', 'an iPad never stands in', 'canvas edge cut it']) {
     if (flat.includes(copy)) fail('h', `${rel(PIECES_RULE)} still carries the device table (${JSON.stringify(copy)}); it lives in ${rel(DEVICE_RULES[1])}`);
   }
+  // R15 (e2e E3): AppWindow device does a phone's corners and safe area; codegen added its own padding and radius.
+  if (!flat.includes('no padding, radius or wrapper')) fail('h', `${rel(PIECES_RULE)} lacks "no padding, radius or wrapper" for <AppWindow device>`);
+  // R15 (e2e E4): a ResultCard is the compact outcome summary of board 765:6226, never "the finished deliverable".
+  if (flat.includes('finished deliverable')) fail('h', `${rel(PIECES_RULE)} still calls the ResultCard "the finished deliverable"`);
+  if (!flat.includes('finished outcome')) fail('h', `${rel(PIECES_RULE)} lacks the ResultCard's "finished outcome"`);
 }
 const ASSET_INTEGRATION = join(SKILLS, 'uds-ui-core', 'rules', 'ionos', 'asset-integration.md');
 if (existsSync(ASSET_INTEGRATION)) {
