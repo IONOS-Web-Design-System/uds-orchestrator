@@ -34,7 +34,11 @@ const style = (el: StyledEl) => (el.props.style ?? {}) as Record<string, unknown
 const html = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(ChatBubble as never, props as never));
 const LONG = 'Ihre Rechnungsstellung und Datenschutzgrundverordnung sind vollständig dokumentiert';
 const SHORT = 'Ja, samstags 9–14 Uhr.';
-const GOLDEN = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'chatBubble-r8.json'), 'utf8')) as Record<string, string>;
+const R8 = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'chatBubble-r8.json'), 'utf8')) as Record<string, string>;
+/** R19c: the rest is the R8 markup plus exactly one declaration on the root, the bubble's own alignment (Figma 765:6210
+ *  / 834:19622: the reply on the right, the visitor's message on the left, by their tail corners), whatever wraps it. */
+const GOLDEN = Object.fromEntries(Object.entries(R8).map(([k, m]) => [k,
+  m.replace(/^<div style="([^"]*)"/, (_, st) => `<div style="${st};${k.startsWith('ai') ? 'margin-left' : 'margin-right'}:auto"`)]));
 /** The props of each golden markup (R8's ChatBubble, before R19). */
 const CASES: Record<string, Record<string, unknown>> = {
   aiShort: { from: 'ai', text: SHORT },
@@ -473,7 +477,7 @@ function seen(t: StyledEl) {
     flow: flow(t),
   };
 }
-const LAYOUT = ['width', 'maxWidth', 'minWidth', 'height', 'boxSizing', 'display', 'flexDirection', 'gap', 'padding',
+const LAYOUT = ['width', 'maxWidth', 'minWidth', 'height', 'boxSizing', 'display', 'flexDirection', 'gap', 'padding', 'marginLeft', 'marginRight',
   'paddingTop', 'marginTop', 'marginBottom', 'flexShrink', 'overflow', 'fontFamily', 'fontWeight', 'fontSize',
   'lineHeight', 'letterSpacing', 'WebkitBoxOrient', 'WebkitLineClamp', 'hyphens', 'overflowWrap'];
 const textOf = (c: unknown): string => (typeof c === 'string' ? c : Array.isArray(c) ? c.map(textOf).join('')
@@ -533,6 +537,49 @@ describe('R19b: every frame of the sequence is continuous (dots → grow → rep
         clock.frame = f;
         expect(seen(liveTree(props)).flow, `${JSON.stringify(props).slice(0, 30)} f${f}`).toEqual(hold);
       }
+    }
+  });
+});
+
+// R19c (coordinator 2026-12-01, the R19b concern): in r25 codegen wrapped `<ChatBubble from="ai">` in its own row div, so
+// AppWindow's chat stack (which right-aligns only a direct `from="ai"` child) left it on the LEFT: the dots bubble sat
+// mid-row and grew leftwards. In Figma (765:6210, 834:19622) the reply is on the right and the visitor's message on the
+// left, as their tail corners say. The bubble aligns itself: an auto margin on its root, which a block, a flex row, a
+// flex column and a grid parent all honour, so no wrapper and no parent detection can move it.
+describe('R19c: the bubble aligns itself (ai right, self left), however it is wrapped', () => {
+  const root = (el: unknown) => style(el as StyledEl);
+  const STATES = [0, 0.3, 0.6, 1];
+
+  it('the AI bubble root carries marginLeft auto and no right margin, in every state; self the mirror', () => {
+    for (const text of [undefined, SHORT, LONG]) for (const maxWidth of [260, 120, 20]) {
+      for (const shimmer of STATES) {
+        expect(root(ChatBubble({ from: 'ai', text, maxWidth, shimmer })), `ai ${shimmer}`).toMatchObject({ marginLeft: 'auto', width: 'fit-content' });
+        expect(root(ChatBubble({ from: 'ai', text, maxWidth, shimmer })).marginRight).toBeUndefined();
+        expect(root(ChatBubble({ from: 'self', text, maxWidth, shimmer })), `self ${shimmer}`).toMatchObject({ marginRight: 'auto', width: 'fit-content' });
+        expect(root(ChatBubble({ from: 'self', text, maxWidth, shimmer })).marginLeft).toBeUndefined();
+      }
+      for (let f = 0; f < 150; f += 7) {
+        clock.frame = f;
+        expect(root(liveTree({ text, maxWidth }))).toMatchObject({ marginLeft: 'auto', width: 'fit-content' });
+      }
+    }
+  });
+
+  it('the margin is the only change to the R8 markup, and the markup says it however a composition wraps the bubble', () => {
+    for (const k of Object.keys(CASES)) {
+      const m = html({ ...CASES[k], shimmer: 0 });
+      expect(m.replace(/;margin-(left|right):auto"/, '"')).toBe(R8[k]);
+    }
+    const wrappers = [
+      (c: unknown) => createElement('div', { style: { display: 'flex', flexDirection: 'column' } }, c as never), // r25's row
+      (c: unknown) => createElement('div', null, c as never),                                                    // a block div
+      (c: unknown) => createElement('div', { style: { display: 'flex', gap: 8 } }, c as never),                 // a flex row
+    ];
+    for (const wrap of wrappers) for (const shimmer of [0, 1]) {
+      const ai = renderToStaticMarkup(wrap(createElement(ChatBubble, { from: 'ai', shimmer })) as never);
+      const self = renderToStaticMarkup(wrap(createElement(ChatBubble, { from: 'self', shimmer })) as never);
+      expect(ai).toMatch(/<div style="width:fit-content;[^"]*margin-left:auto"/);
+      expect(self).toMatch(/<div style="width:fit-content;[^"]*margin-right:auto"/);
     }
   });
 });

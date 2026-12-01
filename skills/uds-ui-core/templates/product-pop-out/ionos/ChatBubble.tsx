@@ -36,9 +36,22 @@ const AI_ANGLE = 20.99;
 const BARS = [160, 110] as const;
 const AI_BAR = 'rgba(255,255,255,0.6)';
 
+/**
+ * `align` (R19c): the bubble places itself, as the sheet and board 765:6210 do by the tail corners: the reply hugs the
+ * right of whatever holds it, the visitor's message the left. An auto margin on a `fit-content` box does that in a block,
+ * a flex row (even with `justifyContent`), a flex column and a grid parent alike, so a composition's wrapper (r25: a row
+ * `div` around the reply, which hid its `from` from AppWindow's chat stack) cannot move it; a shrink-wrapped parent
+ * leaves it where the parent is.
+ */
 const SPEC = {
-  self: { fill: { backgroundColor: SURFACE_SUBTLE }, radius: '16px 16px 16px 4px', type: { fontWeight: 400, color: INK } },
-  ai: { fill: { background: aiGradient(AI_ANGLE) }, radius: '16px 16px 4px 16px', type: { fontWeight: 600, color: TEXT_INVERT } },
+  self: {
+    fill: { backgroundColor: SURFACE_SUBTLE }, radius: '16px 16px 16px 4px', type: { fontWeight: 400, color: INK },
+    align: { marginRight: 'auto' },
+  },
+  ai: {
+    fill: { background: aiGradient(AI_ANGLE) }, radius: '16px 16px 4px 16px', type: { fontWeight: 600, color: TEXT_INVERT },
+    align: { marginLeft: 'auto' },
+  },
 } as const;
 
 // ------------------------------------------------------------------------------------------------ the thinking dots
@@ -214,7 +227,7 @@ function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
   return (
     <div style={{
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 6,
-      padding: `12px ${PAD_X}px`, borderRadius: s.radius, ...s.fill,
+      padding: `12px ${PAD_X}px`, borderRadius: s.radius, ...s.fill, ...s.align,
     }}>
       {!text ? (
         BARS.map((w, i) => (from === 'self'
@@ -253,7 +266,7 @@ function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
   return (
     <div style={{
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 6,
-      padding: `12px ${PAD_X}px`, borderRadius: s.radius, position: 'relative',
+      padding: `12px ${PAD_X}px`, borderRadius: s.radius, position: 'relative', ...s.align,
     }}>
       <div style={{
         position: 'absolute', right: 0, bottom: 0, width: grown(boxW, st.grow), height: grown(CHAT_DOTS_BOX.height, st.grow),

@@ -115,7 +115,11 @@ unrevealed part transparent), each grapheme a span whose only styles are white a
 with a soft edge of `STREAM_EDGE` (8) graphemes; a soft hyphen rides with the letter before it, and a clamp's "…"
 (the block's colour) arrives with the tail. No `text`: the two white bars stream as two lines would (`streamBars`): the
 same constant-speed head sweeps bar 1 then bar 2 in fixed full-width slots (R19b: on the entrance curve each bar popped
-in at about half its width in one frame). From
+in at about half its width in one frame). R19c: each bubble aligns itself, as the sheet and board 765:6210 place them by
+their tail corners: the reply's root carries `marginLeft: 'auto'`, the visitor's `marginRight: 'auto'`, which a block, a
+flex row (even centred), a flex column and a grid parent all honour, so a composition's wrapper `div` cannot leave the
+reply on the left (r25) and the dots bubble always starts at the right edge; a shrink-wrapped parent keeps it where the
+parent is. From
 60 % on, in the Hold and on any still, it is exactly the R8 bubble above (the same markup). `shimmer` freezes it (`0` =
 the R8 bubble, `1` = the still dots, in between along grow → stream); the self bubble never moves. Only `width`,
 `height`, `opacity`, the clamp ink's alpha and the dots' `translateY` change. In agent-svc's SVG the stream costs one opacity track per
