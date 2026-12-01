@@ -97,7 +97,7 @@ catalog row's values as printed (`file` = the row's file name, `size` = its `siz
 on the canvas (`left`, `top`, `width` or `height`: the other side from the PNG's aspect) and the canvas's height, and
 draws the PNG at its own aspect, `<AppWindow device={slug}>` exactly at the slot, the PNG above it, the box its own
 stacking context (`zIndex: 0`), and a cut chat's `visibleHeight` (canvas height − box top − slot top). The app is
-`AppWindow`'s props (`productName`, `layout`, `input`, `footer`, `children`, in the device's points). Floating pieces
+`AppWindow`'s props (`productName`, `layout`, `input`, `footer`, `children`, at template scale; `fidelity="high"`: the device's points). Floating pieces
 are its siblings, above the PNG.
 The R8 pieces (Figma 834:19622 / 834:19620 / 834:19621): `ChatBubble` (self: surface/subtle, Overpass 400; ai: the AI
 gradient at the sheet's 190 × 43 angle 20.99°, SemiBold white; padding 12/16, radius 16 with a 4 px tail corner,
