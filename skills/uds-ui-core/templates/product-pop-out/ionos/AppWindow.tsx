@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import {
@@ -166,10 +166,11 @@ export function deviceViewport(width: number, height: number, device: true | str
  *
  * Without `device`, `layout` or `footer`, the floating window is the sheet's, unchanged.
  */
-export function AppWindow({ productName, width, height, device = false, layout, input, footer, visibleHeight, children }: {
+export function AppWindow({ productName, width, height, device = false, layout, input, footer, visibleHeight, fidelity = 'low', children }: {
   productName: string; width: number; height: number;
   device?: boolean | DeviceKind | (string & {});
-  layout?: 'fill' | 'chat' | 'list' | 'dashboard'; input?: string; footer?: ReactNode; visibleHeight?: number; children?: ReactNode;
+  layout?: 'fill' | 'chat' | 'list' | 'dashboard'; input?: string; footer?: ReactNode; visibleHeight?: number;
+  fidelity?: 'low' | 'high'; children?: ReactNode;
 }) {
   const bar = (m: BarMetrics, top: number) => (
     <div style={{
@@ -216,7 +217,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
         </div>
       ) : layout === 'dashboard' ? dashboardGrid(children, space) : (
         <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
-          {layout === 'list' ? [...Children.toArray(children), ...rowFillers(space)] : children}
+          {layout === 'list' ? [...Children.toArray(children), ...(space.low ? rowFillersLow(space) : rowFillers(space))] : children}
         </div>
       )}
     </div>
@@ -244,7 +245,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
     return (
       <div style={frame}>
         {bar(SHEET_BAR, 0)}
-        {body(0, undefined, { width: w0, height: Math.max(0, height - SHEET_BAR.height), tablet: false })}
+        {body(0, undefined, { width: w0, height: Math.max(0, height - SHEET_BAR.height), tablet: false, low: true })}
         {foot(0)}
       </div>
     );
@@ -287,17 +288,20 @@ export function AppWindow({ productName, width, height, device = false, layout, 
     );
   }
 
-  const vp = deviceViewport(w, h, device);
-  // The safe areas in points: the same share of the logical short side as of the slot's.
+  // R21f: low fidelity (the default) is the TEMPLATE scale: the slot's own units (the composition's design box), the
+  // sheet's bar, R11's safe areas in px, abstract fillers. High fidelity is the device's points, scaled (R21–R21e).
+  const high = fidelity === 'high';
+  const vp = high ? deviceViewport(w, h, device) : { kind: deviceKind(device, w, h) ?? 'ipad-11', width: w, height: h, scale: 1 };
   const L = DEVICE_LOGICAL_SHORT[vp.kind];
-  const top = corners ? L * DEVICE_VIEWPORT_SAFE_TOP : 0;
-  const bottom = corners ? L * DEVICE_VIEWPORT_SAFE_BOTTOM : 0;
+  const barM = high ? DEVICE_BAR : SHEET_BAR;
+  const top = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_TOP : short * DEVICE_PHONE_SAFE_TOP) : 0;
+  const bottom = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_BOTTOM : short * DEVICE_PHONE_SAFE_BOTTOM) : 0;
   // A cut chat: the visible line in points from the screen's top, the stack's box down to CHAT_VISIBLE_MARGIN above it
   // (its own bottom padding included), and enough skeleton bubbles to fill it from the bar down (the surplus runs off).
   let cut: { anchor: number; fillers: number } | undefined;
   if (chat && visibleHeight !== undefined && Number.isFinite(visibleHeight)) {
     const line = Math.min(Math.max(0, visibleHeight), h) / vp.scale;
-    const anchor = Math.max(0, line - (top + DEVICE_BAR.height) - CHAT_VISIBLE_MARGIN + CHAT.padY);
+    const anchor = Math.max(0, line - (top + barM.height) - CHAT_VISIBLE_MARGIN + CHAT.padY);
     cut = { anchor, fillers: Math.ceil(anchor / (FILLER.height + CHAT.gap)) + 1 };
   }
   return (
@@ -309,7 +313,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
         position: 'absolute', left: -b, top: -b, width: w + 2 * b, height: h + 2 * b, borderRadius: r > 0 ? r + b : 0,
         overflow: 'hidden', backgroundColor: SURFACE_BASE, pointerEvents: 'none',
       }}>
-        <div style={{ height: b + (top + DEVICE_BAR.height) * vp.scale, backgroundColor: ACCENT }} />
+        <div style={{ height: b + (top + barM.height) * vp.scale, backgroundColor: ACCENT }} />
       </div>
       {/* The screen: exactly the slot, clipped to its corners; in it the device's viewport, in points, scaled once from
           its top-left onto the slot. */}
@@ -319,10 +323,10 @@ export function AppWindow({ productName, width, height, device = false, layout, 
       }}>
         <div style={{
           width: vp.width, height: vp.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
-          transform: `scale(${vp.scale})`, transformOrigin: '0 0',
+          ...(high ? { transform: `scale(${vp.scale})`, transformOrigin: '0 0' } : {}),
         }}>
-          {bar(DEVICE_BAR, top)}
-          {body(bottom, cut, { width: vp.width, height: vp.height, tablet: vp.kind !== 'phone' })}
+          {bar(barM, top)}
+          {body(bottom, cut, { width: vp.width, height: vp.height, tablet: vp.kind !== 'phone', low: !high })}
           {foot(bottom)}
         </div>
       </div>
@@ -362,12 +366,36 @@ function fillers(n: number, next: unknown) {
 }
 
 /** The screen a body fills, in its own units (points in a device viewport, px in the floating window). */
-type Space = { width: number; height: number; tablet: boolean };
+type Space = { width: number; height: number; tablet: boolean; low: boolean };
 /** The IONOS list row (the gallery's Anrufe / Posteingang rows): 72 pt on a phone, 76 on an iPad. */
 const ROW = { phone: { h: 72, padX: 16, gap: 12 }, tablet: { h: 76, padX: 24, gap: 16 }, disc: 44 } as const;
 const ROW_BARS = [['62%', '44%', 40], ['48%', '70%', 32], ['70%', '52%', 44], ['56%', '38%', 36], ['44%', '60%', 40]] as const;
 
-/** R21d `layout="list"`: skeleton rows after the given ones, enough to run past the bottom from the top (the edge cuts
+/** R21f `layout="list"` at low fidelity: template rows after the given ones (the moment-in-app rows' look, as in the
+ *  R8 gallery's call rows): a 48 px subtle card, an icon disc and two skeleton bars, 8 px apart; enough to run past the
+ *  bottom. The same size on any device (template scale). No AI colour, no words. */
+function rowFillersLow(space: Space) {
+  const n = Math.ceil(space.height / 56) + 1;
+  return Array.from({ length: n }, (_, i) => {
+    const [title, line] = ROW_BARS[i % ROW_BARS.length]!;
+    return (
+      <div key={`row-filler-${i}`} data-filler="row" style={{ flexShrink: 0, boxSizing: 'border-box', padding: '4px 8px' }}>
+        <div style={{
+          height: 48, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px',
+          borderRadius: 12, backgroundColor: SURFACE_SUBTLE,
+        }}>
+          <div style={{ width: 24, height: 24, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ width: title, height: 8, borderRadius: 999, backgroundColor: SKELETON }} />
+            <div style={{ width: line, height: 8, borderRadius: 999, backgroundColor: SKELETON }} />
+          </div>
+        </div>
+      </div>
+    );
+  });
+}
+
+/** R21d `layout="list"` (high fidelity): skeleton rows after the given ones, enough to run past the bottom from the top (the edge cuts
  *  the last, as a list cut by the screen). An icon disc, a title bar and a line bar, a trailing meta bar; no AI colour. */
 function rowFillers(space: Space) {
   const r = space.tablet ? ROW.tablet : ROW.phone;
@@ -391,36 +419,51 @@ function rowFillers(space: Space) {
 }
 
 /**
- * R21d `layout="dashboard"`: a grid over the whole body, a real dashboard's shape: a stat row (4 cells on a landscape
- * iPad, else 2), then the main chart (3 of 4 columns beside a side list on a landscape iPad; full width above the side
- * list otherwise), its rows taking the height. The given children take the stat cells in order and the last of them the
- * main cell (write the stats, then the chart: the moment lands big); one child alone (a whole screen in one wrapper)
- * takes the main cell; with every cell given, they fill in order and more run on in the grid. Each cell stretches its
- * child to its height; the cells left get skeleton: stat cards, a bar chart, a list. No AI colour.
+ * R21d / R21e `layout="dashboard"`. Codegen writes a dashboard two ways, and the screen fills either way:
+ * - ROWS (r28: a row of KPI cards, then a row of [chart card | side card]; r25: one wrapper): its layout is kept, full
+ *   width, top to bottom, and the path down to its chart (`chartPath`) grows to the screen's bottom (`grow`): the row
+ *   holding the chart takes the rest of the height, its cards stretch to it, and the chart's bars box takes the rest of
+ *   its card (its fixed height its least), its bars (in %) following. No chart: a skeleton chart takes the rest.
+ * - CARDS (none a row, more than one): a grid over the whole body, a real dashboard's shape: a stat row (4 cells on a
+ *   landscape iPad, else 2), then the main chart (3 of 4 columns beside a side list on a landscape iPad; full width above
+ *   the side list otherwise), its rows taking the height. The given cards take the stat cells in order and the last of
+ *   them the main cell (write the stats, then the chart: the moment lands big); with every cell given, they fill in
+ *   order and more run on in the grid. Each cell's card grows to the cell's height, the main one its chart too; the
+ *   cells left get skeleton: stat cards, a bar chart, a list.
+ * Fillers are plain skeleton, never AI-coloured.
  */
 function dashboardGrid(children: ReactNode, space: Space) {
   const landscape = space.tablet && space.width > space.height;
-  const cols = landscape ? 4 : 2;
-  const pad = space.tablet ? 24 : 16;
-  const gap = space.tablet ? 16 : 12;
+  // low fidelity: a few big template cards (3 columns on a landscape iPad); high: a real iPad's dashboard (4)
+  const cols = landscape ? (space.low ? 3 : 4) : 2;
+  const pad = space.low ? 12 : space.tablet ? 24 : 16;
+  const gap = space.low ? 8 : space.tablet ? 16 : 12;
   const given = Children.toArray(children);
+  if (given.length === 1 || given.some(isRow)) return dashboardRows(given, pad, gap, space);
   const slots: ('stat' | 'main' | 'side')[] = [...Array<'stat'>(cols).fill('stat'), 'main', 'side'];
-  // where each given child goes: one alone → the main cell; fewer than the cells → the stats in order, the last given
-  // (the chart, the moment) the main cell; else every cell in order, the rest after them
+  // where each given card goes: fewer than the cells → the stats in order, the last given (the chart, the moment) the
+  // main cell; else every cell in order, the rest after them
   const n = given.length;
-  const order = n === 1 ? [cols] : n <= cols + 1 ? [...Array.from({ length: n - 1 }, (_, i) => i), cols] : slots.map((_, i) => i);
+  const order = n <= cols + 1 ? [...Array.from({ length: n - 1 }, (_, i) => i), cols] : slots.map((_, i) => i);
   const placed = new Map<number, ReactNode>();
   given.forEach((c, i) => { if (i < order.length) placed.set(order[i]!, c); });
-  const span = (kind: 'stat' | 'main' | 'side') => (kind === 'main' ? (landscape ? 3 : cols) : kind === 'side' ? (landscape ? 1 : cols) : 1);
+  const span = (kind: 'stat' | 'main' | 'side') => (kind === 'main' ? (landscape ? cols - 1 : cols) : kind === 'side' ? (landscape ? 1 : cols) : 1);
   const cell = (kind: string, i: number, content: ReactNode, n?: number) => (
     <div key={`cell-${i}`} data-cell={kind} style={{
-      display: 'grid', minHeight: 0, minWidth: 0, overflow: 'hidden', ...(n ? { gridColumn: `span ${n}` } : {}),
+      display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden',
+      ...(n ? { gridColumn: `span ${n}` } : {}),
     }}>{content}</div>
   );
+  // a card fills its cell (the main cell's grows its chart down to the cell's bottom)
+  const fit = (c: ReactNode, main: boolean): ReactNode => {
+    const path = main ? chartPath(c) : null;
+    return path && host(c) ? grow(c, path, 'main') : item(c, { flex: '1 1 auto', minHeight: 0 });
+  };
   const cells = slots.map((kind, i) => cell(kind, i,
-    placed.get(i) ?? (kind === 'stat' ? statFiller(i, space) : kind === 'main' ? chartFiller() : sideFiller(space)),
+    placed.has(i) ? fit(placed.get(i), kind === 'main')
+      : item(kind === 'stat' ? statFiller(i, space) : kind === 'main' ? chartFiller(space) : sideFiller(space), { flex: '1 1 auto', minHeight: 0 }),
     kind === 'stat' ? undefined : span(kind)));
-  const extra = given.slice(order.length).map((c, j) => cell('extra', slots.length + j, c));
+  const extra = given.slice(order.length).map((c, j) => cell('extra', slots.length + j, fit(c, false)));
   return (
     <div style={{
       flex: '1 1 0', minHeight: 0, boxSizing: 'border-box', display: 'grid', gap, padding: pad,
@@ -432,11 +475,129 @@ function dashboardGrid(children: ReactNode, space: Space) {
   );
 }
 
+/** R21e: codegen's rows, kept as written, top to bottom; the first that holds a chart grows down to it; the others keep
+ *  their height (never shrunk). No chart: a lone wrapper drops its 100 % height and a skeleton chart takes the rest. */
+function dashboardRows(given: ReactNode[], pad: number, gap: number, space: Space) {
+  const at = given.findIndex((c) => chartPath(c) !== null);
+  const rows = given.map((c, i) => {
+    if (i === at && host(c)) return grow(c, chartPath(c)!, 'main');
+    const lone = given.length === 1 && host(c) && style(c).height === '100%';
+    return item(c, { flexShrink: 0 }, lone ? ['height'] : []);
+  });
+  return (
+    <div data-dashboard="rows" style={{
+      flex: '1 1 0', minHeight: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap, padding: pad,
+      backgroundColor: SURFACE_SUBTLE,
+    }}>
+      {[...rows, ...(at === -1 ? [item(chartFiller(space), { flex: '1 1 auto', minHeight: 0 }, [], 'filler-chart')] : [])]}
+    </div>
+  );
+}
+
+type Styled = ReactElement<{ style?: Record<string, unknown>; children?: ReactNode }>;
+/** A DOM element (a component's own layout is never looked into or restyled). */
+const host = (n: unknown): n is Styled => isValidElement(n) && typeof n.type === 'string';
+const style = (e: Styled) => (e.props.style ?? {}) as Record<string, unknown>;
+const elementKids = (e: Styled) => Children.toArray(e.props.children).filter(isValidElement).length;
+const isColumn = (st: Record<string, unknown>) => st.display === 'flex' && /^column/.test(String(st.flexDirection ?? ''));
+const isFlexRow = (st: Record<string, unknown>) => st.display === 'flex' && !isColumn(st);
+/** A row of cards: a flex row with two or more elements in it. */
+const isRow = (n: unknown) => host(n) && isFlexRow(style(n)) && elementKids(n) >= 2;
+/** A chart: a flex row aligned to the bottom (its bars) with four or more elements in it. */
+const isChart = (n: unknown) => host(n) && style(n).display === 'flex' && ['flex-end', 'end'].includes(String(style(n).alignItems))
+  && elementKids(n) >= 4;
+/** The child indexes from `n` down to its first chart (DOM elements only), or null. */
+function chartPath(n: unknown): number[] | null {
+  if (!host(n)) return null;
+  if (isChart(n)) return [];
+  const kids = Children.toArray(n.props.children);
+  for (let i = 0; i < kids.length; i++) {
+    const p = chartPath(kids[i]);
+    if (p) return [i, ...p];
+  }
+  return null;
+}
+/**
+ * R21e: `e`, on the path to the chart, fills its parent: along a column it takes the rest of the height (`main`), across
+ * a row it stretches to the row's height (`cross`); a fixed height becomes its least, a 100 % one gives way. An
+ * absolutely placed one (r25's bars layer) cannot flex: its fixed height becomes its share of the parent's fixed height
+ * (`parentH`), so it grows with the parent. Down the path a column's path child grows, a row's children all stretch, and
+ * a plain block becomes a column (its children stack as they did). The chart itself grows last, its bars following:
+ * bars in % already do; bars in px become their share of the chart's fixed height (`bars`).
+ */
+function grow(e: Styled, path: number[], axis: 'main' | 'cross', parentH?: number): Styled {
+  const st = { ...style(e) };
+  const fixed = typeof st.height === 'number' ? st.height : undefined;
+  if (st.position === 'absolute') {
+    if (fixed !== undefined && parentH) st.height = `${(fixed / parentH) * 100}%`;
+  } else {
+    if (fixed !== undefined || st.height === '100%') delete st.height;
+    if (axis === 'main') Object.assign(st, { flex: '1 1 auto', minHeight: fixed ?? 0 });
+    else Object.assign(st, { alignSelf: 'stretch' }, fixed !== undefined ? { minHeight: fixed } : {});
+  }
+  if (path.length === 0) return cloneElement(e, { style: st }, ...bars(e, fixed));
+  if (st.display !== 'flex') Object.assign(st, { display: 'flex', flexDirection: 'column' });
+  const row = isFlexRow(st);
+  const [i, ...rest] = path;
+  const kids = Children.toArray(e.props.children).map((k, j) => (
+    j === i && host(k) ? grow(k, rest, row ? 'cross' : 'main', fixed)
+      : row && host(k) ? cloneElement(k, { style: { ...style(k), alignSelf: 'stretch' } })
+        : k));
+  return cloneElement(e, { style: st }, ...kids);
+}
+/** A chart's children with px bars as shares of the chart's fixed height `h`: a bar directly in it, or a bar in a
+ *  bottom-aligned column of it (a bar and its label). Anything else (labels, components) keeps its size. */
+function bars(chart: Styled, h?: number): ReactNode[] {
+  const kids = Children.toArray(chart.props.children);
+  if (!h) return kids;
+  const share = (k: ReactNode): ReactNode => {
+    if (!host(k) || typeof style(k).height !== 'number') return k;
+    return cloneElement(k, { style: { ...style(k), height: `${((style(k).height as number) / h) * 100}%` } });
+  };
+  return kids.map((k) => {
+    if (!host(k)) return k;
+    const st = style(k);
+    if (isColumn(st) && ['flex-end', 'end'].includes(String(st.justifyContent))) {
+      // a bar column: its first DOM child with a px height is the bar
+      let done = false;
+      const inner = Children.toArray(k.props.children).map((c) => {
+        if (done || !host(c) || typeof style(c).height !== 'number') return c;
+        done = true;
+        return share(c);
+      });
+      return cloneElement(k, {}, ...inner);
+    }
+    return share(k);
+  });
+}
+/** `c` as a flex item with `extra` style: a DOM element restyled (`drop`: style keys to remove), a component wrapped. */
+function item(c: ReactNode, extra: Record<string, unknown>, drop: string[] = [], key?: string): ReactNode {
+  if (host(c)) {
+    const st = { ...style(c), ...extra };
+    for (const k of drop) delete st[k];
+    return cloneElement(c, { style: st, ...(key ? { key } : {}) });
+  }
+  return <div key={key} style={{ display: 'flex', flexDirection: 'column', ...extra }}>{c}</div>;
+}
+
 const card = { backgroundColor: SURFACE_BASE, borderRadius: 16, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } as const;
 const skel = (width: string | number, height: number, color: string = SKELETON) => (
   <div style={{ width, height, borderRadius: 999, backgroundColor: color, flexShrink: 0 }} />
 );
 function statFiller(i: number, space: Space) {
+  if (space.low) {
+    // a template stat tile: an icon disc and a bar, a value bar, a meta bar
+    return (
+      <div data-filler="stat" style={{ ...card, borderRadius: 12, padding: 12, gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          {skel(['50%', '42%', '56%'][i % 3]!, 8)}
+        </div>
+        {skel(['64%', '54%', '70%'][i % 3]!, 12)}
+        {skel('36%', 6, SURFACE_SUBTLEST)}
+      </div>
+    );
+  }
   return (
     <div data-filler="stat" style={{ ...card, padding: space.tablet ? 20 : 16, gap: 12 }}>
       {skel(['55%', '45%', '60%', '50%'][i % 4]!, 8)}
@@ -445,20 +606,36 @@ function statFiller(i: number, space: Space) {
     </div>
   );
 }
-function chartFiller() {
-  const heights = [38, 52, 44, 68, 60, 84, 76, 92, 70, 88, 96, 80];
+function chartFiller(space: Space) {
+  // low fidelity: a template card of eight skeleton bars; high: a real chart's twelve
+  const heights = space.low ? [44, 62, 52, 78, 66, 90, 74, 96] : [38, 52, 44, 68, 60, 84, 76, 92, 70, 88, 96, 80];
   return (
-    <div data-filler="chart" style={{ ...card, padding: 20, gap: 16 }}>
-      {skel('30%', 10)}
-      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+    <div data-filler="chart" style={{ ...card, ...(space.low ? { borderRadius: 12, padding: 12, gap: 10 } : { padding: 20, gap: 16 }) }}>
+      {skel(space.low ? '35%' : '30%', space.low ? 8 : 10)}
+      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', alignItems: 'flex-end', gap: space.low ? 8 : 10 }}>
         {heights.map((h, i) => (
-          <div key={i} style={{ flex: '1 1 0', height: `${h}%`, borderRadius: 6, backgroundColor: i % 3 === 2 ? SKELETON : SURFACE_SUBTLEST }} />
+          <div key={i} style={{ flex: '1 1 0', height: `${h}%`, borderRadius: space.low ? 4 : 6, backgroundColor: i % 3 === 2 ? SKELETON : SURFACE_SUBTLEST }} />
         ))}
       </div>
     </div>
   );
 }
 function sideFiller(space: Space) {
+  if (space.low) {
+    // a template card of small rows: a disc and a bar each
+    const n = Math.ceil(space.height / 26) + 1;
+    return (
+      <div data-filler="side" style={{ ...card, borderRadius: 12, padding: 12, gap: 10, overflow: 'hidden' }}>
+        {skel('45%', 8)}
+        {Array.from({ length: n }, (_, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <div style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+            {skel(['72%', '58%', '66%', '50%'][i % 4]!, 6)}
+          </div>
+        ))}
+      </div>
+    );
+  }
   const n = Math.ceil(space.height / 40) + 1;
   return (
     <div data-filler="side" style={{ ...card, padding: 20, gap: 14, overflow: 'hidden' }}>

@@ -47,7 +47,14 @@ render as before), with R11's safe areas on a phone: `DEVICE_PHONE_SAFE_TOP` (5 
 short side, the smallest insets at which a box 16 px in clears the glass's corner curve by 2 px (the flat phone at
 its PNG size is the worst).
 The device viewport (R21) is opt-in: a named class or slug, or `layout` / `footer` (then `true` infers the class).
-There the screen is the device at its real size: `deviceViewport()` lays it out in the device's logical points
+R21f (user 2026-12-01: "The screen content on mockup should in an abstract styles same as the templates based on
+dimension size, including the ipad", "for low fidelity"): it has two scales, `fidelity` on `AppWindow` and `DeviceApp`.
+`'low'` (the default; the wireframe direction, which teaches `DeviceApp`) is the TEMPLATE scale: the slot's own units
+(the composition's 432 design box), no transform, the sheet's 30 px bar, R11's safe areas in px, and the fill layouts'
+fillers as abstract template pieces (48 px subtle-card rows with a disc and two skeleton bars; a few big dashboard cards:
+3 columns on a landscape iPad, else 2; a chart card of skeleton bars that fills its cell), so a skeleton bar on an iPad
+in a 432 tile is the size of one in a SubContentCard beside it. `'high'` (a real product interface) is what follows.
+At high fidelity the screen is the device at its real size: `deviceViewport()` lays it out in the device's logical points
 (`DEVICE_LOGICAL_SHORT`: iPhone 390, iPad Pro 11" 834, 13" 1032 on the short side; the long side from the slot's aspect,
 which lands within 0.5 % of 844 / 1194 / 1376) and scales it once from its top-left onto the slot, so it fills the
 slot exactly (no gap, nothing past the glass but the bleed; checked against all six mockup PNGs). `device` names the
@@ -57,8 +64,9 @@ body, which fills the rest: one content box that grows to the bottom (a dashboar
 the screen) and never shrinks its rows (a list runs on past the bottom edge, cut there). `layout="chat"` stacks the
 children from the bottom up above an input bar (`input`: its placeholder, else a skeleton bar; a blue send button), a
 child with `from="ai"` on the right; a long chat runs off at the top under the bar. `footer` pins any content below the
-body (in a chat, in place of the input bar). Write the screen in points with the pieces at their own sizes, flex and %,
-never slot pixels: on an iPad in a small tile its text is small, because that is its real size; the legible labels of
+body (in a chat, in place of the input bar). At high fidelity write the screen in points with the pieces at their own
+sizes, flex and %, never slot pixels: on an iPad in a small tile its text is small, because that is its real size (at
+low fidelity it is the design box's units, the templates' own scale, and stays legible); the legible labels of
 the moment live on the floating pieces (ai-tile, pills, result card), which stay at the sheet's canvas sizes. A chat's
 moment is its newest messages: on a phone the canvas edge cuts, pass `visibleHeight` (R21b: how much of the screen,
 from its top, lies inside the canvas, in slot px); the newest message then ends `CHAT_VISIBLE_MARGIN` (16 pt) above
@@ -119,8 +127,8 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | Template | Props | Figma node |
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
-| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat' \| 'list' \| 'dashboard'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `children?` | `770:9486` |
-| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
+| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat' \| 'list' \| 'dashboard'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `fidelity?` (`'low'` template scale, the default \| `'high'` the device's points), `children?` | `770:9486` |
+| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, `fidelity?` (`'low'` default), then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |

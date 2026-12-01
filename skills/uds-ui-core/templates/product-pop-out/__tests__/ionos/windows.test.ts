@@ -348,7 +348,8 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
   type Props = Parameters<typeof AppWindow>[0];
   const parts = (W: number, H: number, more: Partial<Props> = {}) => {
     // the class the slot implies, named: the viewport is opt-in (R21b)
-    const dev = AppWindow({ productName: 'Frontdesk', width: W, height: H, device: deviceKind(true, W, H) ?? 'ipad-11', children: child, ...more }) as StyledEl;
+    // R21f: the real-point viewport is high fidelity (uds-interface); this block pins it
+    const dev = AppWindow({ productName: 'Frontdesk', width: W, height: H, device: deviceKind(true, W, H) ?? 'ipad-11', fidelity: 'high', children: child, ...more }) as StyledEl;
     const [bleed, screen] = kids(dev);
     const [viewport] = kids(screen);
     const [bar, body, footer] = kids(viewport);
@@ -743,7 +744,7 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
       json(AppWindow({ productName: 'F', width: W, height: H, children: child, ...more }));
     const isViewport = (W: number, H: number, more: Partial<Props>) => {
       const [, screen] = kids(AppWindow({ productName: 'F', width: W, height: H, children: child, ...more }) as StyledEl);
-      return typeof style(kids(screen)[0]!).transform === 'string';
+      return kids(screen).length === 1; // the viewport (either fidelity); the pre-R21 screen holds the bar and the body
     };
     for (const [W, H, kind] of [[PHONE.W, PHONE.H, 'phone'], [TABLET.W, TABLET.H, 'ipad-11']] as const) {
       expect(isViewport(W, H, { device: true })).toBe(false);
@@ -865,7 +866,7 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
     const three = [0, 1, 2].map((i) => createElement('div', { key: `c${i}`, id: `c${i}`, style: { height: 40 } }));
     const at = (slug: string, pngW: number, pngH: number, slot: { w: number; h: number }, k: number, layout: 'list' | 'dashboard', kids3: ReactElement[] = three) => {
       const W = slot.w * pngW * k, H = slot.h * pngH * k;
-      const dev = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout, children: kids3 }) as StyledEl;
+      const dev = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout, fidelity: 'high', children: kids3 }) as StyledEl;
       const screen = kids(dev)[1]!;
       const viewport = kids(screen)[0]!;
       const [bar, body] = kids(viewport);
@@ -916,7 +917,11 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
         // cell stretches its child to the cell's height
         const ids = cells.map((c) => kids(c)[0]!.props.id);
         expect([ids[0], ids[1], ids[cols]]).toEqual(['c0', 'c1', 'c2']);
-        for (const c of cells) expect(style(c)).toMatchObject({ display: 'grid', minHeight: 0, minWidth: 0 });
+        // R21e: a cell is a flex column, its child grows to the cell's height (and, in the main cell, its chart inside)
+        for (const c of cells) {
+          expect(style(c)).toMatchObject({ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 });
+          expect(style(kids(c)[0]!).flex).toBe('1 1 auto');
+        }
         // the rest is skeleton of the cell's kind (stat cards, the chart, the list), never AI-coloured, no words
         const filled = { stat: 'stat', main: 'chart', side: 'side' } as Record<string, string>;
         for (const c of cells.filter((_, i) => i >= 2 && i !== cols)) {
@@ -933,22 +938,173 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
       }
     });
 
-    it('dashboard: one child (a whole screen in one wrapper) takes the main cell; more children than cells run on in the grid', () => {
+    it('dashboard: more cards than cells run on in the grid, in order', () => {
       const [slug, pngW, pngH, slot] = SIX[3];
-      const one = at(slug, pngW, pngH, slot, 0.05, 'dashboard', [createElement('div', { key: 'w', id: 'whole', style: { height: '100%' } })]);
-      const cells = kids(kids(one.body)[0]!);
-      expect(kids(cells[4]!)[0]!.props.id).toBe('whole');
-      expect(cells.slice(0, 4).every((c) => kids(c)[0]!.props['data-filler'] === 'stat')).toBe(true);
       const many = Array.from({ length: 8 }, (_, i) => createElement('div', { key: `m${i}`, id: `m${i}` }));
       const lots = kids(kids(at(slug, pngW, pngH, slot, 0.05, 'dashboard', many).body)[0]!);
       expect(lots.map((c) => kids(c)[0]!.props.id)).toEqual(many.map((m) => m.props.id));
     });
 
+    // R21e (R28 e2e r28-ipad-dash: codegen wrote two ROWS, the KPI cards and [chart card | side card], its chart a
+    // fixed 88 px box: R21d put the KPI row in one small stat cell and left the main cell's card mostly empty; r25 wrote
+    // ONE wrapper with a 118 px chart box). Codegen's own layout is kept, and the path down to its chart (a flex row
+    // aligned to the bottom with four or more bars) grows to the screen's bottom: no empty band inside any card.
+    describe('the dashboard grows codegen\'s chart to the bottom (R21e)', () => {
+      const el = (style: Record<string, unknown>, ...k: unknown[]) => createElement('div', { style }, ...(k as never[]));
+      const bars = (h: number | string) => el({ height: h, display: 'flex', alignItems: 'flex-end', gap: 8 },
+        ...[30, 50, 40, 70, 60, 90, 80].map((p) => el({ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }, el({ height: `${p}%` }))));
+      /** r28-ipad-dash's children: a KPI row of three cards, then a row of the chart card (title, an 88 px bars box)
+       *  and a side card spreading its items (space-between). */
+      const r28 = () => [
+        createElement('div', { key: 'kpi', id: 'kpi', style: { display: 'flex', gap: 8, width: '100%', opacity: 1 } },
+          ...[0, 1, 2].map((i) => el({ flex: 1, minWidth: 0, padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }, el({ height: 14 }), el({ height: 6 })))),
+        createElement('div', { key: 'bottom', id: 'bottom', style: { display: 'flex', gap: 8, width: '100%' } },
+          createElement('div', { key: 'chart', id: 'chart', style: { flex: 1.7, padding: 12, display: 'flex', flexDirection: 'column', gap: 12 } },
+            el({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, el({ height: 9 }), el({ height: 6 })),
+            createElement('div', { key: 'area', id: 'area', style: { height: 88, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 } },
+              ...[30, 50, 40, 70, 60, 90, 80].map((p, i) => el({ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }, el({ height: `${p}%` }), i)))),
+          createElement('div', { key: 'side', id: 'side', style: { flex: 1, padding: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 } },
+            el({ height: 9 }), el({ height: 7 }), el({ height: 7 }), el({ height: 7 }))),
+      ];
+      /** r25-ipad-dash's one wrapper (a column at height 100 %): a header card, the chart card (a 118 px box holding a
+       *  100 px bars area) and metric rows. */
+      const r25 = () => [
+        createElement('div', { key: 'wrap', id: 'wrap', style: { display: 'flex', flexDirection: 'column', gap: 12, padding: 12, height: '100%', boxSizing: 'border-box' } },
+          createElement('div', { key: 'head', id: 'head', style: { display: 'flex', alignItems: 'center', padding: 8 } }, el({ height: 28, width: 28 })),
+          createElement('div', { key: 'card', id: 'card', style: { padding: 12, display: 'flex', flexDirection: 'column', gap: 8 } },
+            el({ height: 18 }),
+            createElement('div', { key: 'box', id: 'box', style: { height: 118, padding: 8 } },
+              createElement('div', { key: 'bars', id: 'bars', style: { height: 100, display: 'flex', alignItems: 'flex-end', gap: 8 } },
+                ...[30, 50, 40, 70, 60, 90].map((p, i) => el({ flex: 1, height: `${p}%` }, i))))),
+          createElement('div', { key: 'rows', id: 'rows', style: { display: 'flex', flexDirection: 'column', gap: 8 } }, el({ height: 24 }), el({ height: 24 }))),
+      ];
+      const find = (root: unknown, id: string) => walk(root).find((n) => n.props.id === id)!;
+
+      it.each(SIX)('%s: r28\'s rows: kept full width; the bottom row, the chart card and its bars box grow to the bottom', (slug, pngW, pngH, slot) => {
+        for (const k of [300 / Math.max(pngW, pngH), 1]) {
+          const { body } = at(slug, pngW, pngH, slot, k, 'dashboard', r28());
+          const col = kids(body)[0]!;
+          expect(col.props['data-dashboard']).toBe('rows');
+          expect(style(col)).toMatchObject({ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: SURFACE_SUBTLE });
+          expect(kids(col).map((c) => c.props.id)).toEqual(['kpi', 'bottom']); // no grid cells, no fillers: codegen's layout
+          // the KPI row keeps its height and style (never shrunk)
+          expect(style(find(col, 'kpi'))).toMatchObject({ display: 'flex', gap: 8, width: '100%', opacity: 1, flexShrink: 0 });
+          // the path to the chart grows: the bottom row takes the rest of the height...
+          expect(style(find(col, 'bottom'))).toMatchObject({ flex: '1 1 auto', minHeight: 0 });
+          // ...its cards stretch to it (the side card keeps spreading its items)...
+          expect(style(find(col, 'chart'))).toMatchObject({ alignSelf: 'stretch', flex: 1.7, display: 'flex', flexDirection: 'column' });
+          expect(style(find(col, 'side'))).toMatchObject({ alignSelf: 'stretch', justifyContent: 'space-between' });
+          // ...and the 88 px bars box becomes the card's growing part (88 is its least); its bars (100 %) follow
+          const area = style(find(col, 'area'));
+          expect(area).toMatchObject({ flex: '1 1 auto', minHeight: 88, alignItems: 'flex-end' });
+          expect(area.height).toBeUndefined();
+          for (const b of kids(find(col, 'area'))) expect(style(b).height).toBe('100%');
+        }
+      });
+
+      it.each(SIX)('%s: r25\'s one wrapper: it fills the body, its chart card and the boxes down to the bars grow', (slug, pngW, pngH, slot) => {
+        for (const k of [300 / Math.max(pngW, pngH), 1]) {
+          const { body } = at(slug, pngW, pngH, slot, k, 'dashboard', r25());
+          const col = kids(body)[0]!;
+          expect(col.props['data-dashboard']).toBe('rows');
+          const wrap = style(find(col, 'wrap'));
+          expect(wrap).toMatchObject({ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' });
+          expect(wrap.height).toBeUndefined(); // its 100 % gives way to the flex
+          expect(style(find(col, 'card'))).toMatchObject({ flex: '1 1 auto', minHeight: 0 });
+          // the 118 px box is a block: it becomes a column (its child stacks as before) and grows, 118 its least
+          const box = style(find(col, 'box'));
+          expect(box).toMatchObject({ flex: '1 1 auto', minHeight: 118, display: 'flex', flexDirection: 'column' });
+          expect(box.height).toBeUndefined();
+          const bars = style(find(col, 'bars'));
+          expect(bars).toMatchObject({ flex: '1 1 auto', minHeight: 100, alignItems: 'flex-end' });
+          expect(bars.height).toBeUndefined();
+          // the siblings off the path keep their size
+          expect(style(find(col, 'head'))).toMatchObject({ display: 'flex', alignItems: 'center', padding: 8 });
+          expect(style(find(col, 'head')).flex).toBeUndefined();
+          expect(style(find(col, 'rows')).flex).toBeUndefined();
+        }
+      });
+
+      // r25's real chart stage: a relative 118 px column (its bands spread by space-between) with the bars layer
+      // ABSOLUTE in it (bottom 10, height 100), its bar columns bottom-aligned and its bars in px (animated).
+      it('an absolute bars layer scales with its stage (height as a share of the stage\'s), and px bars become shares of the chart', () => {
+        const [slug, pngW, pngH, slot] = SIX[3];
+        const stage = createElement('div', { key: 'stage', id: 'stage', style: { position: 'relative', height: 118, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' } },
+          ...[0, 1, 2].map((b) => el({ width: '100%', height: 18 }, b)),
+          createElement('div', { key: 'layer', id: 'layer', style: { position: 'absolute', left: 16, right: 16, bottom: 10, height: 100, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' } },
+            ...[42, 68, 54, 88, 74].map((h, i) => createElement('div', { key: i, style: { flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' } },
+              createElement('div', { key: 'bar', id: `bar${i}`, style: { width: '100%', maxWidth: 26, height: h } }),
+              createElement('span', { key: 'label', id: `label${i}`, style: { height: 5 } })))));
+        const wrap = createElement('div', { key: 'wrap', id: 'wrap', style: { display: 'flex', flexDirection: 'column', height: '100%' } },
+          createElement('div', { key: 'card', id: 'card', style: { display: 'flex', flexDirection: 'column' } }, el({ height: 18 }), stage));
+        const col = kids(at(slug, pngW, pngH, slot, 0.1, 'dashboard', [wrap]).body)[0]!;
+        expect(style(find(col, 'stage'))).toMatchObject({ flex: '1 1 auto', minHeight: 118, position: 'relative' });
+        // the absolute layer keeps its place and takes 100 / 118 of the stage, however tall the stage grows
+        const layer = style(find(col, 'layer'));
+        expect(layer).toMatchObject({ position: 'absolute', bottom: 10, alignItems: 'flex-end' });
+        expect(layer.height).toBe(`${(100 / 118) * 100}%`);
+        expect(layer.flex).toBeUndefined();
+        // its px bars are shares of the layer's 100 px, so they grow with it; the labels (not bars) keep their size
+        [42, 68, 54, 88, 74].forEach((h, i) => {
+          expect(style(find(col, `bar${i}`)).height).toBe(`${h}%`);
+          expect(style(find(col, `label${i}`)).height).toBe(5);
+        });
+      });
+
+      it('rows with no chart: kept, and a skeleton chart takes the rest of the height', () => {
+        const [slug, pngW, pngH, slot] = SIX[3];
+        const kpi = r28()[0]!;
+        const { body } = at(slug, pngW, pngH, slot, 0.1, 'dashboard', [kpi]);
+        const col = kids(body)[0]!;
+        expect(kids(col).map((c) => c.props.id ?? c.props['data-filler'])).toEqual(['kpi', 'chart']);
+        const filler = kids(col)[1]!;
+        expect(style(filler)).toMatchObject({ flex: '1 1 auto', minHeight: 0 });
+        expect(aiColoured(filler)).toBe(false);
+        // a single wrapper with no chart drops its 100 % so the skeleton chart gets the rest
+        const wrapNoChart = createElement('div', { key: 'w', id: 'w', style: { display: 'flex', flexDirection: 'column', height: '100%' } }, el({ height: 40 }));
+        const c2 = kids(at(slug, pngW, pngH, slot, 0.1, 'dashboard', [wrapNoChart]).body)[0]!;
+        expect(style(find(c2, 'w')).height).toBeUndefined();
+        expect(kids(c2)[1]!.props['data-filler']).toBe('chart');
+      });
+
+      it('cards (no row, more than one): R21d\'s grid; the main cell\'s card grows its chart too', () => {
+        const [slug, pngW, pngH, slot] = SIX[3];
+        const card = (id: string) => createElement('div', { key: id, id, style: { padding: 12 } }, el({ height: 14 }));
+        const chartCard = createElement('div', { key: 'c', id: 'c', style: { padding: 12, display: 'flex', flexDirection: 'column' } }, el({ height: 9 }),
+          createElement('div', { key: 'cb', id: 'cb', style: { height: 60, display: 'flex', alignItems: 'flex-end' } }, ...[1, 2, 3, 4, 5].map((i) => el({ flex: 1, height: `${i * 15}%` }, i))));
+        const grid = kids(at(slug, pngW, pngH, slot, 0.1, 'dashboard', [card('a'), card('b'), chartCard]).body)[0]!;
+        expect(style(grid).display).toBe('grid');
+        const main = kids(grid)[4]!;
+        expect(find(main, 'c')).toBeDefined();
+        expect(style(find(main, 'c'))).toMatchObject({ flex: '1 1 auto' });
+        expect(style(find(main, 'cb'))).toMatchObject({ flex: '1 1 auto', minHeight: 60 });
+        expect(style(find(main, 'cb')).height).toBeUndefined();
+      });
+
+      it('a chart is a flex row aligned to the bottom with four or more children; components are not looked into', () => {
+        const [slug, pngW, pngH, slot] = SIX[3];
+        // three bars only, or not bottom-aligned: no chart, so a skeleton chart fills below
+        for (const area of [
+          createElement('div', { key: 'a', style: { height: 50, display: 'flex', alignItems: 'flex-end' } }, el({}), el({}), el({})),
+          createElement('div', { key: 'a', style: { height: 50, display: 'flex', alignItems: 'center' } }, el({}), el({}), el({}), el({}), el({})),
+        ]) {
+          const row = createElement('div', { key: 'r', id: 'r', style: { display: 'flex' } }, area, el({}));
+          const col = kids(at(slug, pngW, pngH, slot, 0.1, 'dashboard', [row]).body)[0]!;
+          expect(kids(col)[1]!.props['data-filler']).toBe('chart');
+        }
+        // a chart inside a component (its own layout) is not reached into
+        const Card = ({ children }: { children?: unknown }) => createElement('section', null, children as never);
+        const comp = createElement(Card, { key: 'k' }, bars(40));
+        const col = kids(at(slug, pngW, pngH, slot, 0.1, 'dashboard', [createElement('div', { key: 'r', id: 'r', style: { display: 'flex' } }, comp, el({}))]).body)[0]!;
+        expect(kids(col)[1]!.props['data-filler']).toBe('chart');
+      });
+    });
+
     it('a cut screen runs on to the physical bottom (the canvas edge cuts the rows or the chart); only a chat reads visibleHeight', () => {
       const [slug, pngW, pngH, slot] = SIX[0];
       const W = slot.w * pngW * 0.56, H = slot.h * pngH * 0.56;
-      const a = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', children: three }) as StyledEl;
-      const b = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', visibleHeight: H * 0.5, children: three }) as StyledEl;
+      const a = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', fidelity: 'high', children: three }) as StyledEl;
+      const b = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', fidelity: 'high', visibleHeight: H * 0.5, children: three }) as StyledEl;
       const json = (e: unknown) => JSON.stringify(e, (k, val) => (k === '_owner' || k === '_store' ? undefined : val));
       expect(json(b)).toBe(json(a));
     });
@@ -956,7 +1112,8 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
     it('the floating window (no device) fills the same way at the sheet\'s scale; without a layout it is unchanged', () => {
       const list = AppWindow({ productName: 'a', width: 360, height: 260, layout: 'list', children: three }) as StyledEl;
       const box = kids(kids(list)[1]!)[0]!;
-      expect(kids(box).slice(3).length * 72).toBeGreaterThan(230);
+      // the floating window is the sheet (template scale): low-fidelity rows, 48 px cards in 8 px gutters
+      expect(kids(box).slice(3).length * 56).toBeGreaterThan(230);
       const dash = AppWindow({ productName: 'a', width: 360, height: 260, layout: 'dashboard', children: three }) as StyledEl;
       expect(style(kids(kids(dash)[1]!)[0]!).display).toBe('grid');
     });
@@ -984,6 +1141,157 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
     });
     expect(style(body)).toEqual({ height: 335, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE });
     expect(body.props.children).toBe(child);
+  });
+});
+
+// R21f (user 2026-12-01: "The screen content on mockup should in an abstract styles same as the templates based on
+// dimension size, including the ipad" — "for low fidelity"): the default, low fidelity, draws a device's screen at the
+// TEMPLATE scale (the slot's own box units, the 432 design box's) with the sheet's bar and abstract template pieces; the
+// real-point viewport (R21–R21e) is high fidelity (`fidelity="high"`).
+describe('AppWindow device screen, low fidelity: template scale, abstract (R21f)', () => {
+  const SIX = [
+    ['device-phone-flat-portrait', 543, 1118, { w: 0.9076, h: 0.957 }],
+    ['device-phone-realistic-portrait', 556, 1122, { w: 0.8858, h: 0.9531 }],
+    ['apple-ipad-pro-11-space-gray-portrait', 4136, 5576, { w: 0.8079, h: 0.8574 }],
+    ['apple-ipad-pro-11-space-gray-landscape', 5576, 4136, { w: 0.8574, h: 0.8079 }],
+    ['apple-ipad-pro-13-space-gray-portrait', 4896, 6264, { w: 0.8375, h: 0.873 }],
+    ['apple-ipad-pro-13-space-gray-landscape', 6264, 4896, { w: 0.873, h: 0.8375 }],
+  ] as const;
+  type Props = Parameters<typeof AppWindow>[0];
+  const three = [0, 1, 2].map((i) => createElement('div', { key: `c${i}`, id: `c${i}`, style: { height: 40 } }));
+  /** each mockup's slot as a 432 tile shows it (the device ~300 px on its long side) and twice that */
+  const slots = (pngW: number, pngH: number, slot: { w: number; h: number }) =>
+    [300, 600].map((long) => ({ W: slot.w * pngW * long / Math.max(pngW, pngH), H: slot.h * pngH * long / Math.max(pngW, pngH) }));
+  const open = (W: number, H: number, more: Partial<Props>) => {
+    const dev = AppWindow({ productName: 'Termine', width: W, height: H, children: three, ...more } as Props) as StyledEl;
+    const [bleed, screen] = kids(dev);
+    const viewport = kids(screen!)[0]!;
+    const [bar, body, footer] = kids(viewport);
+    return { dev, bleed: bleed!, screen: screen!, viewport, bar: bar!, body: body!, footer };
+  };
+  const isPhone = (slug: string) => slug.includes('phone');
+
+  it.each(SIX)('%s: the default is low fidelity: the slot\'s own units (no scale), the sheet\'s bar, R11\'s safe areas in px', (slug, pngW, pngH, slot) => {
+    for (const { W, H } of slots(pngW, pngH, slot)) {
+      const { viewport, bar, body, bleed } = open(W, H, { device: slug });
+      expect(style(viewport)).toMatchObject({ width: W, height: H, display: 'flex', flexDirection: 'column' });
+      expect(style(viewport).transform).toBeUndefined();
+      const short = Math.min(W, H);
+      const top = isPhone(slug) ? short * DEVICE_PHONE_SAFE_TOP : 0;
+      const bottom = isPhone(slug) ? short * DEVICE_PHONE_SAFE_BOTTOM : 0;
+      // the sheet's 30 px bar (logo 37.7 × 11, name 12.5), under R11's inset on a phone
+      expect(style(bar).height as number).toBeCloseTo(top + 30, 9);
+      expect(style(bar).paddingTop as number).toBeCloseTo(top + 8.5, 9);
+      const mark = walk(bar).find((n) => n.type === FlatIcon)!;
+      expect(mark.props).toMatchObject({ size: 37.7, height: 11 });
+      expect(style(walk(bar).find((n) => n.props.children === 'Termine')!)).toMatchObject({ fontSize: 12.5 });
+      expect(style(body).paddingBottom as number).toBeCloseTo(bottom, 9);
+      expect(style(kids(bleed)[0]!).height as number).toBeCloseTo(DEVICE_BLEED * short + top + 30, 9);
+      // a high-fidelity screen is the device's points, scaled
+      expect(typeof style(open(W, H, { device: slug, fidelity: 'high' }).viewport).transform).toBe('string');
+    }
+  });
+
+  it.each(SIX)('%s: layout="list": the given rows, then abstract template rows (48 px subtle cards) past the bottom, the same size on any device', (slug, pngW, pngH, slot) => {
+    for (const { W, H } of slots(pngW, pngH, slot)) {
+      const { bar, body } = open(W, H, { device: slug, layout: 'list' });
+      const items = kids(kids(body)[0]!);
+      expect(items.slice(0, 3).map((n) => n.props.id)).toEqual(['c0', 'c1', 'c2']);
+      const fillers = items.slice(3);
+      expect(fillers.length).toBeGreaterThan(0);
+      for (const f of fillers) {
+        expect(f.props['data-filler']).toBe('row');
+        expect(aiColoured(f)).toBe(false);
+        expect(text(f)).toBe('');
+        const card = kids(f)[0]!;
+        // template scale: the card is 48 px in every device and size (it does not grow with the device)
+        expect(style(card)).toMatchObject({ height: 48, borderRadius: 12, backgroundColor: SURFACE_SUBTLE });
+        const [disc, lines] = kids(card);
+        expect(style(disc!)).toMatchObject({ width: 24, height: 24, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST });
+        expect(kids(lines!)).toHaveLength(2);
+      }
+      // enough of them to pass the body's bottom from its top (each 48 + 8)
+      expect(fillers.length * 56).toBeGreaterThan(H - (style(bar).height as number));
+    }
+  });
+
+  it.each(SIX)('%s: layout="dashboard": a few big abstract cards: a stat-tile row, the chart (skeleton bars filling its card), a side list', (slug, pngW, pngH, slot) => {
+    for (const { W, H } of slots(pngW, pngH, slot)) {
+      const { body } = open(W, H, { device: slug, layout: 'dashboard' });
+      const grid = kids(body)[0]!;
+      const landscapeTablet = !isPhone(slug) && W > H;
+      const cols = landscapeTablet ? 3 : 2;
+      expect(style(grid)).toMatchObject({ display: 'grid', gap: 8, padding: 12, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, backgroundColor: SURFACE_SUBTLE });
+      expect(String(style(grid).gridTemplateRows)).toMatch(/1fr$/);
+      const cells = kids(grid);
+      expect(cells.map((c) => c.props['data-cell'])).toEqual([...Array(cols).fill('stat'), 'main', 'side']);
+      // the given cards: the stats first, the last one in the main cell
+      expect([kids(cells[0]!)[0]!.props.id, kids(cells[1]!)[0]!.props.id, kids(cells[cols]!)[0]!.props.id]).toEqual(['c0', 'c1', 'c2']);
+      expect(style(cells[cols]!).gridColumn).toBe(landscapeTablet ? 'span 2' : `span ${cols}`);
+      for (const c of cells.filter((_, i) => i >= 2 && i !== cols)) {
+        const f = kids(c)[0]!;
+        expect(['stat', 'side']).toContain(f.props['data-filler']);
+        expect(aiColoured(f)).toBe(false);
+        expect(text(f)).toBe('');
+        expect(style(f)).toMatchObject({ flex: '1 1 auto', borderRadius: 12, padding: 12 });
+      }
+    }
+  });
+
+  it('dashboard with nothing given: the chart\'s skeleton bars fill its card (a flex box of % bars), every cell a card', () => {
+    const [slug, pngW, pngH, slot] = SIX[3];
+    const [{ W, H }] = slots(pngW, pngH, slot);
+    const { body } = open(W, H, { device: slug, layout: 'dashboard', children: undefined });
+    const cells = kids(kids(body)[0]!);
+    const chart = kids(cells[3]!)[0]!;
+    expect(chart.props['data-filler']).toBe('chart');
+    const area = kids(chart)[1]!;
+    expect(style(area)).toMatchObject({ flex: '1 1 0', display: 'flex', alignItems: 'flex-end' });
+    for (const b of kids(area)) expect(String(style(b).height)).toMatch(/%$/);
+    expect(aiColoured(chart)).toBe(false);
+  });
+
+  it('codegen\'s r28-like rows grow their chart to the bottom at low fidelity too', () => {
+    const [slug, pngW, pngH, slot] = SIX[3];
+    const [{ W, H }] = slots(pngW, pngH, slot);
+    const area = createElement('div', { key: 'area', id: 'area', style: { height: 88, display: 'flex', alignItems: 'flex-end' } },
+      ...[1, 2, 3, 4, 5].map((i) => createElement('div', { key: i, style: { flex: 1, height: `${i * 18}%` } })));
+    const rows = [
+      createElement('div', { key: 'kpi', id: 'kpi', style: { display: 'flex', gap: 8 } }, createElement('div', { key: 'a' }), createElement('div', { key: 'b' })),
+      createElement('div', { key: 'bottom', id: 'bottom', style: { display: 'flex', gap: 8 } },
+        createElement('div', { key: 'chart', id: 'chart', style: { flex: 2, display: 'flex', flexDirection: 'column' } }, createElement('div', { key: 't', style: { height: 9 } }), area),
+        createElement('div', { key: 'side', id: 'side' })),
+    ];
+    const col = kids(open(W, H, { device: slug, layout: 'dashboard', children: rows }).body)[0]!;
+    expect(col.props['data-dashboard']).toBe('rows');
+    const find = (id: string) => walk(col).find((n) => n.props.id === id)!;
+    expect(style(find('bottom'))).toMatchObject({ flex: '1 1 auto' });
+    expect(style(find('area'))).toMatchObject({ flex: '1 1 auto', minHeight: 88 });
+  });
+
+  it('chat at low fidelity: the template pieces as they are; the grey history; a cut phone lifts its newest messages', () => {
+    const [slug, pngW, pngH, slot] = SIX[0];
+    const [{ W, H }] = slots(pngW, pngH, slot);
+    const msgs = [createElement(ChatBubble, { key: 's', from: 'self', text: 'Hallo?' }), createElement(ChatBubble, { key: 'a', from: 'ai', text: 'Ja.' })];
+    const { body, footer } = open(W, H, { device: slug, layout: 'chat', visibleHeight: H * 0.6, children: msgs });
+    const stack = kids(body)[0]!;
+    const top = Math.min(W, H) * DEVICE_PHONE_SAFE_TOP;
+    // the newest message ends CHAT_VISIBLE_MARGIN above the visible line, in the slot's own px
+    expect((top + 30) + (style(stack).height as number) - 12).toBeCloseTo(H * 0.6 - CHAT_VISIBLE_MARGIN, 6);
+    const fillers = kids(stack).filter((n) => n.props['data-filler']);
+    expect(fillers.length).toBeGreaterThan(0);
+    for (const f of fillers) { expect(style(f).backgroundColor).toBe(SURFACE_SUBTLE); expect(aiColoured(f)).toBe(false); }
+    expect(footer).toBeDefined();
+  });
+
+  it('device={true} alone stays the pre-R21 layout; with a layout it is the low-fidelity screen of the class its slot implies', () => {
+    const [slug, pngW, pngH, slot] = SIX[3];
+    const [{ W, H }] = slots(pngW, pngH, slot);
+    const json = (e: unknown) => JSON.stringify(e, (k, v) => (k === '_owner' || k === '_store' ? undefined : v));
+    expect(json(AppWindow({ productName: 'F', width: W, height: H, device: true, layout: 'list', children: three })))
+      .toBe(json(AppWindow({ productName: 'F', width: W, height: H, device: 'ipad-11', layout: 'list', children: three })));
+    const legacy = AppWindow({ productName: 'F', width: W, height: H, device: true, children: three }) as StyledEl;
+    expect(kids(kids(legacy)[1]!)).toHaveLength(2); // bar + body, no viewport
   });
 });
 

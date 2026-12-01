@@ -168,6 +168,21 @@ describe('DeviceApp: the catalog row\'s values, copied', () => {
     });
   });
 
+  // R21f (user: "abstract styles same as the templates based on dimension size, including the ipad" — "for low
+  // fidelity"): DeviceApp is taught by the low-fidelity pieces rule, so its screen defaults to the template scale; high
+  // fidelity (a real product interface) passes fidelity="high" for the device's real points.
+  it('fidelity: low (template scale) by default, high on request, passed to the screen', () => {
+    const [file, size, screen] = ROWS[3];
+    const low = parts(DeviceApp({ file, size, screen, width: 428, productName: 'A', layout: 'dashboard' }));
+    expect(low.win.props.fidelity).toBe('low');
+    const high = parts(DeviceApp({ file, size, screen, width: 428, productName: 'A', layout: 'dashboard', fidelity: 'high' }));
+    expect(high.win.props.fidelity).toBe('high');
+    // expanded: the low screen is the slot's own units, the high one the device's points, scaled
+    const viewport = (win: StyledEl) => kids(kids(AppWindow(win.props as Parameters<typeof AppWindow>[0]) as StyledEl)[1]!)[0]!;
+    expect(style(viewport(low.win)).transform).toBeUndefined();
+    expect(String(style(viewport(high.win)).transform)).toMatch(/^scale\(/);
+  });
+
   it('the PNG source is the listed file (staticFile), or an explicit src', () => {
     const [file, size, screen] = ROWS[3];
     expect(String(parts(DeviceApp({ file, size, screen, width: 100, productName: 'A' })).png.props.src)).toMatch(/apple-ipad-pro-11-space-gray-landscape\.png$/);

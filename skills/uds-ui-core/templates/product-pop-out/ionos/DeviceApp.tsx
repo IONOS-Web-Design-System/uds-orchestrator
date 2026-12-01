@@ -12,17 +12,20 @@ import { AppWindow } from './AppWindow';
  * - `canvasHeight`: the canvas's height in the same units, so a chat the canvas edge cuts keeps its newest messages in
  *   view (`visibleHeight` = canvas height − (top + the slot's top)).
  * - `productName`, `layout` (`'chat'`, `'list'`, `'dashboard'`: filled by construction), `input`, `footer`, `children`: the app
- *   (`AppWindow`'s), in the device's points.
+ *   (`AppWindow`'s).
+ * - `fidelity` (R21f): `'low'` (the default; the wireframe direction) draws the screen at the TEMPLATE scale (the canvas's
+ *   design-box units, the sheet's bar) with abstract template pieces; `'high'` (a real product interface) at the
+ *   device's real points (iPhone 390, iPad 834 / 1032 on the short side), scaled into the slot.
  *
  * It draws the PNG at its own aspect (never stretched, cropped or cover-fitted), `<AppWindow device={slug}>` exactly at
- * the slot (the device's logical viewport, its corners, bleed and safe areas), the PNG above it, and the box as its own
+ * the slot (its corners, bleed and safe areas), the PNG above it, and the box as its own
  * stacking context (`zIndex: 0`): a device in front covers one behind whole (Chromium and agent-svc's SVG capture
  * agree). Floating pieces (ai-tile, pill, result card) are its siblings, later or with a higher `zIndex`, so they sit
  * above the PNG.
  */
-export function DeviceApp({ file, size, screen, left = 0, top = 0, width, height, canvasHeight, src, productName, layout, input, footer, children }: {
+export function DeviceApp({ file, size, screen, left = 0, top = 0, width, height, canvasHeight, src, fidelity = 'low', productName, layout, input, footer, children }: {
   file: string; size: string; screen: string;
-  left?: number; top?: number; width?: number; height?: number; canvasHeight?: number; src?: string;
+  left?: number; top?: number; width?: number; height?: number; canvasHeight?: number; src?: string; fidelity?: 'low' | 'high';
   productName: string; layout?: 'fill' | 'chat' | 'list' | 'dashboard'; input?: string; footer?: ReactNode; children?: ReactNode;
 }) {
   const png = parseSize(size);
@@ -35,7 +38,7 @@ export function DeviceApp({ file, size, screen, left = 0, top = 0, width, height
     <div style={{ position: 'absolute', left, top, width: w, height: h, zIndex: 0 }}>
       <div style={{ position: 'absolute', left: slot.x * w, top: slot.y * h }}>
         <AppWindow productName={productName} width={slot.w * w} height={slot.h * h} device={slug} layout={layout}
-          input={input} footer={footer} visibleHeight={visibleHeight}>
+          input={input} footer={footer} visibleHeight={visibleHeight} fidelity={fidelity}>
           {children}
         </AppWindow>
       </div>
