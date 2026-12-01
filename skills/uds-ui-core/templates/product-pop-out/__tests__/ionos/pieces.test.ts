@@ -23,8 +23,9 @@ const holding = (root: unknown, text: string) =>
 const LONG_DE = 'Ihre Rechnungsstellung und Datenschutzgrundverordnung sind vollständig dokumentiert';
 
 describe('ChatBubble (834:19622)', () => {
+  // R19: the AI bubble animates itself on the template clock (chat.test.ts); `shimmer={0}` is its rest, the sheet.
   const self = ChatBubble({ from: 'self', text: 'Haben Sie samstags geöffnet?' }) as StyledEl;
-  const ai = ChatBubble({ from: 'ai', text: 'Ja, samstags 9–14 Uhr.' }) as StyledEl;
+  const ai = ChatBubble({ from: 'ai', text: 'Ja, samstags 9–14 Uhr.', shimmer: 0 }) as StyledEl;
 
   it('self (770:9552): surface/subtle, padding 12/16, radius 16 with the bottom-left tail corner 4, no effect', () => {
     expect(style(self)).toMatchObject({
@@ -53,7 +54,7 @@ describe('ChatBubble (834:19622)', () => {
 
   it('hugs its text up to maxWidth (default 260); a one-line bubble is 12 + 19 + 12 = 43 high (the sheet\'s)', () => {
     expect(style(self)).toMatchObject({ width: 'fit-content', maxWidth: 260 });
-    expect(style(ChatBubble({ from: 'ai', text: 'x', maxWidth: 200 }) as StyledEl).maxWidth).toBe(200);
+    expect(style(ChatBubble({ from: 'ai', text: 'x', maxWidth: 200, shimmer: 0 }) as StyledEl).maxWidth).toBe(200);
     const t = holding(self, 'Haben Sie samstags geöffnet?');
     const clip = walk(self).find((n) => n.props.children === t)!;
     const c = style(clip), ts = style(t);
@@ -87,7 +88,7 @@ describe('ChatBubble (834:19622)', () => {
     const bars = ofType(s, SkeletonBar);
     expect(bars.map((b) => b.props.width)).toEqual([160, 110]);
     for (const b of bars) expect(b.props.tone).toBe('grey');
-    const a = ChatBubble({ from: 'ai' }) as StyledEl;
+    const a = ChatBubble({ from: 'ai', shimmer: 0 }) as StyledEl;
     const aiBars = walk(a).filter((n) => style(n).backgroundColor === 'rgba(255,255,255,0.6)');
     expect(aiBars.map((b) => style(b).width)).toEqual([160, 110]);
     const narrow = ChatBubble({ from: 'self', maxWidth: 20 }) as StyledEl;

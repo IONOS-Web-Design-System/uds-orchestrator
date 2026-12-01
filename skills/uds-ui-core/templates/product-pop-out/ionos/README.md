@@ -67,10 +67,26 @@ The R8 pieces (Figma 834:19622 / 834:19620 / 834:19621): `ChatBubble` (self: sur
 gradient at the sheet's 190 × 43 angle 20.99°, SemiBold white; padding 12/16, radius 16 with a 4 px tail corner,
 bottom-left / bottom-right) wraps with German hyphenation to a 3-line clamp (the AiThinkingCard title's clip-box recipe
 at a 19 px line); with no `text` its body is two skeleton bars (grey; white at 60 % on the AI gradient, an R8 choice).
+R19 (user 2026-12-01): the AI bubble owns the AI's thinking and its reply (`chatReplyAt`, frame-driven like
+`aiThinkingAt`). Before its thinking beat it is a compact 60 × 43 bubble on the same gradient and radius holding three
+white 6 px dots 5 px apart, centred on the one 19 px line at the tail corner. In the thinking beat (`start` → 45 %,
+default `AI_THINKING_FROM.card`; 0.25 in moment in app) the dots wave: each crests in turn (opacity 0.5 → 1, lifted
+2 px), in whole cycles of 2/3–4/3 s (`chatDotsCycles`), still outside the beat. In the result beat (45 % → 60 %,
+`aiResultWindow`) the gradient, a layer anchored at the tail corner (`right: 0, bottom: 0`), grows its `width` and
+`height` from the dots box to the box's 100 % on the move curve (the entrance curve popped 53 % in one frame) while the
+dots fade; once it is 97 % grown the reply streams: the text is laid out at its final wrap from the first frame (the
+unrevealed part transparent), each grapheme a span whose only styles are white and its opacity, revealed left → right
+with a soft edge of `STREAM_EDGE` (8) graphemes; a soft hyphen rides with the letter before it, and a clamp's "…"
+(the block's colour) arrives with the tail. No `text`: the two white bars write on in fixed full-width slots. From
+60 % on, in the Hold and on any still, it is exactly the R8 bubble above (the same markup). `shimmer` freezes it (`0` =
+the R8 bubble, `1` = the still dots, in between along grow → stream); the self bubble never moves. Only `width`,
+`height`, `opacity`, the clamp ink's alpha and the dots' `translateY` change. In agent-svc's SVG the stream costs one opacity track per
+grapheme; the rest text's glyphs are emitted again for the Hold, and they sit up to 0.36 px left of the streamed ones at
+a 3-line reply's line end (each span boundary rounds the inline width).
 `StatusPill` (success: #C7FAE2 / #0FA954; neutral: #DBEDF8, a #8896AA glyph, #001B41 label; s 24 / l 32 high) and
 `ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep every
 label on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
-None animates: they enter through a wrapping `div`. The ellipsis is not captured in agent-svc's SVG tier (known).
+The pill and the result card do not animate: they enter through a wrapping `div`. The ellipsis is not captured in agent-svc's SVG tier (known).
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 
@@ -83,6 +99,6 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |
-| `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market) | `834:19622` (self `770:9552`, ai `770:9550`) |
+| `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market), `shimmer?` (ai; omit: dots → grow → stream; `0`: the sheet; `1`: the dots), `start?` (ai; the thinking beat's start, 0.15) | `834:19622` (self `770:9552`, ai `770:9550`) |
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |

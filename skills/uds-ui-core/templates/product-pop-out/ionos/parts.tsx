@@ -22,10 +22,16 @@ const SHORT_BAR = 130;
  *  end at 45 %. */
 export const AI_THINKING_FROM = { card: 0.15, inline: 0.25 } as const;
 const AI_THINKING_TO = 0.45;
+/** The Hold starts at 60 % (§5): the result beat is 45 % → 60 %. */
+const AI_HOLD_FROM = 0.6;
 
-/** The entrance curve (`shared/motion-choreography.md`): each bar's write-on. */
-const ENTRANCE = Easing.bezier(0.16, 1, 0.3, 1);
+/** The entrance curve (`shared/motion-choreography.md`): each bar's write-on, the AI chat bubble's growth. */
+export const ENTRANCE = Easing.bezier(0.16, 1, 0.3, 1);
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+
+/** The frames the rule's shares are taken of: D, or (D − 1 s) / 0.6 when 40 % of D is under 1 s (§5). */
+const beatSpan = (durationInFrames: number, fps: number) =>
+  (0.4 * durationInFrames < fps ? (durationInFrames - fps) / 0.6 : durationInFrames);
 
 /** The thinking state: how much of each bar is written (0..1, 1 = the sheet's full bar) and the breath (0..1, 0 = the
  *  sheet: the card's glow and the inline block's fill at rest). */
@@ -38,8 +44,15 @@ export const AI_THINKING_REST: AiThinkingState = { written: [1, 1, 1], breath: 0
  * `T`. When 40 % of D is under 1 s the beats are compressed into D − 1 s (§5), the window with them.
  */
 export function aiThinkingWindow(durationInFrames: number, fps: number, from: number = AI_THINKING_FROM.card): readonly [number, number] {
-  const span = 0.4 * durationInFrames < fps ? (durationInFrames - fps) / 0.6 : durationInFrames;
+  const span = beatSpan(durationInFrames, fps);
   return [Math.round(span * from), Math.round(span * AI_THINKING_TO)];
+}
+
+/** The result beat [45 %, 60 %] in frames, from the thinking beat's end to the Hold, compressed the same way: the AI
+ *  `ChatBubble` grows and streams its reply in it. */
+export function aiResultWindow(durationInFrames: number, fps: number): readonly [number, number] {
+  const span = beatSpan(durationInFrames, fps);
+  return [Math.round(span * AI_THINKING_TO), Math.round(span * AI_HOLD_FROM)];
 }
 
 /**

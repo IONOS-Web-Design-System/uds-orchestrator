@@ -9,6 +9,7 @@ export type StyledEl = ReactElement<{
 
 /** Depth-first walk of a returned element tree. Child COMPONENTS appear unexpanded. */
 export function walk(el: unknown, out: StyledEl[] = []): StyledEl[] {
+  if (Array.isArray(el)) { el.forEach((k) => walk(k, out)); return out; } // a nested children array (a mapped list beside siblings)
   if (!el || typeof el !== 'object') return out;
   const node = el as StyledEl;
   if (node.props) out.push(node);
