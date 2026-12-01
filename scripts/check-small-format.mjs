@@ -82,6 +82,8 @@
  *       section draws a listed mockup with `<DeviceApp>` and the row's values, and never teaches `<AppWindow device>`.
  *       R26: the device section's `canvasHeight` is the canvas bottom in box px (never a bare 432, wrong on a portrait
  *       canvas), and the chat's exclusion names thinking lines or a separate thinking card (not the focused card).
+ *       R27: the device section names the list and dashboard layouts (stats first, the chart last) exactly when the shipped
+ *       AppWindow and DeviceApp type `layout` with them.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -612,6 +614,27 @@ if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE
   }
   if (section.includes('canvasHeight={432}')) fail('j', `${rel(PIECES_RULE)} gives \`canvasHeight={432}\`, wrong on a portrait canvas`);
   if (/AppWindow device|<AppWindow[^>]*\bdevice\b/.test(text)) fail('j', `${rel(PIECES_RULE)} still teaches a bare \`<AppWindow device>\` (DeviceApp owns the device geometry)`);
+}
+// R27 (R21d): AppWindow's `layout="list"` and `"dashboard"` fill the screen by construction. The device section names them
+// exactly when the shipped AppWindow and DeviceApp both type `layout` with them (agent-svc's marker reads the same unions),
+// and a dashboard's cards come stats first, the chart last (the last given card takes the main cell).
+const layoutUnion = (name) => {
+  const file = join(IONOS_TEMPLATES, `${name}.tsx`);
+  if (!existsSync(file)) return null;
+  const m = readFileSync(file, 'utf8').match(new RegExp(`export function ${name}\\([\\s\\S]*?\\blayout\\?:\\s*([^;]+);`));
+  return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : null;
+};
+const fillLayouts = ['AppWindow', 'DeviceApp'].every((n) => ['list', 'dashboard'].every((l) => (layoutUnion(n) ?? []).includes(l)));
+if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE)) {
+  const text = readFileSync(PIECES_RULE, 'utf8');
+  const section = text.slice(Math.max(0, text.indexOf('## Device mockups'))).replace(/\s+/g, ' ');
+  if (fillLayouts) {
+    for (const need of ['`layout` "chat", "list" or "dashboard"', '(stats first, the chart last)']) {
+      if (!section.includes(need)) fail('j', `${rel(PIECES_RULE)}'s device section lacks ${JSON.stringify(need)} (the shipped AppWindow fills a list and a dashboard)`);
+    }
+  } else if (/"list"|"dashboard"/.test(section)) {
+    fail('j', `${rel(PIECES_RULE)} names the list or dashboard layout, which the shipped AppWindow/DeviceApp do not type`);
+  }
 }
 
 // ── report ──────────────────────────────────────────────────────────────────

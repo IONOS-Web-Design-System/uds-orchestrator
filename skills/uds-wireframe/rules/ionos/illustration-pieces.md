@@ -15,7 +15,7 @@ With `small-format.md`: these pieces sit inside its four layouts and never add a
 
 ## In the layouts
 
-- Key moment: bubbles are the focused card's `children`; the AI reply bubble is its own thinking and result. The pill floats on the focused card's top edge, clear of the ai-badge's corner. The result card overlaps the focused card's lower edge, offset left.
+- Key moment: bubbles are the focused card's `children`. The pill floats on the focused card's top edge, clear of the ai-badge's corner. The result card overlaps the focused card's lower edge, offset left.
 - Moment in app: bubbles inside the window; a pill or result card overlaps the window's edge away from the ai-tile, above a mockup's PNG.
 - Floating pieces: a pill at the last item pill's right end. Icon story: none.
 - At most one result card. A pill or card that is the result lands in the moment's result beat, no overshoot.
@@ -26,4 +26,4 @@ None is an AI marker: the one marker stays section 6's. The AI bubble's gradient
 
 ## Device mockups (moment in app)
 
-Only moment in app takes a listed `[mockup]`, as listed, never swapped or dropped; with none listed, the bare `AppWindow`. Draw it with `<DeviceApp>`: `file`, `size`, `screen` copied from its row, plus `left`, `top`, `width` and `canvasHeight={216 + 216 * height / Math.min(width, height)}` (the canvas bottom in box px); it does the PNG, the screen and their geometry: no padding, radius or wrapper around it. Its children are the app in the device's points (pieces at their own sizes, flex), a chat `layout="chat"`. The canvas edge cuts it as it cuts the window; the ai-tile is its sibling, above it.
+Only moment in app takes a listed `[mockup]`, as listed, never swapped or dropped; with none listed, the bare `AppWindow`. Draw it with `<DeviceApp>`: `file`, `size`, `screen` copied from its row, plus `left`, `top`, `width` and `canvasHeight={216 + 216 * height / Math.min(width, height)}` (the canvas bottom in box px); it does the PNG, the screen and their geometry: no padding, radius or wrapper around it. Its children are the app in the device's points (pieces at their own sizes, flex); `layout` "chat", "list" or "dashboard" (stats first, the chart last). The canvas edge cuts it as it cuts the window; the ai-tile is its sibling, above it.

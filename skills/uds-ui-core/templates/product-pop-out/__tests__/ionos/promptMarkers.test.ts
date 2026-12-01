@@ -31,4 +31,22 @@ describe('the prompt gates read the shipped templates', () => {
   it('DeviceApp: the file the DeviceApp gates look for exists under ionos/', () => {
     expect(existsSync(join(IONOS, 'DeviceApp.tsx'))).toBe(true);
   });
+
+  // R27 (R21d): agent-svc (`ionosFillLayoutsAvailable`) and the guard ((j)) name the list and dashboard layouts only when
+  // the exported AppWindow AND DeviceApp type `layout` with them, read with this parse. A layout typed by an alias, or a
+  // signature the parse cannot reach, switches both off together.
+  const layouts = (src: string, name: string): string[] | null => {
+    const m = src.match(new RegExp(`export function ${name}\\([\\s\\S]*?\\blayout\\?:\\s*([^;]+);`));
+    return m ? [...m[1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!) : null;
+  };
+  it('AppWindow and DeviceApp: the services\' parse finds list and dashboard in their `layout` type', () => {
+    for (const name of ['AppWindow', 'DeviceApp']) {
+      expect(layouts(readFileSync(join(IONOS, `${name}.tsx`), 'utf8'), name), name).toEqual(expect.arrayContaining(['chat', 'list', 'dashboard']));
+    }
+  });
+
+  it('the layout parse fails closed on a type it cannot read', () => {
+    expect(layouts('export function AppWindow({ layout }: { layout?: AppLayout; }) {}', 'AppWindow')).toEqual([]);
+    expect(layouts('export function AppWindow(props: Props) {}', 'AppWindow')).toBeNull();
+  });
 });
