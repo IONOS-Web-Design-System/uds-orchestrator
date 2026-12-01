@@ -53,7 +53,9 @@ dimension size, including the ipad", "for low fidelity"): it has two scales, `fi
 (the composition's 432 design box), no transform, the sheet's 30 px bar, R11's safe areas in px, and the fill layouts'
 fillers as abstract template pieces (48 px subtle-card rows with a disc and two skeleton bars; a few big dashboard cards:
 3 columns on a landscape iPad, else 2; a chart card of skeleton bars that fills its cell), so a skeleton bar on an iPad
-in a 432 tile is the size of one in a SubContentCard beside it. `'high'` (a real product interface) is what follows.
+in a 432 tile is the size of one in a SubContentCard beside it; a screen narrower than `LOW_FIDELITY_MIN_SHORT` (phone 240,
+iPad 180 on the short side: a phone kept at its physical proportion beside an iPad) is laid out at it and scaled down
+whole, so its pieces never squeeze. `'high'` (a real product interface) is what follows.
 At high fidelity the screen is the device at its real size: `deviceViewport()` lays it out in the device's logical points
 (`DEVICE_LOGICAL_SHORT`: iPhone 390, iPad Pro 11" 834, 13" 1032 on the short side; the long side from the slot's aspect,
 which lands within 0.5 % of 844 / 1194 / 1376) and scales it once from its top-left onto the slot, so it fills the

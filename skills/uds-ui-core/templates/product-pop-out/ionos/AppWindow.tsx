@@ -90,6 +90,14 @@ export const DEVICE_VIEWPORT_SAFE_TOP = 0.01;
 export const DEVICE_VIEWPORT_SAFE_BOTTOM = 0.07;
 /** A cut chat (`visibleHeight`): its newest message ends this many points above the canvas edge (R21b). */
 export const CHAT_VISIBLE_MARGIN = 16;
+/**
+ * R21f: low fidelity's least template width (the screen's short side, design-box units). A phone kept at its physical
+ * proportion beside an iPad has a slot of ~120 px, where template pieces squeeze (a chat bubble wraps to three lines, the
+ * input field shows "N."): a screen narrower than this is laid out at it and scaled down whole. Phone 240 (a chat bubble
+ * at its 260 maxWidth less the margins, r16's 276 px phone untouched), iPad 180 (a 432 tile's iPads, 189 px and up,
+ * untouched).
+ */
+export const LOW_FIDELITY_MIN_SHORT = { phone: 240, tablet: 180 } as const;
 
 /** The chat stack (`layout="chat"`), in the window's own units: 16 pt margins, 12 pt above and below, 8 pt between. */
 const CHAT = { padY: 12, padX: 16, gap: 8 } as const;
@@ -291,11 +299,14 @@ export function AppWindow({ productName, width, height, device = false, layout, 
   // R21f: low fidelity (the default) is the TEMPLATE scale: the slot's own units (the composition's design box), the
   // sheet's bar, R11's safe areas in px, abstract fillers. High fidelity is the device's points, scaled (R21–R21e).
   const high = fidelity === 'high';
-  const vp = high ? deviceViewport(w, h, device) : { kind: deviceKind(device, w, h) ?? 'ipad-11', width: w, height: h, scale: 1 };
+  const lowKind = deviceKind(device, w, h) ?? 'ipad-11';
+  const least = LOW_FIDELITY_MIN_SHORT[lowKind === 'phone' ? 'phone' : 'tablet'];
+  const lowScale = short > 0 && short < least ? short / least : 1;
+  const vp = high ? deviceViewport(w, h, device) : { kind: lowKind, width: w / lowScale, height: h / lowScale, scale: lowScale };
   const L = DEVICE_LOGICAL_SHORT[vp.kind];
   const barM = high ? DEVICE_BAR : SHEET_BAR;
-  const top = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_TOP : short * DEVICE_PHONE_SAFE_TOP) : 0;
-  const bottom = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_BOTTOM : short * DEVICE_PHONE_SAFE_BOTTOM) : 0;
+  const top = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_TOP : (short / vp.scale) * DEVICE_PHONE_SAFE_TOP) : 0;
+  const bottom = corners ? (high ? L * DEVICE_VIEWPORT_SAFE_BOTTOM : (short / vp.scale) * DEVICE_PHONE_SAFE_BOTTOM) : 0;
   // A cut chat: the visible line in points from the screen's top, the stack's box down to CHAT_VISIBLE_MARGIN above it
   // (its own bottom padding included), and enough skeleton bubbles to fill it from the bar down (the surplus runs off).
   let cut: { anchor: number; fillers: number } | undefined;
@@ -323,7 +334,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
       }}>
         <div style={{
           width: vp.width, height: vp.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
-          ...(high ? { transform: `scale(${vp.scale})`, transformOrigin: '0 0' } : {}),
+          ...(high || vp.scale !== 1 ? { transform: `scale(${vp.scale})`, transformOrigin: '0 0' } : {}),
         }}>
           {bar(barM, top)}
           {body(bottom, cut, { width: vp.width, height: vp.height, tablet: vp.kind !== 'phone', low: !high })}

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement, type ReactElement } from 'react';
 import { BrowserWindow } from '../../ionos/BrowserWindow';
 import {
-  AppWindow, CHAT_VISIBLE_MARGIN, DEVICE_BLEED, DEVICE_LOGICAL_SHORT, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP,
+  AppWindow, CHAT_VISIBLE_MARGIN, DEVICE_BLEED, LOW_FIDELITY_MIN_SHORT, DEVICE_LOGICAL_SHORT, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP,
   DEVICE_SCREEN_MM, DEVICE_VIEWPORT_SAFE_BOTTOM, DEVICE_VIEWPORT_SAFE_TOP, deviceKind, deviceViewport,
 } from '../../ionos/AppWindow';
 import { ChatBubble } from '../../ionos/ChatBubble';
@@ -1159,9 +1159,9 @@ describe('AppWindow device screen, low fidelity: template scale, abstract (R21f)
   ] as const;
   type Props = Parameters<typeof AppWindow>[0];
   const three = [0, 1, 2].map((i) => createElement('div', { key: `c${i}`, id: `c${i}`, style: { height: 40 } }));
-  /** each mockup's slot as a 432 tile shows it (the device ~300 px on its long side) and twice that */
+  /** each mockup's slot at 600 and 900 px on its long side (at or above the least template width; smaller: below) */
   const slots = (pngW: number, pngH: number, slot: { w: number; h: number }) =>
-    [300, 600].map((long) => ({ W: slot.w * pngW * long / Math.max(pngW, pngH), H: slot.h * pngH * long / Math.max(pngW, pngH) }));
+    [600, 900].map((long) => ({ W: slot.w * pngW * long / Math.max(pngW, pngH), H: slot.h * pngH * long / Math.max(pngW, pngH) }));
   const open = (W: number, H: number, more: Partial<Props>) => {
     const dev = AppWindow({ productName: 'Termine', width: W, height: H, children: three, ...more } as Props) as StyledEl;
     const [bleed, screen] = kids(dev);
@@ -1282,6 +1282,27 @@ describe('AppWindow device screen, low fidelity: template scale, abstract (R21f)
     expect(fillers.length).toBeGreaterThan(0);
     for (const f of fillers) { expect(style(f).backgroundColor).toBe(SURFACE_SUBTLE); expect(aiColoured(f)).toBe(false); }
     expect(footer).toBeDefined();
+  });
+
+  // R21f: a phone kept at its physical proportion beside an iPad has a slot of ~120 px; template pieces squeezed into it
+  // wrap to three lines and the input field shows "N.". Below a least template width (phone 240, iPad 180 on the short
+  // side) the low screen lays out at that width and scales down whole; at or above it, the slot's own units.
+  it('low fidelity keeps a least template width: a smaller screen is laid out at it and scaled down whole', () => {
+    expect(LOW_FIDELITY_MIN_SHORT).toEqual({ phone: 240, tablet: 180 });
+    for (const [slug, W, H, min] of [['device-phone-flat-portrait', 120, 260, 240], ['device-phone-flat-portrait', 185, 401, 240], ['apple-ipad-pro-11-space-gray-landscape', 230, 160, 180]] as const) {
+      const { viewport } = open(W, H, { device: slug });
+      const s = Math.min(W, H) / min;
+      expect(style(viewport).transform).toBe(`scale(${s})`);
+      expect(style(viewport).transformOrigin).toBe('0 0');
+      expect(style(viewport).width as number).toBeCloseTo(W / s, 9);
+      expect(style(viewport).height as number).toBeCloseTo(H / s, 9);
+    }
+    // at or above it: the slot's own units, no transform (r16's 276 px phone, a 432 tile's iPads)
+    for (const [slug, W, H] of [['device-phone-flat-portrait', 276, 599], ['apple-ipad-pro-11-space-gray-landscape', 367, 256]] as const) {
+      const { viewport } = open(W, H, { device: slug });
+      expect(style(viewport).transform).toBeUndefined();
+      expect(style(viewport)).toMatchObject({ width: W, height: H });
+    }
   });
 
   it('device={true} alone stays the pre-R21 layout; with a layout it is the low-fidelity screen of the class its slot implies', () => {
