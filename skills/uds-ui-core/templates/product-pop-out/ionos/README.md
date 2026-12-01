@@ -72,6 +72,13 @@ from the slot's edge, and `DEVICE_VIEWPORT_SAFE_BOTTOM` (7 %) as the body's (or 
 background still to the edge. Each is the measured worst case (r21/need-logical.py) at which the logo, the name, a row
 16 pt in and the input bar clear the glass's corner curve by 2 pt. The mockups draw no notch inside the slot. Tablets
 get no inset. Without `device`, `layout` or `footer` the floating window is the sheet's, unchanged.
+`DeviceApp` (R21c) owns all of a listed mockup's physics, so a composition writes no device geometry: it takes the
+catalog row's values as printed (`file` = the row's file name, `size` = its `size=`, `screen` = its `screen=`), the box
+on the canvas (`left`, `top`, `width` or `height`: the other side from the PNG's aspect) and the canvas's height, and
+draws the PNG at its own aspect, `<AppWindow device={slug}>` exactly at the slot, the PNG above it, the box its own
+stacking context (`zIndex: 0`), and a cut chat's `visibleHeight` (canvas height − box top − slot top). The app is
+`AppWindow`'s props (`productName`, `layout`, `input`, `footer`, `children`, in the device's points). Floating pieces
+are its siblings, above the PNG.
 The R8 pieces (Figma 834:19622 / 834:19620 / 834:19621): `ChatBubble` (self: surface/subtle, Overpass 400; ai: the AI
 gradient at the sheet's 190 × 43 angle 20.99°, SemiBold white; padding 12/16, radius 16 with a 4 px tail corner,
 bottom-left / bottom-right) wraps with German hyphenation to a 3-line clamp (the AiThinkingCard title's clip-box recipe
@@ -103,6 +110,7 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
 | `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `children?` | `770:9486` |
+| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, then `AppWindow`'s `productName`, `layout?`, `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
