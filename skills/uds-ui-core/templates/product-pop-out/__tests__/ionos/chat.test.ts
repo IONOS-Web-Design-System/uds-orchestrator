@@ -577,8 +577,9 @@ describe('R19c: the bubble aligns itself (ai right, self left), however it is wr
 //  1. the SVG Hold switch: the rest tree reused the live tree's fiber ids (`div:0` was the gradient layer live and bar 1
 //     / the reply's clip at rest), so agent-svc's capture, which keys elements by fiber path and interpolates each one
 //     between frames, morphed the gradient into bar 1 and faded the invisible dots back in over the last 1/30 s;
-//  2. per-grapheme spans are inline items: each rounds its advance, so lines ran up to 0.7 px long, the glyphs settled
-//     at the Hold (pixel deltas to 159/255), and 36 of 2010 reply × width pairs wrapped differently (3 changed height);
+//  2. per-grapheme spans are inline items: each rounds its advance, so lines ran long, the glyphs settled at the Hold
+//     (median 0.2 px, up to 1.5 px; pixel deltas to 159/255), and in 28 of 2010 reply × width pairs a word moved (3
+//     changed height);
 //  3. a bar's first stream frame could be 2 px wide: an 8 px tall sliver ("|"), not a pill;
 //  4. the dots were gone 2–3 frames before the reply's first unit: an empty gradient between them.
 

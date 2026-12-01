@@ -116,8 +116,8 @@ node, transparent while it streams), so the layout IS the rest's; over it a stag
 (`container-type: inline-size`) holds one window per line band (`streamLines`: one head sweeps line 1, 2, 3 at constant
 speed), each a constant-size box `1 + STREAM_EDGE` (0.2) text widths wide with a fixed soft-edge mask, sliding right and
 holding a copy of the whole text box at `width: 100cqw`, counter-shifted so it stays exactly over the in-flow text. R32:
-the reply had been a span per grapheme; each inline item rounds its advance, so lines ran up to 0.7 px long, every glyph
-settled at the Hold switch, and 36 of 2010 reply × width pairs wrapped differently (3 changed the bubble's height); the
+the reply had been a span per grapheme; each inline item rounds its advance, so lines ran long, every glyph settled at
+the Hold switch (median 0.2 px, up to 1.5 px), and in 28 of 2010 reply × width pairs a word moved (3 changed the bubble's height); the
 copies place every glyph exactly where the rest does. No `text`: the two white bars stream as two lines would
 (`streamBars`): the same constant-speed head sweeps bar 1 then bar 2 in fixed full-width slots (R19b: on the entrance
 curve each bar popped in at about half its width in one frame); a bar the head has entered by less than its 8 px height

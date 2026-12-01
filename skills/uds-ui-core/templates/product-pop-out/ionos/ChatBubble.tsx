@@ -277,8 +277,8 @@ const grown = (c: number, g: number) => (g >= 1 ? '100%' : `calc(${c}px + (100% 
  * slides right with its line's edge (`streamLines`), and holds a copy of the whole text box (one text node, every
  * typographic style, width `100cqw`) counter-shifted so it stays exactly over the in-flow text: the same text at the
  * same width wraps and places every glyph exactly as the rest does. Before R32 the reply was a span per grapheme; each
- * inline item rounds its advance, so lines ran up to 0.7 px long, every glyph settled at the Hold switch and some
- * replies wrapped differently (36 of 2010 reply × width pairs; 3 changed height).
+ * inline item rounds its advance, so lines ran long, every glyph settled at the Hold switch (median 0.2 px, up to 1.5 px)
+ * and some replies wrapped differently (a word moved in 28 of 2010 reply × width pairs; 3 changed height).
  *
  * The skeleton's bars stream as the text's lines would (`streamBars`) inside fixed full-width slots; a bar the head has
  * entered by less than its height is an 8 px dot at that share of its opacity, never a narrower sliver (R32). Only
