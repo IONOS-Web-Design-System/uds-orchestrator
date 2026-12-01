@@ -113,7 +113,9 @@ default `AI_THINKING_FROM.card`; 0.25 in moment in app) the dots wave: each cres
 dots fade; once it is 97 % grown the reply streams: the text is laid out at its final wrap from the first frame (the
 unrevealed part transparent), each grapheme a span whose only styles are white and its opacity, revealed left → right
 with a soft edge of `STREAM_EDGE` (8) graphemes; a soft hyphen rides with the letter before it, and a clamp's "…"
-(the block's colour) arrives with the tail. No `text`: the two white bars write on in fixed full-width slots. From
+(the block's colour) arrives with the tail. No `text`: the two white bars stream as two lines would (`streamBars`): the
+same constant-speed head sweeps bar 1 then bar 2 in fixed full-width slots (R19b: on the entrance curve each bar popped
+in at about half its width in one frame). From
 60 % on, in the Hold and on any still, it is exactly the R8 bubble above (the same markup). `shimmer` freezes it (`0` =
 the R8 bubble, `1` = the still dots, in between along grow → stream); the self bubble never moves. Only `width`,
 `height`, `opacity`, the clamp ink's alpha and the dots' `translateY` change. In agent-svc's SVG the stream costs one opacity track per

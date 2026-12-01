@@ -450,3 +450,89 @@ describe('frame-driven only', () => {
     expect(useChatReply(0.25)).toEqual(chatReplyAt(50, 180, 30, 0.25));
   });
 });
+
+// R19b (user 2026-12-01): "the chat bubble template animation has a jumpy bug visually when the three dot turning to
+// text skeleton". Measured frame by frame in r25 / r28 (agent-svc's capture, root space): the box, the gradient and
+// the dots were continuous, but each skeleton bar appeared at half its width in one frame (0 → 81 of 160 px, 0 → 44
+// of 110), the entrance curve squeezed into the stream. What a viewer sees of a frame, in the bubble's own units:
+/** The gradient's growth (0..1), each dot's effective opacity (row × dot) and lift, each bar's drawn width, and the
+ *  in-flow layout (every element a parent lays out, absolute layers left out, paint ignored). */
+function seen(t: StyledEl) {
+  const nodes = walk(t);
+  const layer = nodes.find((n) => style(n).background !== undefined)!;
+  const lw = String(style(layer).width);
+  const grow = layer === t || lw === '100%' ? 1 : Number(/\* ([\d.]+)\)$/.exec(lw)![1]);
+  const row = nodes.find((n) => style(n).gap === 5);
+  const rowOp = row ? (style(row).opacity as number) : 0;
+  const dots = row ? walk(row).filter((n) => style(n).width === 6 && style(n).height === 6) : [];
+  const lift = (d: StyledEl) => Number(/translateY\((-?[\d.]+(?:e[-+]?\d+)?)px\)/.exec(String(style(d).transform))![1]);
+  return {
+    grow,
+    dots: [0, 1, 2].map((i) => (dots[i] ? [rowOp * (style(dots[i]!).opacity as number), lift(dots[i]!)] : [0, 0])),
+    bars: nodes.filter((n) => style(n).backgroundColor === 'rgba(255,255,255,0.6)').map((n) => style(n).width as number),
+    flow: flow(t),
+  };
+}
+const LAYOUT = ['width', 'maxWidth', 'minWidth', 'height', 'boxSizing', 'display', 'flexDirection', 'gap', 'padding',
+  'paddingTop', 'marginTop', 'marginBottom', 'flexShrink', 'overflow', 'fontFamily', 'fontWeight', 'fontSize',
+  'lineHeight', 'letterSpacing', 'WebkitBoxOrient', 'WebkitLineClamp', 'hyphens', 'overflowWrap'];
+const textOf = (c: unknown): string => (typeof c === 'string' ? c : Array.isArray(c) ? c.map(textOf).join('')
+  : c && typeof c === 'object' ? textOf((c as StyledEl).props.children) : '');
+/** The in-flow layout a parent (a chat column anchored at the bottom) sees: layout styles of every element that is not
+ *  absolute; a box with a fixed width and height ends the walk (nothing inside it moves its parent); the text box is
+ *  its text. */
+function flow(el: unknown): unknown {
+  if (!el || typeof el !== 'object') return null;
+  const n = el as StyledEl;
+  const s = style(n);
+  if (s.position === 'absolute') return null;
+  const own = Object.fromEntries(LAYOUT.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+  if (n.props.lang !== undefined) return { ...own, text: textOf(n.props.children) };
+  if (typeof s.width === 'number' && typeof s.height === 'number') return own;
+  const c = n.props.children;
+  const kids = (Array.isArray(c) ? c.flat(Infinity) : [c]).map(flow).filter((k) => k !== null);
+  return { ...own, kids };
+}
+
+describe('R19b: every frame of the sequence is continuous (dots → grow → reply → Hold)', () => {
+  const REPLIES: Record<string, unknown>[] = [
+    { maxWidth: 260 }, { maxWidth: 200 }, { maxWidth: 100 }, { text: LONG }, { text: SHORT, maxWidth: 200 },
+  ];
+
+  it('nothing pops: per 1/30 s no bar grows by more than a quarter of its width, nor the gradient, nor a dot', () => {
+    for (const fps of FPS) for (const d of [5 * fps, 150, 180, 300].filter((x) => x >= 5 * fps)) {
+      for (const start of STARTS) for (const props of REPLIES) {
+        Object.assign(clock, { durationInFrames: d, fps, frame: d - 1 });
+        const full = seen(liveTree(props)).bars; // the Hold: every bar at its full width
+        const k = 30 / fps;
+        clock.frame = 0;
+        let prev = seen(liveTree({ ...props, start }));
+        for (let f = 1; f < d; f++) {
+          clock.frame = f;
+          const cur = seen(liveTree({ ...props, start }));
+          const m = `${JSON.stringify(props).slice(0, 30)} ${d}@${fps} from ${start} f${f}`;
+          expect(Math.abs(cur.grow - prev.grow), `${m} grow`).toBeLessThanOrEqual(0.25 * k);
+          cur.bars.forEach((w, i) => expect(Math.abs(w - prev.bars[i]!), `${m} bar ${i}: ${prev.bars[i]} → ${w}`)
+            .toBeLessThanOrEqual(0.25 * k * full[i]!));
+          cur.dots.forEach(([o, y], i) => {
+            expect(Math.abs(o! - prev.dots[i]![0]!), `${m} dot ${i} opacity`).toBeLessThanOrEqual(0.25 * k);
+            expect(Math.abs(y! - prev.dots[i]![1]!), `${m} dot ${i} lift`).toBeLessThanOrEqual(1 * k);
+          });
+          prev = cur;
+        }
+      }
+    }
+  });
+
+  it('the in-flow box never changes, the Hold switch included: a bottom-anchored chat column never re-anchors', () => {
+    for (const props of REPLIES) {
+      Object.assign(clock, { durationInFrames: 150, fps: 30, frame: 149 });
+      const hold = seen(liveTree(props)).flow;
+      expect(hold).toEqual(flow(ChatBubble({ from: 'ai', ...props, shimmer: 0 } as never)));
+      for (let f = 0; f < 150; f++) {
+        clock.frame = f;
+        expect(seen(liveTree(props)).flow, `${JSON.stringify(props).slice(0, 30)} f${f}`).toEqual(hold);
+      }
+    }
+  });
+});

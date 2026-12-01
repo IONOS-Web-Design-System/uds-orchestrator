@@ -1,6 +1,6 @@
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { copyLang, hyphenate, SHY } from './hyphenate';
-import { AI_THINKING_FROM, aiResultWindow, aiThinkingWindow, ENTRANCE, SkeletonBar } from './parts';
+import { AI_THINKING_FROM, aiResultWindow, aiThinkingWindow, SkeletonBar } from './parts';
 import { aiGradient, FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_INVERT } from './tokens';
 
 /**
@@ -178,6 +178,21 @@ export function streamOpacity(i: number, n: number, stream: number): number {
   return Math.min(1, Math.max(0, (head - i) / STREAM_EDGE));
 }
 
+/**
+ * The skeleton reply's bars at stream head `stream` (0..1), each its drawn width in px: they stream as two lines of text
+ * do, the one head sweeping bar 1 then bar 2 in reading order at constant speed, over the bars' summed length, so each
+ * is whole when the head passes its end and both at 1. R19b: the entrance curve squeezed into the stream (as
+ * `AiTextLines` writes on over a whole beat) drew bar 1 at half its width in one frame and bar 2 at 40 %.
+ */
+export function streamBars(widths: readonly number[], stream: number): number[] {
+  let head = Math.min(1, Math.max(0, stream)) * widths.reduce((a, w) => a + w, 0);
+  return widths.map((w) => {
+    const drawn = Math.min(w, head);
+    head -= drawn;
+    return drawn;
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ drawing
 
 type Props = { text?: string; maxWidth: number; lang?: string };
@@ -224,8 +239,8 @@ function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
  * no fill of its own. Over it, in paint order: the gradient as a layer anchored at the tail corner whose `width` and
  * `height` grow from the dots box to 100 %, the dots row, then the content (positioned, so it paints over both). Each
  * streamed unit is a span styled only with paint (white, its opacity); the text box keeps every rest property but its
- * own colour (`clampInk`). Skeleton bars write on (the entrance curve, one after the other, as `AiTextLines`) inside
- * fixed full-width slots. Only width, height, opacity, colour alpha and the dots' translateY change: export-safe.
+ * own colour (`clampInk`). The skeleton's bars stream as the text's lines would (`streamBars`) inside fixed full-width
+ * slots. Only width, height, opacity, colour alpha and the dots' translateY change: export-safe.
  */
 function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
   const s = SPEC.ai;
@@ -234,10 +249,7 @@ function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
   const language = copyLang(lang);
   const boxW = Math.max(0, Math.min(CHAT_DOTS_BOX.width, maxWidth));
   const units = text ? streamUnits(hyphenate(text, language)) : [];
-  const written = [
-    interpolate(st.stream, [0, 0.65], [0, 1], { easing: ENTRANCE, ...clamp }),
-    interpolate(st.stream, [0.35, 1], [0, 1], { easing: ENTRANCE, ...clamp }),
-  ];
+  const drawn = streamBars(BARS.map(bar), st.stream);
   return (
     <div style={{
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 6,
@@ -261,7 +273,7 @@ function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
       {!text ? (
         BARS.map((w, i) => (
           <div key={i} style={{ width: bar(w), height: 8, flexShrink: 0, position: 'relative' }}>
-            <div style={{ width: bar(w) * written[i]!, height: 8, borderRadius: 999, backgroundColor: AI_BAR }} />
+            <div style={{ width: drawn[i]!, height: 8, borderRadius: 999, backgroundColor: AI_BAR }} />
           </div>
         ))
       ) : (
