@@ -2,7 +2,7 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import {
-  ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, TEXT_DISABLED,
+  ACCENT, aiGradient, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, TEXT_DISABLED,
   TEXT_INVERT,
 } from './tokens';
 
@@ -62,22 +62,39 @@ export const DEVICE_LOGICAL_SHORT: Record<DeviceKind, number> = { phone: 390, 'i
 export const DEVICE_SCREEN_MM: Record<DeviceKind, number> = { phone: 65.1, 'ipad-11': 160.5, 'ipad-13': 198.6 };
 
 /**
- * A phone screen's safe areas, shares of the slot's short side (R11, user 2026-11-30: "avoid the rounded corner cutting
- * out the headline or head bar"; then: the mockup is no real iPhone screen with a top component, so the safe area only
- * keeps the logo and texts from being clipped). Since R21 the screen is laid out in the phone's 390 points and scaled
- * whole into the slot, so a clearance is one share of the short side at every size. Measured on both phone PNGs' alpha
- * (r21/need-logical.py), clearing every bezel pixel by 2 pt, the flat phone the worst:
+ * A phone screen's safe areas on `device={true}` (R11, user 2026-11-30: "avoid the rounded corner cutting out the
+ * headline or head bar"; then: the mockup is no real iPhone screen with a top component, so the safe area only keeps the
+ * logo and texts from being clipped), shares of the slot's short side. Each is the smallest inset at which a box 16 px
+ * in from the side (the bar's padding: the logo's left end, a long name's right end; a body row's text) clears the
+ * glass's corner curve by 2 px, measured on both phone PNGs' alpha resampled to 200 px, 300 px and the PNG's own width
+ * (543 / 556), the worst of the four corners and of the alpha and the fitted circle. The flat phone at its PNG size is
+ * the worst: the logo box (9.5 px below the row's top) needs 4.95 %, the body's bottom corners 6.75 %; at 200 px the logo
+ * needs none. The need grows with size (16 px is fixed, the curve scales), so a phone wider than its PNG has less than
+ * the 2 px margin. Nothing opaque reaches inside either slot (the realistic phone's speaker sits in its bezel): no notch
+ * inset. Top: the bar grows by it, its blue from the slot's edge, its logo and name below it. Bottom: the body ends this
+ * far above the slot's edge, in the screen's white. A tablet's glass corners are 2 %: no inset.
+ */
+export const DEVICE_PHONE_SAFE_TOP = 0.05;
+export const DEVICE_PHONE_SAFE_BOTTOM = 0.07;
+/**
+ * The same safe areas in the device viewport (R21), shares of the short side: there the screen is laid out in the
+ * phone's 390 points and scaled whole into the slot, so a clearance is one share at every size. Measured on both phone
+ * PNGs' alpha (r21/need-logical.py), clearing every bezel pixel by 2 pt, the flat phone the worst:
  * - top: the 56 pt bar's logo box (20.5 pt below the row's top, 16 pt in) needs its row 2.85 pt down (0.73 %), the
  *   name's line (19.5 pt down, its right end 16 pt in) 2.15 pt: 1 % = 3.9 pt;
  * - bottom: a box 16 pt in needs 22.6 pt (5.8 %), 12 pt in 28.2 pt: 7 % = 27.3 pt (a row 12.5 pt in, by 2 pt).
- * Top: the bar grows by it, its blue from the slot's edge. Bottom: the body's (or the footer's) padding: its background
- * runs to the edge, what fits ends above it. A tablet's glass corners are 2 %: no inset.
+ * Top: the bar grows by it. Bottom: the body's (or the footer's) padding: its background runs to the edge.
  */
-export const DEVICE_PHONE_SAFE_TOP = 0.01;
-export const DEVICE_PHONE_SAFE_BOTTOM = 0.07;
+export const DEVICE_VIEWPORT_SAFE_TOP = 0.01;
+export const DEVICE_VIEWPORT_SAFE_BOTTOM = 0.07;
+/** A cut chat (`visibleHeight`): its newest message ends this many points above the canvas edge (R21b). */
+export const CHAT_VISIBLE_MARGIN = 16;
 
 /** The chat stack (`layout="chat"`), in the window's own units: 16 pt margins, 12 pt above and below, 8 pt between. */
 const CHAT = { padY: 12, padX: 16, gap: 8 } as const;
+/** The R8 skeleton bubble (ChatBubble with no `text`): 12 / 16 padding, two 8 pt bars 6 apart (160 and 110 wide), so
+ *  46 pt high: the older messages a cut chat fills above its own (R21b). */
+const FILLER = { bars: [160, 110], bar: 8, gap: 6, height: 12 + 8 + 6 + 8 + 12 } as const;
 /** The chat's input bar: a 40 pt filled field and a 40 pt send button, 8 pt apart, 8 pt / 16 pt around them. */
 const INPUT = { padY: 8, padX: 16, size: 40, gap: 8, font: 15 } as const;
 
@@ -135,18 +152,23 @@ export function deviceViewport(width: number, height: number, device: true | str
  * overlapping, white space, etc. that not aligning into the screen area; and the container, and elements, including the
  * mockup size should reflect the real world sizes"): the screen is the device's logical viewport (`deviceViewport`),
  * laid out in points and scaled once from its top-left into the slot. `device` names the class (`'phone'`, `'ipad-11'`,
- * `'ipad-13'` or the mockup's catalog slug); `true` infers it from the slot. In it: a 56 pt app bar, then the body,
+ * `'ipad-13'` or the mockup's catalog slug). R21b: the viewport is opt-in, on a named class or slug, or with `layout` or
+ * `footer` (then `true` infers the class from the slot); `device={true}` alone keeps the pre-R21 layout above exactly,
+ * so stored compositions and today's prompts render as before. In it: a 56 pt app bar, then the body,
  * which fills the rest: its one content box grows to the bottom (a dashboard's `flex: 1` or `height: '100%'` tiles the
  * screen) and never shrinks its rows (a list runs on past the bottom edge, cut there). `layout="chat"` stacks the
  * children from the bottom up above an input bar (`input`: its placeholder, else a skeleton bar); a child with
  * `from="ai"` sits on the right. `footer` pins any content below the body (in a chat, in place of the input bar).
+ * `visibleHeight` (R21b, a chat on a phone the canvas edge cuts): how much of the screen, from its top, the canvas shows,
+ * in slot px. The stack's newest message then ends `CHAT_VISIBLE_MARGIN` above that line, older skeleton bubbles fill
+ * above it, and the input bar stays at the screen's physical bottom, cut away (a scrolled chat).
  *
  * Without `device`, `layout` or `footer`, the floating window is the sheet's, unchanged.
  */
-export function AppWindow({ productName, width, height, device = false, layout = 'fill', input, footer, children }: {
+export function AppWindow({ productName, width, height, device = false, layout, input, footer, visibleHeight, children }: {
   productName: string; width: number; height: number;
   device?: boolean | DeviceKind | (string & {});
-  layout?: 'fill' | 'chat'; input?: string; footer?: ReactNode; children?: ReactNode;
+  layout?: 'fill' | 'chat'; input?: string; footer?: ReactNode; visibleHeight?: number; children?: ReactNode;
 }) {
   const bar = (m: BarMetrics, top: number) => (
     <div style={{
@@ -167,19 +189,26 @@ export function AppWindow({ productName, width, height, device = false, layout =
   // never shrinks (its rows keep their height and run on, cut by the edge). Chat: the stack sits on the bottom and, when
   // longer, runs off at the top under the bar; a `from="ai"` child is moved to the right. `bottom`: the safe area, kept
   // by the footer when there is one, else by the body (its padding: its background still reaches the edge).
-  const body = (bottom: number) => (
+  // `cut` (a chat on a phone the canvas edge cuts): the stack is a box from the body's top down to `cut.anchor` (capped
+  // at the body: a whole screen anchors as without a cut), its messages at its bottom, `cut.fillers` older skeleton
+  // bubbles above them; what does not fit runs off at the top under the bar.
+  const body = (bottom: number, cut?: { anchor: number; fillers: number }) => (
     <div style={{
       flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
-      display: 'flex', flexDirection: 'column', justifyContent: chat ? 'flex-end' : 'flex-start', boxSizing: 'border-box',
+      display: 'flex', flexDirection: 'column', justifyContent: chat && !cut ? 'flex-end' : 'flex-start', boxSizing: 'border-box',
       paddingBottom: pinned === undefined ? bottom : 0,
     }}>
       {chat ? (
         <div style={{
           flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: CHAT.gap, padding: `${CHAT.padY}px ${CHAT.padX}px`,
+          ...(cut ? { height: cut.anchor, maxHeight: '100%', boxSizing: 'border-box', justifyContent: 'flex-end' } : {}),
         }}>
-          {Children.map(children, (c) => (isValidElement(c) && (c.props as { from?: unknown }).from === 'ai'
-            ? <div style={{ alignSelf: 'flex-end', maxWidth: '100%' }}>{c}</div>
-            : c))}
+          {[
+            ...(cut ? fillers(cut.fillers, firstFrom(children)) : []),
+            ...(Children.map(children, (c) => (isValidElement(c) && (c.props as { from?: unknown }).from === 'ai'
+              ? <div style={{ alignSelf: 'flex-end', maxWidth: '100%' }}>{c}</div>
+              : c)) ?? []),
+          ]}
         </div>
       ) : (
         <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>{children}</div>
@@ -191,20 +220,25 @@ export function AppWindow({ productName, width, height, device = false, layout =
   ));
 
   if (!device) {
-    const legacy = !chat && footer === undefined;
-    return (
-      <div style={{
-        width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
-        borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden',
-      }}>
-        {bar(SHEET_BAR, 0)}
-        {legacy ? (
+    const frame = { width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+      borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden' } as const;
+    // The sheet's window, element for element as before R21 (two children: bar and body); a chat or a footer flows.
+    if (!chat && footer === undefined) {
+      return (
+        <div style={frame}>
+          {bar(SHEET_BAR, 0)}
           <div style={{
             height: Math.max(0, height - SHEET_BAR.height), flexShrink: 0, position: 'relative', overflow: 'hidden',
             backgroundColor: SURFACE_BASE,
           }}>{children}</div>
-        ) : body(0)}
-        {legacy ? null : foot(0)}
+        </div>
+      );
+    }
+    return (
+      <div style={frame}>
+        {bar(SHEET_BAR, 0)}
+        {body(0)}
+        {foot(0)}
       </div>
     );
   }
@@ -212,14 +246,53 @@ export function AppWindow({ productName, width, height, device = false, layout =
   const w = Math.max(0, width);
   const h = Math.max(0, height);
   const short = Math.min(w, h);
-  const vp = deviceViewport(w, h, device);
   const corners = phoneShaped(w, h);
   const r = corners ? short * DEVICE_PHONE_RADIUS : 0;
   const b = short * DEVICE_BLEED;
+
+  if (device === true && layout === undefined && footer === undefined) {
+    // R21b: `device={true}` alone is the pre-R21 layout, element for element: the sheet's bar and body at the slot's own
+    // pixels, R11's safe areas (`DEVICE_PHONE_SAFE_TOP` / `_BOTTOM` of the slot's short side) on a phone.
+    const top = corners ? short * DEVICE_PHONE_SAFE_TOP : 0;
+    const bottom = corners ? short * DEVICE_PHONE_SAFE_BOTTOM : 0;
+    return (
+      <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
+        {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
+            positioned and comes later, so it paints above). Only the bezel above it ever covers it. */}
+        <div style={{
+          position: 'absolute', left: -b, top: -b, width: w + 2 * b, height: h + 2 * b, borderRadius: r > 0 ? r + b : 0,
+          overflow: 'hidden', backgroundColor: SURFACE_BASE, pointerEvents: 'none',
+        }}>
+          <div style={{ height: b + top + SHEET_BAR.height, backgroundColor: ACCENT }} />
+        </div>
+        {/* The screen: the bar from the top edge, the body; on a phone, the empty home area (its own white) below. */}
+        <div style={{
+          position: 'relative', width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+          borderRadius: r, overflow: 'hidden', backgroundColor: SURFACE_BASE,
+        }}>
+          {bar(SHEET_BAR, top)}
+          <div style={{
+            height: Math.max(0, height - SHEET_BAR.height - top - bottom), flexShrink: 0, position: 'relative', overflow: 'hidden',
+            backgroundColor: SURFACE_BASE,
+          }}>{children}</div>
+        </div>
+      </div>
+    );
+  }
+
+  const vp = deviceViewport(w, h, device);
   // The safe areas in points: the same share of the logical short side as of the slot's.
   const L = DEVICE_LOGICAL_SHORT[vp.kind];
-  const top = corners ? L * DEVICE_PHONE_SAFE_TOP : 0;
-  const bottom = corners ? L * DEVICE_PHONE_SAFE_BOTTOM : 0;
+  const top = corners ? L * DEVICE_VIEWPORT_SAFE_TOP : 0;
+  const bottom = corners ? L * DEVICE_VIEWPORT_SAFE_BOTTOM : 0;
+  // A cut chat: the visible line in points from the screen's top, the stack's box down to CHAT_VISIBLE_MARGIN above it
+  // (its own bottom padding included), and enough skeleton bubbles to fill it from the bar down (the surplus runs off).
+  let cut: { anchor: number; fillers: number } | undefined;
+  if (chat && visibleHeight !== undefined && Number.isFinite(visibleHeight)) {
+    const line = Math.min(Math.max(0, visibleHeight), h) / vp.scale;
+    const anchor = Math.max(0, line - (top + DEVICE_BAR.height) - CHAT_VISIBLE_MARGIN + CHAT.padY);
+    cut = { anchor, fillers: Math.ceil(anchor / (FILLER.height + CHAT.gap)) + 1 };
+  }
   return (
     <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
       {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
@@ -242,12 +315,44 @@ export function AppWindow({ productName, width, height, device = false, layout =
           transform: `scale(${vp.scale})`, transformOrigin: '0 0',
         }}>
           {bar(DEVICE_BAR, top)}
-          {body(bottom)}
+          {body(bottom, cut)}
           {foot(bottom)}
         </div>
       </div>
     </div>
   );
+}
+
+/** The `from` of the first child that has one (a ChatBubble), else undefined. */
+function firstFrom(children: ReactNode): unknown {
+  const c = Children.toArray(children).find((k) => isValidElement(k) && (k.props as { from?: unknown }).from !== undefined);
+  return c && isValidElement(c) ? (c.props as { from?: unknown }).from : undefined;
+}
+
+/** `n` older skeleton bubbles, oldest first, alternating, the newest unlike `next` (the first given message's `from`):
+ *  the R8 skeleton bubble (ChatBubble with no `text`), static. */
+function fillers(n: number, next: unknown) {
+  const newest = next === 'ai' ? 'self' : 'ai';
+  const older = newest === 'ai' ? 'self' : 'ai';
+  return Array.from({ length: n }, (_, i) => {
+    const from = (n - 1 - i) % 2 === 0 ? newest : older;
+    const ai = from === 'ai';
+    return (
+      <div key={`filler-${i}`} data-filler={from} style={{
+        alignSelf: ai ? 'flex-end' : 'flex-start', flexShrink: 0, boxSizing: 'border-box', display: 'flex',
+        flexDirection: 'column', gap: FILLER.gap, padding: `${CHAT.padY}px ${CHAT.padX}px`,
+        borderRadius: ai ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+        ...(ai ? { background: aiGradient(20.99) } : { backgroundColor: SURFACE_SUBTLE }),
+      }}>
+        {FILLER.bars.map((bw, j) => (
+          <div key={j} style={{
+            width: bw, height: FILLER.bar, borderRadius: 999, flexShrink: 0,
+            backgroundColor: ai ? 'rgba(255,255,255,0.6)' : SKELETON,
+          }} />
+        ))}
+      </div>
+    );
+  });
 }
 
 /** The chat's input bar: a filled field (IONOS: fill, no lines) with the given placeholder or a skeleton bar (no word the

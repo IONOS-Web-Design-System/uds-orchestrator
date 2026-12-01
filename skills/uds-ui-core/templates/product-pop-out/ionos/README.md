@@ -41,13 +41,18 @@ to cap height (`text-box: trim-both cap alphabetic`, as the sheet's leading trim
 exactly the slot, no shadow, its surface edge to edge and bleeding `DEVICE_BLEED` (1.5 % of the slot's short side) under
 the bezel; a tablet-shaped slot is square, a phone-shaped one (long side ≥ 1.8 × short) takes `DEVICE_PHONE_RADIUS`
 (11 %), the middle of the 7–14 % band that leaves no glass uncovered and nothing past either phone mockup's body
-(rasterised against 837:19635 / 837:19627; every iPad is clean square).
-Since R21 the screen is the device at its real size: `deviceViewport()` lays it out in the device's logical points
+(rasterised against 837:19635 / 837:19627; every iPad is clean square). `device={true}` alone keeps exactly this
+layout (R21b: element for element and pixel for pixel the pre-R21 template, so stored compositions and today's prompts
+render as before), with R11's safe areas on a phone: `DEVICE_PHONE_SAFE_TOP` (5 %) and `_BOTTOM` (7 %) of the slot's
+short side, the smallest insets at which a box 16 px in clears the glass's corner curve by 2 px (the flat phone at
+its PNG size is the worst).
+The device viewport (R21) is opt-in: a named class or slug, or `layout` / `footer` (then `true` infers the class).
+There the screen is the device at its real size: `deviceViewport()` lays it out in the device's logical points
 (`DEVICE_LOGICAL_SHORT`: iPhone 390, iPad Pro 11" 834, 13" 1032 on the short side; the long side from the slot's aspect,
 which lands within 0.5 % of 844 / 1194 / 1376) and scales it once from its top-left onto the slot, so it fills the
 slot exactly (no gap, nothing past the glass but the bleed; checked against all six mockup PNGs). `device` names the
-class: `'phone'`, `'ipad-11'`, `'ipad-13'` or the mockup's catalog slug as listed; `true` infers phone or the
-11-inch iPad from the slot's shape. In it a 56 pt app bar (name 17 pt, wordmark 15 pt high, one baseline), then the
+class: `'phone'`, `'ipad-11'`, `'ipad-13'` or the mockup's catalog slug as listed; with `layout` or `footer`, `true`
+infers phone or the 11-inch iPad from the slot's shape. In it a 56 pt app bar (name 17 pt, wordmark 15 pt high, one baseline), then the
 body, which fills the rest: one content box that grows to the bottom (a dashboard's `flex: 1` / `height: '100%'` tiles
 the screen) and never shrinks its rows (a list runs on past the bottom edge, cut there). `layout="chat"` stacks the
 children from the bottom up above an input bar (`input`: its placeholder, else a skeleton bar; a blue send button), a
@@ -55,11 +60,15 @@ child with `from="ai"` on the right; a long chat runs off at the top under the b
 body (in a chat, in place of the input bar). Write the screen in points with the pieces at their own sizes, flex and %,
 never slot pixels: on an iPad in a small tile its text is small, because that is its real size; the legible labels of
 the moment live on the floating pieces (ai-tile, pills, result card), which stay at the sheet's canvas sizes. A chat's
-moment is at the bottom: keep the screen's bottom in view. Two mockups together keep their physical proportion
+moment is its newest messages: on a phone the canvas edge cuts, pass `visibleHeight` (R21b: how much of the screen,
+from its top, lies inside the canvas, in slot px); the newest message then ends `CHAT_VISIBLE_MARGIN` (16 pt) above
+that line, older skeleton bubbles (the R8 skeleton, static) fill above, and the input bar stays at the screen's
+physical bottom, cut away, as a scrolled chat. Without it (or with the whole screen visible) the chat sits on the
+input bar. Two mockups together keep their physical proportion
 (`DEVICE_SCREEN_MM`: a phone's screen is ~0.41 × an iPad 11's), each mockup box its own stacking context (`zIndex: 0`)
-so a front one covers the back one whole. A phone-shaped slot also keeps small safe areas (R11), as shares of the
-short side (in points, so one share holds at every size): `DEVICE_PHONE_SAFE_TOP` (1 %) above the bar's row, its blue
-still from the slot's edge, and `DEVICE_PHONE_SAFE_BOTTOM` (7 %) as the body's (or the footer's) bottom padding, its
+so a front one covers the back one whole. A phone-shaped slot also keeps small safe areas, as shares of the short side
+(in points, so one share holds at every size): `DEVICE_VIEWPORT_SAFE_TOP` (1 %) above the bar's row, its blue still
+from the slot's edge, and `DEVICE_VIEWPORT_SAFE_BOTTOM` (7 %) as the body's (or the footer's) bottom padding, its
 background still to the edge. Each is the measured worst case (r21/need-logical.py) at which the logo, the name, a row
 16 pt in and the input bar clear the glass's corner curve by 2 pt. The mockups draw no notch inside the slot. Tablets
 get no inset. Without `device`, `layout` or `footer` the floating window is the sheet's, unchanged.
@@ -93,7 +102,7 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | Template | Props | Figma node |
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
-| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true`, `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug), `layout?` (`'fill' \| 'chat'`), `input?` (chat placeholder), `footer?`, `children?` | `770:9486` |
+| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `children?` | `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
