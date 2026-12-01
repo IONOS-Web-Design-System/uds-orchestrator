@@ -18,7 +18,7 @@ produced → the **focus**, the one element in front; where it lands or comes fr
 the card behind; named items, the control, the parts → the **pieces**. Heading, Context → emphasis;
 sibling tiles share one treatment.
 
-Layout test: a user action on one control → key moment (interaction); several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
+Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → key moment (result) with a result card, the outcome phrase its label, even with several items; several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
 
 ## 3. Canvas
 
@@ -120,7 +120,7 @@ The planner's `illustrationBrief.feature` opens with exactly this sentence, then
 IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.
 ```
 
-- Layout: the section 2 test. `AI` when `aiFeature` is true, else `brand`. Drop unused brackets. On AI, name the one marker among the pieces. A button is named with its verb in quotes; the verb is not a label. An interaction's moment names the cursor, the control and the first result; a result's names the thinking lines turning into it.
+- Layout: the section 2 test. A button is named with its verb in quotes; the verb is not a label.
 
 Examples (the boards):
 

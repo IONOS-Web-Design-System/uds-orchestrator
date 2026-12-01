@@ -80,6 +80,8 @@
  *       pieces rule makes the AI bubble a chat's only thinking and reply (user ruling 2026-12-01) and the motion rule
  *       gives the chat beat with `start={0.25}`. When `ionos/DeviceApp.tsx` ships (R21c), the pieces rule's device
  *       section draws a listed mockup with `<DeviceApp>` and the row's values, and never teaches `<AppWindow device>`.
+ *       R26: the device section's `canvasHeight` is the canvas bottom in box px (never a bare 432, wrong on a portrait
+ *       canvas), and the chat's exclusion names thinking lines or a separate thinking card (not the focused card).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -151,9 +153,12 @@ const IONOS_PLANNER_SENTENCE =
   'IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; ' +
   'the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.';
 // R24 (R20 e2e: "KI-Zusammenfassung direkt in der Tablet-App" became a key moment with no mockup): a tablet app is a
-// named app too. The moderator's planner line mirrors it only when the inlined rule carries it.
+// named app too. R26 (R25 e2e: "Ihr Logo ist fertig – in drei Varianten." became floating pieces with `labels: none`): a
+// finished outcome is a key moment (result) with its result card, even with several items, and its phrase is the
+// card's label. The moderator's planner line mirrors each only when the inlined rule carries it.
 const IONOS_LAYOUT_TEST =
-  'Layout test: a user action on one control → key moment (interaction); several items handled together ' +
+  'Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → ' +
+  'key moment (result) with a result card, the outcome phrase its label, even with several items; several items handled together ' +
   '(upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the ' +
   'result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting ' +
   'claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a ' +
@@ -584,7 +589,8 @@ const templateParams = (name) => {
 const chatReply = ['shimmer', 'start'].every((p) => (templateParams('ChatBubble') ?? []).includes(p));
 if (chatReply && existsSync(PIECES_RULE)) {
   const flat = readFileSync(PIECES_RULE, 'utf8').replace(/\s+/g, ' ');
-  for (const need of ["In a chat the AI's thinking and reply are only this `from=\"ai\"` bubble", 'never an `InlineAiThinking`, `AiTextLines` or thinking card']) {
+  // R26 (R24 review m-r3): "a thinking card" alone read as the key moment's focused AiThinkingCard, which holds the bubbles.
+  for (const need of ["In a chat the AI's thinking and reply are only this `from=\"ai\"` bubble", 'never thinking lines (`InlineAiThinking`, `AiTextLines`) or a separate thinking card']) {
     if (!flat.includes(need)) fail('j', `${rel(PIECES_RULE)} lacks the exclusive AI chat bubble (${JSON.stringify(need)})`);
   }
   if (flat.includes('the result its thinking lines turn into')) fail('j', `${rel(PIECES_RULE)} still turns thinking lines into the AI reply`);
@@ -599,9 +605,12 @@ if (chatReply && existsSync(IONOS_MOTION_RULE)) {
 if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE)) {
   const text = readFileSync(PIECES_RULE, 'utf8');
   const section = text.slice(Math.max(0, text.indexOf('## Device mockups'))).replace(/\s+/g, ' ');
-  for (const need of ['`<DeviceApp>`', '`file`, `size`, `screen` copied from its row', '`canvasHeight={432}`']) {
+  // R26 (R24 review m-r1): `canvasHeight` is the canvas bottom in box px, 432 only when the canvas is not taller than wide
+  // (the box is centred and scaled to the shorter side: a portrait canvas ends at 216 + 216 * height / width).
+  for (const need of ['`<DeviceApp>`', '`file`, `size`, `screen` copied from its row', '`canvasHeight={216 + 216 * height / Math.min(width, height)}` (the canvas bottom in box px)']) {
     if (!section.includes(need)) fail('j', `${rel(PIECES_RULE)}'s device section lacks ${JSON.stringify(need)}`);
   }
+  if (section.includes('canvasHeight={432}')) fail('j', `${rel(PIECES_RULE)} gives \`canvasHeight={432}\`, wrong on a portrait canvas`);
   if (/AppWindow device|<AppWindow[^>]*\bdevice\b/.test(text)) fail('j', `${rel(PIECES_RULE)} still teaches a bare \`<AppWindow device>\` (DeviceApp owns the device geometry)`);
 }
 
