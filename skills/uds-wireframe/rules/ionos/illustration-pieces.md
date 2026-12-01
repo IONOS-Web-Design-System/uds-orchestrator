@@ -26,4 +26,4 @@ None is an AI marker: the one marker stays section 6's. The AI bubble's gradient
 
 ## Device mockups (moment in app)
 
-Only moment in app takes a listed `[mockup]`: the one the Device choice table picks, else the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's exact size, not the height formula) and does a phone's corner rounding and safe area itself: no padding, radius or wrapper around it. The canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.
+Only moment in app takes a listed `[mockup]`, as listed, never swapped or dropped; with none listed, the bare `AppWindow`. `<AppWindow device>` is the slot's content (`width`, `height` are the slot's exact size, not the height formula) and does a phone's corner rounding and safe area itself: no padding, radius or wrapper around it. The canvas edge cuts the mockup as it cuts the window. The ai-tile overlaps the window's edge above the PNG.
