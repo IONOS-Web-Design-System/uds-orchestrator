@@ -54,7 +54,7 @@
  *       the type-test line must match a whole line exactly.
  *   (g) the IONOS pieces rule `rules/ionos/illustration-pieces.md` (R8), when present, opens with exactly the
  *       `small: true` + `styles: [plain, opaque-embed]` scope (the motion rule's: drawn IONOS moments only, never a
- *       composite, a device screen or a Figma reconstruction), stays at or under 3,000 bytes with no hex; and
+ *       composite, a device screen or a Figma reconstruction), stays at or under 3,100 bytes (R31; 3,000 before) with no hex; and
  *       `rules/ionos/small-format.md`, which the moderator also inlines for the planner, never names it (the planner
  *       never sees the pieces rule; its own planner line carries what it needs).
  *   (h) the shared device-mockup rules (R13): `uds-ui-core/rules/shared/device-mockups.md` (the physics) and
@@ -213,7 +213,8 @@ const MOTION_TERMS = [
 
 const PIECES_RULE = join(WIREFRAME_RULES, 'ionos', 'illustration-pieces.md');
 const PIECES_FRONTMATTER = '---\nsmall: true\nstyles: [plain, opaque-embed]\n---';
-const PIECES_MAX_BYTES = 3000;
+// R31: 3,000 -> 3,100 for the result card's floating-pieces place (the controller's budget; the composed ceilings never move).
+const PIECES_MAX_BYTES = 3100;
 
 /** The retired layouts and their pattern names; `\s+` so a line wrap cannot hide a phrase,
  *  `[*_]*` so Markdown emphasis cannot either. */
@@ -471,6 +472,9 @@ if (existsSync(PIECES_RULE)) {
   // R15 (e2e E4): a ResultCard is the compact outcome summary of board 765:6226, never "the finished deliverable".
   if (flat.includes('finished deliverable')) fail('h', `${rel(PIECES_RULE)} still calls the ResultCard "the finished deliverable"`);
   if (!flat.includes('finished outcome')) fail('h', `${rel(PIECES_RULE)} lacks the ResultCard's "finished outcome"`);
+  // R31 (R30 stability: a declared outcome in floating pieces had no place): the result card lands below the last pill.
+  // The moderator's outcome field and repair are gated on this exact phrase, so it never disappears unseen.
+  if (!flat.includes('a result card below the last pill, offset left')) fail('h', `${rel(PIECES_RULE)} lacks the floating-pieces result card ("a result card below the last pill, offset left")`);
 }
 const ASSET_INTEGRATION = join(SKILLS, 'uds-ui-core', 'rules', 'ionos', 'asset-integration.md');
 if (existsSync(ASSET_INTEGRATION)) {

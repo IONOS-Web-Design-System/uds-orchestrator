@@ -17,7 +17,7 @@ With `small-format.md`: these pieces sit inside its four layouts and never add a
 
 - Key moment: bubbles are the focused card's `children`. The pill floats on the focused card's top edge, clear of the ai-badge's corner. The result card overlaps the focused card's lower edge, offset left.
 - Moment in app: bubbles inside the window; a pill or result card overlaps the window's edge away from the ai-tile, above a mockup's PNG.
-- Floating pieces: a pill at the last item pill's right end. Icon story: none.
+- Floating pieces: a pill at the last item pill's right end; a result card below the last pill, offset left. Icon story: none.
 - At most one result card. A pill or card that is the result lands in the moment's result beat, no overshoot.
 
 ## AI colour
