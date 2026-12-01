@@ -441,6 +441,16 @@ if (existsSync(ASSET_INTEGRATION)) {
   }
 }
 
+// R17 (user ruling 2026-11-30, "Keep STRATO as is"): mockups stay available to every brand, but only IONOS layouts call
+// for one. The drawn phone-shaped-frame lines in the shared rules every brand reads keep their pre-R13 wording: they
+// never send a brand to a phone mockup.
+for (const name of ['uds-ui-core/rules/shared/frame-anatomy.md', 'uds-wireframe/rules/shared/constrained-viewport.md']) {
+  const file = join(SKILLS, ...name.split('/'));
+  if (!existsSync(file)) { fail('h', `${rel(file)} is missing`); continue; }
+  const flat = readFileSync(file, 'utf8').replace(/\s+/g, ' ');
+  if (/phone mockup/i.test(flat)) fail('h', `${rel(file)} names the phone mockup (a shared rule every brand reads; only IONOS layouts call for a mockup)`);
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);

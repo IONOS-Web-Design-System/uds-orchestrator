@@ -234,7 +234,7 @@ width: 200   // use canvas_width × 0.62 minimum
 A desktop window never turns portrait: keep it 16:10 at about 1.2–1.4× the canvas width, with
 air top and left (≥ ~8%), running off the right and bottom; the pivot sits in its visible upper-left and the
 highlight below it, fully inside the canvas (`frame-anatomy.md` "Frame shape and cropping"). For
-a mobile scenario use the phone mockup when one is listed (see Device mockups), else a phone-shaped frame (~9:19.5).
+a mobile scenario use a phone-shaped frame (~9:19.5) instead.
 
 ```tsx
 // Portrait canvas (600×800) — 16:10 window bleeds right + bottom, pivot top-left, highlight below
