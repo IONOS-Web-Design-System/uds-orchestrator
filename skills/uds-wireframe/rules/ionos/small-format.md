@@ -1,13 +1,13 @@
 ---
 small: true
+styles: [plain, opaque-embed]
 ---
 
 # IONOS small format — four layouts from the IONOS pieces
 
 ## 1. When it applies
 
-IONOS canvases with **both sides ≤ 512px**, in place of `shared/small-format.md`. Not for a device
-screen in a photo, a composite, a stage layer or a Figma reconstruction.
+IONOS canvases with **both sides ≤ 512px**, in place of `shared/small-format.md`.
 
 ## 2. How the copy becomes the picture
 
@@ -48,7 +48,7 @@ Templates: `./uds/ionos/<Name>`, props only, never restyled. Brand elements: `st
 | `AiThinkingCard` | the focused card: `title` = the real label, `children` = the control or result. AI: `state="process"` (AI glow; no `children` = thinking lines); an AI result swaps `children`, never `state`. Non-AI: `state="result"` | white card, radius 16, padding 20 |
 | `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on and must be read. Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
 | `IllustrationButton` | every button, `size="m"`, blue; `concept="ai"` only when the moment sentence makes the AI button the moment (then no ai-badge or ai-tile) | #1474C4, radius 8, 36px high |
-| `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}`. On a device, its listed `[mockup]` frames it (`device`); never a drawn bezel | 30px #003D8F bar on white |
+| `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}`. | 30px #003D8F bar on white |
 | `InlineAiThinking` | AI work in the window or the focused card, `focused={false}` | #FAE7FE, dashed #D746F5 |
 | `AiTile` | moment in app's highlight, `size="m"`, `label` = the feature's real name | AI-gradient tile, radius 16 |
 | `ChatBubble`, `StatusPill`, `ResultCard` | a chat, a status the body states, a finished outcome's ✓ summary | none |
@@ -70,9 +70,9 @@ AI rule: the AI gradient only on the focused / highlighted AI action (buttons in
 ## 7. Labels
 
 Every visible word is the body's own, verbatim: a noun, a named service (Google Kalender), the
-button's verb (Verbinden), or in floating pieces a plain item instance
-(Preisliste.pdf). At most 3 labels plus the button's verb, all from `texts.*`; other text
-is skeleton bars. Never the heading, the body sentence, a status word (but a status pill's), a price, an
+button's verb (Verbinden), in floating pieces a plain item instance (Preisliste.pdf), or
+a result card's title and subtitle: the body's outcome phrase, verbatim, split at its natural break. At most 3 labels plus the button's verb, all from `texts.*`; other text
+is skeleton bars. Never the heading, the body sentence (but a result card's), a status word (but a status pill's), a price, an
 invented claim or a paraphrase. A calendar's weekdays and dates are structure, not labels.
 
 ## 8. Unlimited badge
@@ -114,8 +114,7 @@ behind the hub or pills offset up-left (icon story, floating pieces), the window
 
 ## 12. The planner sentence
 
-The planner's `illustrationBrief.feature` opens with exactly one sentence of this shape, then the
-motion beat in a few words:
+The planner's `illustrationBrief.feature` opens with exactly this sentence, then a short motion beat:
 
 ```
 IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.
@@ -128,6 +127,6 @@ Examples (the boards):
 - **765:5803** (a claim with parts) → IONOS moment (icon story): the "DSGVO" hub disc ringed by EU stars with three blue discs (shield with §, shield with check, shield with lock) on white connectors; the moment: the hub lands, the connectors draw, the discs fade in (brand); labels: DSGVO.
 - **765:5805** (connect a calendar) → IONOS moment (key moment): the "Google Kalender" card with its logo and the "Verbinden" button over a dim calendar card with the cursor and the ai-badge; the moment: the cursor presses "Verbinden", appointments appear in the calendar card (AI); labels: Google Kalender.
 - **765:5806** (a call summary) → IONOS moment (key moment): the "Anruf-Zusammenfassung" card with three bullet lines over a dim inbox card with the ai-badge; the moment: the card's thinking lines turn into the result (AI); labels: Anruf-Zusammenfassung.
-- **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with an inline AI block over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"; the moment: the block becomes the summary (AI); labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
+- **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with an inline AI block over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe" (a count only if the body states it); the moment: the block becomes the summary (AI); labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
 - **765:5807** (upload documents) → IONOS moment (floating pieces): three file pills Preisliste.pdf, FAQ.pdf, Produkte.pdf with the "Hochladen" button, the cursor and the ai-badge on the top pill; the moment: the cursor presses "Hochladen", the ai-badge lands on the top pill (AI); labels: Preisliste.pdf, FAQ.pdf, Produkte.pdf.
 - **770:9378** (call summaries in E-Mail) → IONOS moment (moment in app): the "E-Mail" app window with three call rows, each ending in an inline AI thinking block, with the ai-tile "Anruf Zusammenfassung"; the moment: the ai-tile enters over the window's edge (AI); labels: E-Mail, Anruf Zusammenfassung.

@@ -90,6 +90,8 @@ const BRAND_SMALL_ALLOWED = new Set([
 ]);
 
 const FRONTMATTER = '---\nsmall: true\n---';
+/** The IONOS small-format rule's scope (R22): small, drawn moments only (`plain`, `opaque-embed`), as its siblings. */
+const IONOS_FRONTMATTER = '---\nsmall: true\nstyles: [plain, opaque-embed]\n---';
 const MAX_CHARS = 14900;
 const HEX = /#[0-9A-Fa-f]{6}\b/g;
 
@@ -269,6 +271,10 @@ if (existsSync(WIREFRAME_RULES)) {
       fail('c', `${rel(file)} is a per-brand small-format file (only ionos/small-format.md and ionos/small-format-motion.md may replace the shared ones)`);
     } else if (!scopedSmall(readFileSync(file, 'utf8'))) {
       fail('c', `${rel(file)} lacks \`small: true\` in its frontmatter (a same-path replacement keeps the shared file's small scope)`);
+    } else if (file === IONOS_RULE && !readFileSync(file, 'utf8').startsWith(`${IONOS_FRONTMATTER}\n`)) {
+      // R22 (R18 review): without the style scope the IONOS rule shadowed prod's shared rule on IONOS ≤512 composites,
+      // stage layers, reconstructions and device screens (agent-svc replaces a shared file only with a MATCHED brand file).
+      fail('c', `${rel(file)} does not open with exactly ${JSON.stringify(IONOS_FRONTMATTER)} (drawn IONOS moments only, like its motion and pieces siblings)`);
     }
   }
 }
@@ -457,8 +463,20 @@ if (existsSync(ASSET_INTEGRATION)) {
 // ResultCard piece, always with its quoted title and subtitle: `the result card "<title>" / "<subtitle>"`; and at least one
 // example shows it (board 765:6226).
 if (existsSync(IONOS_RULE)) {
-  const examples = readFileSync(IONOS_RULE, 'utf8').split('\n').filter((l) => /^- \*\*\d+:\d+\*\*/.test(l));
+  const ionosText = readFileSync(IONOS_RULE, 'utf8');
+  const examples = ionosText.split('\n').filter((l) => /^- \*\*\d+:\d+\*\*/.test(l));
   if (examples.length === 0) fail('h', `${rel(IONOS_RULE)} has no board examples ("- **<node>** …" lines)`);
+  // R22 (R18 review m-b): every list line of the examples block is a board example in the parsed form, and there are
+  // exactly EXPECTED_EXAMPLES of them, so a line written another way cannot be skipped silently.
+  const block = ionosText.slice(ionosText.indexOf('Examples (the boards):'));
+  const listed = block.split('\n').filter((l) => l.startsWith('- '));
+  for (const l of listed) if (!/^- \*\*\d+:\d+\*\* \(/.test(l)) fail('h', `${rel(IONOS_RULE)}: an example line is not in the "- **<node>** (…)" form: ${JSON.stringify(l.slice(0, 60))}`);
+  const EXPECTED_EXAMPLES = 6;
+  if (listed.length !== EXPECTED_EXAMPLES) fail('h', `${rel(IONOS_RULE)} has ${listed.length} examples (expected ${EXPECTED_EXAMPLES}; update the count with the boards)`);
+  // R22 (R18-I1): §7 lets a result card carry the body's outcome phrase, as it lets a status pill carry its status word.
+  if (!ionosText.replace(/\s+/g, ' ').includes("a result card's title and subtitle: the body's outcome phrase, verbatim, split at its natural break")) {
+    fail('h', `${rel(IONOS_RULE)} §7 lacks the result card's label exception`);
+  }
   let resultCardExamples = 0;
   for (const l of examples) {
     const uses = l.match(/result card/gi)?.length ?? 0;
