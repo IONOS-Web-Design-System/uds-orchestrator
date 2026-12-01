@@ -35,8 +35,19 @@ describe('the prompt gates read the shipped templates', () => {
   // R27 (R21d): agent-svc (`ionosFillLayoutsAvailable`) and the guard ((j)) name the list and dashboard layouts only when
   // the exported AppWindow AND DeviceApp type `layout` with them, read with this parse. A layout typed by an alias, or a
   // signature the parse cannot reach, switches both off together.
+  // R29 (m-s3): only the exported signature, to its balanced closing parenthesis (agent-svc `ionosLayoutUnion`, guard (j)).
+  const signatureOf = (src: string, name: string): string | null => {
+    const head = `export function ${name}(`;
+    const start = src.indexOf(head);
+    if (start < 0) return null;
+    for (let i = start + head.length - 1, depth = 0; i < src.length; i += 1) {
+      if (src[i] === '(') depth += 1;
+      else if (src[i] === ')' && (depth -= 1) === 0) return src.slice(start, i + 1);
+    }
+    return null;
+  };
   const layouts = (src: string, name: string): string[] | null => {
-    const m = src.match(new RegExp(`export function ${name}\\([\\s\\S]*?\\blayout\\?:\\s*([^;]+);`));
+    const m = signatureOf(src, name)?.match(/\blayout\?:\s*([^;}]+)[;}]/);
     return m ? [...m[1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!) : null;
   };
   it('AppWindow and DeviceApp: the services\' parse finds list and dashboard in their `layout` type', () => {
@@ -48,5 +59,15 @@ describe('the prompt gates read the shipped templates', () => {
   it('the layout parse fails closed on a type it cannot read', () => {
     expect(layouts('export function AppWindow({ layout }: { layout?: AppLayout; }) {}', 'AppWindow')).toEqual([]);
     expect(layouts('export function AppWindow(props: Props) {}', 'AppWindow')).toBeNull();
+  });
+
+  // R29 (R26/27 review m-s3): props typed by an alias, then a later `layout?:` in the same file (a helper, a type): the parse
+  // reads only the exported signature, so the later declaration never opens the gate.
+  it('the layout parse reads only the exported signature', () => {
+    const alias = "export function AppWindow({ layout, children }: AppWindowProps) {\n  return null;\n}\nfunction FillGrid({ layout }: { layout?: 'list' | 'dashboard' }) { return null; }\n";
+    expect(layouts(alias, 'AppWindow')).toBeNull();
+    // the shipped shape: a nested `{}` inside the props type (AppWindow's `device?: … (string & {})`) does not end it early
+    const nested = "export function AppWindow({ device, layout }: {\n  device?: boolean | (string & {});\n  layout?: 'fill' | 'chat' | 'list' | 'dashboard';\n}) {\n  return null;\n}\n";
+    expect(layouts(nested, 'AppWindow')).toEqual(['fill', 'chat', 'list', 'dashboard']);
   });
 });

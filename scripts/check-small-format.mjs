@@ -84,6 +84,8 @@
  *       canvas), and the chat's exclusion names thinking lines or a separate thinking card (not the focused card).
  *       R27: the device section names the list and dashboard layouts (stats first, the chart last) exactly when the shipped
  *       AppWindow and DeviceApp type `layout` with them.
+ *       R29: that type is read inside the exported signature only (balanced parentheses); the canvas source is named for
+ *       `canvasHeight`; 765:6226's labels are the focus title plus its result card's title and subtitle (the label cap).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -157,10 +159,13 @@ const IONOS_PLANNER_SENTENCE =
 // R24 (R20 e2e: "KI-Zusammenfassung direkt in der Tablet-App" became a key moment with no mockup): a tablet app is a
 // named app too. R26 (R25 e2e: "Ihr Logo ist fertig – in drei Varianten." became floating pieces with `labels: none`): a
 // finished outcome is a key moment (result) with its result card, even with several items, and its phrase is the
-// card's label. The moderator's planner line mirrors each only when the inlined rule carries it.
+// card's label. R29 (R28 e2e: the planner took "the focused card with its result" for the result card and named none; R26/27
+// review m-s1): the result card is a separate piece, also beside a shown deliverable, and an outcome wins over a named app
+// too. The moderator's planner line mirrors each only when the inlined rule carries it.
 const IONOS_LAYOUT_TEST =
   'Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → ' +
-  'key moment (result) with a result card, the outcome phrase its label, even with several items; several items handled together ' +
+  'key moment (result) plus a separate result card over the focused card, also when it shows the deliverable, the outcome ' +
+  'phrase its label, even with several items or in a named app; several items handled together ' +
   '(upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the ' +
   'result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting ' +
   'claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a ' +
@@ -506,6 +511,14 @@ if (existsSync(IONOS_RULE)) {
     if (uses > piece) fail('h', `${rel(IONOS_RULE)}: an example says "result card" for something other than the ResultCard piece (${JSON.stringify(l.slice(0, 60))}…); name the focused card "the "<title>" card"`);
     resultCardExamples += piece;
   }
+  // R29 (user ruling 2026-12-01, "Both: variants + result card"; the label cap): on 765:6226 the focused card's title and the
+  // result card's title and subtitle are the 3 labels.
+  const board6226 = examples.find((l) => l.startsWith('- **765:6226**')) ?? '';
+  const card = board6226.match(/the result card "([^"]+)" \/ "([^"]+)"/);
+  const labels6226 = (board6226.match(/labels: (.*)\.$/)?.[1] ?? '').split(', ');
+  if (!card || labels6226.length !== 3 || !labels6226.includes(card[1]) || !labels6226.includes(card[2])) {
+    fail('h', `${rel(IONOS_RULE)}: 765:6226's labels are not the focus title plus its result card's title and subtitle (${JSON.stringify(labels6226)})`);
+  }
   if (resultCardExamples === 0) fail('h', `${rel(IONOS_RULE)}: no example shows the ResultCard piece (\`the result card "<title>" / "<subtitle>"\`, board 765:6226)`);
 }
 
@@ -609,7 +622,8 @@ if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE
   const section = text.slice(Math.max(0, text.indexOf('## Device mockups'))).replace(/\s+/g, ' ');
   // R26 (R24 review m-r1): `canvasHeight` is the canvas bottom in box px, 432 only when the canvas is not taller than wide
   // (the box is centred and scaled to the shorter side: a portrait canvas ends at 216 + 216 * height / width).
-  for (const need of ['`<DeviceApp>`', '`file`, `size`, `screen` copied from its row', '`canvasHeight={216 + 216 * height / Math.min(width, height)}` (the canvas bottom in box px)']) {
+  // R29 (R26/27 review m-s2): the canvas's `width`/`height` are named by their source, beside DeviceApp's own `width` prop.
+  for (const need of ['`<DeviceApp>`', '`file`, `size`, `screen` copied from its row', '`canvasHeight={216 + 216 * height / Math.min(width, height)}` (the canvas bottom in box px, from `useVideoConfig()`)']) {
     if (!section.includes(need)) fail('j', `${rel(PIECES_RULE)}'s device section lacks ${JSON.stringify(need)}`);
   }
   if (section.includes('canvasHeight={432}')) fail('j', `${rel(PIECES_RULE)} gives \`canvasHeight={432}\`, wrong on a portrait canvas`);
@@ -618,10 +632,22 @@ if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE
 // R27 (R21d): AppWindow's `layout="list"` and `"dashboard"` fill the screen by construction. The device section names them
 // exactly when the shipped AppWindow and DeviceApp both type `layout` with them (agent-svc's marker reads the same unions),
 // and a dashboard's cards come stats first, the chart last (the last given card takes the main cell).
+// R29 (R26/27 review m-s3): read only the exported signature (its balanced parentheses), so a props alias followed by a
+// later `layout?:` elsewhere in the file can never open the gate.
+const signatureOf = (src, name) => {
+  const head = `export function ${name}(`;
+  const start = src.indexOf(head);
+  if (start < 0) return null;
+  for (let i = start + head.length - 1, depth = 0; i < src.length; i += 1) {
+    if (src[i] === '(') depth += 1;
+    else if (src[i] === ')' && (depth -= 1) === 0) return src.slice(start, i + 1);
+  }
+  return null;
+};
 const layoutUnion = (name) => {
   const file = join(IONOS_TEMPLATES, `${name}.tsx`);
   if (!existsSync(file)) return null;
-  const m = readFileSync(file, 'utf8').match(new RegExp(`export function ${name}\\([\\s\\S]*?\\blayout\\?:\\s*([^;]+);`));
+  const m = signatureOf(readFileSync(file, 'utf8'), name)?.match(/\blayout\?:\s*([^;}]+)[;}]/);
   return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : null;
 };
 const fillLayouts = ['AppWindow', 'DeviceApp'].every((n) => ['list', 'dashboard'].every((l) => (layoutUnion(n) ?? []).includes(l)));

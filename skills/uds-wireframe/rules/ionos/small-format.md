@@ -18,7 +18,7 @@ produced → the **focus**, the one element in front; where it lands or comes fr
 the card behind; named items, the control, the parts → the **pieces**. Heading, Context → emphasis;
 sibling tiles share one treatment.
 
-Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → key moment (result) with a result card, the outcome phrase its label, even with several items; several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
+Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → key moment (result) plus a separate result card over the focused card, also when it shows the deliverable, the outcome phrase its label, even with several items or in a named app; several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
 
 ## 3. Canvas
 
