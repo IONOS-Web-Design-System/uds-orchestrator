@@ -2,7 +2,8 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import {
-  ACCENT, aiGradient, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, TEXT_DISABLED,
+  ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
+  TEXT_DISABLED,
   TEXT_INVERT,
 } from './tokens';
 
@@ -168,7 +169,7 @@ export function deviceViewport(width: number, height: number, device: true | str
 export function AppWindow({ productName, width, height, device = false, layout, input, footer, visibleHeight, children }: {
   productName: string; width: number; height: number;
   device?: boolean | DeviceKind | (string & {});
-  layout?: 'fill' | 'chat'; input?: string; footer?: ReactNode; visibleHeight?: number; children?: ReactNode;
+  layout?: 'fill' | 'chat' | 'list' | 'dashboard'; input?: string; footer?: ReactNode; visibleHeight?: number; children?: ReactNode;
 }) {
   const bar = (m: BarMetrics, top: number) => (
     <div style={{
@@ -192,9 +193,12 @@ export function AppWindow({ productName, width, height, device = false, layout, 
   // `cut` (a chat on a phone the canvas edge cuts): the stack is a box from the body's top down to `cut.anchor` (capped
   // at the body: a whole screen anchors as without a cut), its messages at its bottom, `cut.fillers` older skeleton
   // bubbles above them; what does not fit runs off at the top under the bar.
-  const body = (bottom: number, cut?: { anchor: number; fillers: number }) => (
+  // R21d: `list` and `dashboard` fill by construction (`space`: the screen in its own units, for the fillers' count and
+  // the grid's shape), as a chat's history does: the given children first, plain skeleton after them.
+  const body = (bottom: number, cut: { anchor: number; fillers: number } | undefined, space: Space) => (
     <div style={{
-      flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
+      flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden',
+      backgroundColor: layout === 'dashboard' ? SURFACE_SUBTLE : SURFACE_BASE,
       display: 'flex', flexDirection: 'column', justifyContent: chat && !cut ? 'flex-end' : 'flex-start', boxSizing: 'border-box',
       paddingBottom: pinned === undefined ? bottom : 0,
     }}>
@@ -210,8 +214,10 @@ export function AppWindow({ productName, width, height, device = false, layout, 
               : c)) ?? []),
           ]}
         </div>
-      ) : (
-        <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>{children}</div>
+      ) : layout === 'dashboard' ? dashboardGrid(children, space) : (
+        <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column' }}>
+          {layout === 'list' ? [...Children.toArray(children), ...rowFillers(space)] : children}
+        </div>
       )}
     </div>
   );
@@ -220,10 +226,11 @@ export function AppWindow({ productName, width, height, device = false, layout, 
   ));
 
   if (!device) {
+    const w0 = Math.max(0, width);
     const frame = { width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
       borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden' } as const;
     // The sheet's window, element for element as before R21 (two children: bar and body); a chat or a footer flows.
-    if (!chat && footer === undefined) {
+    if ((layout === undefined || layout === 'fill') && footer === undefined) {
       return (
         <div style={frame}>
           {bar(SHEET_BAR, 0)}
@@ -237,7 +244,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
     return (
       <div style={frame}>
         {bar(SHEET_BAR, 0)}
-        {body(0)}
+        {body(0, undefined, { width: w0, height: Math.max(0, height - SHEET_BAR.height), tablet: false })}
         {foot(0)}
       </div>
     );
@@ -315,7 +322,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
           transform: `scale(${vp.scale})`, transformOrigin: '0 0',
         }}>
           {bar(DEVICE_BAR, top)}
-          {body(bottom, cut)}
+          {body(bottom, cut, { width: vp.width, height: vp.height, tablet: vp.kind !== 'phone' })}
           {foot(bottom)}
         </div>
       </div>
@@ -330,7 +337,7 @@ function firstFrom(children: ReactNode): unknown {
 }
 
 /** `n` older skeleton bubbles, oldest first, alternating, the newest unlike `next` (the first given message's `from`):
- *  the R8 skeleton bubble (ChatBubble with no `text`), static. */
+ *  the R8 skeleton bubble's shape (ChatBubble with no `text`), static, in the self bubble's grey on both sides. */
 function fillers(n: number, next: unknown) {
   const newest = next === 'ai' ? 'self' : 'ai';
   const older = newest === 'ai' ? 'self' : 'ai';
@@ -342,17 +349,131 @@ function fillers(n: number, next: unknown) {
         alignSelf: ai ? 'flex-end' : 'flex-start', flexShrink: 0, boxSizing: 'border-box', display: 'flex',
         flexDirection: 'column', gap: FILLER.gap, padding: `${CHAT.padY}px ${CHAT.padX}px`,
         borderRadius: ai ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-        ...(ai ? { background: aiGradient(20.99) } : { backgroundColor: SURFACE_SUBTLE }),
+        // R21d: history in the self bubble's grey on both sides (the AI side by its corner and place), never the AI
+        // gradient, so the chat's one real AI reply stands out
+        backgroundColor: SURFACE_SUBTLE,
       }}>
         {FILLER.bars.map((bw, j) => (
-          <div key={j} style={{
-            width: bw, height: FILLER.bar, borderRadius: 999, flexShrink: 0,
-            backgroundColor: ai ? 'rgba(255,255,255,0.6)' : SKELETON,
-          }} />
+          <div key={j} style={{ width: bw, height: FILLER.bar, borderRadius: 999, flexShrink: 0, backgroundColor: SKELETON }} />
         ))}
       </div>
     );
   });
+}
+
+/** The screen a body fills, in its own units (points in a device viewport, px in the floating window). */
+type Space = { width: number; height: number; tablet: boolean };
+/** The IONOS list row (the gallery's Anrufe / Posteingang rows): 72 pt on a phone, 76 on an iPad. */
+const ROW = { phone: { h: 72, padX: 16, gap: 12 }, tablet: { h: 76, padX: 24, gap: 16 }, disc: 44 } as const;
+const ROW_BARS = [['62%', '44%', 40], ['48%', '70%', 32], ['70%', '52%', 44], ['56%', '38%', 36], ['44%', '60%', 40]] as const;
+
+/** R21d `layout="list"`: skeleton rows after the given ones, enough to run past the bottom from the top (the edge cuts
+ *  the last, as a list cut by the screen). An icon disc, a title bar and a line bar, a trailing meta bar; no AI colour. */
+function rowFillers(space: Space) {
+  const r = space.tablet ? ROW.tablet : ROW.phone;
+  const n = Math.ceil(space.height / r.h) + 1;
+  return Array.from({ length: n }, (_, i) => {
+    const [title, line, meta] = ROW_BARS[i % ROW_BARS.length]!;
+    return (
+      <div key={`row-filler-${i}`} data-filler="row" style={{
+        height: r.h, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: r.gap,
+        padding: `0 ${r.padX}px`, backgroundColor: SURFACE_BASE,
+      }}>
+        <div style={{ width: ROW.disc, height: ROW.disc, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+        <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ width: title, height: 10, borderRadius: 999, backgroundColor: SKELETON }} />
+          <div style={{ width: line, height: 8, borderRadius: 999, backgroundColor: SURFACE_SUBTLEST }} />
+        </div>
+        <div style={{ width: meta, height: 8, borderRadius: 999, backgroundColor: SKELETON, flexShrink: 0 }} />
+      </div>
+    );
+  });
+}
+
+/**
+ * R21d `layout="dashboard"`: a grid over the whole body, a real dashboard's shape: a stat row (4 cells on a landscape
+ * iPad, else 2), then the main chart (3 of 4 columns beside a side list on a landscape iPad; full width above the side
+ * list otherwise), its rows taking the height. The given children take the stat cells in order and the last of them the
+ * main cell (write the stats, then the chart: the moment lands big); one child alone (a whole screen in one wrapper)
+ * takes the main cell; with every cell given, they fill in order and more run on in the grid. Each cell stretches its
+ * child to its height; the cells left get skeleton: stat cards, a bar chart, a list. No AI colour.
+ */
+function dashboardGrid(children: ReactNode, space: Space) {
+  const landscape = space.tablet && space.width > space.height;
+  const cols = landscape ? 4 : 2;
+  const pad = space.tablet ? 24 : 16;
+  const gap = space.tablet ? 16 : 12;
+  const given = Children.toArray(children);
+  const slots: ('stat' | 'main' | 'side')[] = [...Array<'stat'>(cols).fill('stat'), 'main', 'side'];
+  // where each given child goes: one alone → the main cell; fewer than the cells → the stats in order, the last given
+  // (the chart, the moment) the main cell; else every cell in order, the rest after them
+  const n = given.length;
+  const order = n === 1 ? [cols] : n <= cols + 1 ? [...Array.from({ length: n - 1 }, (_, i) => i), cols] : slots.map((_, i) => i);
+  const placed = new Map<number, ReactNode>();
+  given.forEach((c, i) => { if (i < order.length) placed.set(order[i]!, c); });
+  const span = (kind: 'stat' | 'main' | 'side') => (kind === 'main' ? (landscape ? 3 : cols) : kind === 'side' ? (landscape ? 1 : cols) : 1);
+  const cell = (kind: string, i: number, content: ReactNode, n?: number) => (
+    <div key={`cell-${i}`} data-cell={kind} style={{
+      display: 'grid', minHeight: 0, minWidth: 0, overflow: 'hidden', ...(n ? { gridColumn: `span ${n}` } : {}),
+    }}>{content}</div>
+  );
+  const cells = slots.map((kind, i) => cell(kind, i,
+    placed.get(i) ?? (kind === 'stat' ? statFiller(i, space) : kind === 'main' ? chartFiller() : sideFiller(space)),
+    kind === 'stat' ? undefined : span(kind)));
+  const extra = given.slice(order.length).map((c, j) => cell('extra', slots.length + j, c));
+  return (
+    <div style={{
+      flex: '1 1 0', minHeight: 0, boxSizing: 'border-box', display: 'grid', gap, padding: pad,
+      gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: landscape ? 'auto 1fr' : 'auto 1fr 1fr',
+      backgroundColor: SURFACE_SUBTLE,
+    }}>
+      {[...cells, ...extra]}
+    </div>
+  );
+}
+
+const card = { backgroundColor: SURFACE_BASE, borderRadius: 16, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' } as const;
+const skel = (width: string | number, height: number, color: string = SKELETON) => (
+  <div style={{ width, height, borderRadius: 999, backgroundColor: color, flexShrink: 0 }} />
+);
+function statFiller(i: number, space: Space) {
+  return (
+    <div data-filler="stat" style={{ ...card, padding: space.tablet ? 20 : 16, gap: 12 }}>
+      {skel(['55%', '45%', '60%', '50%'][i % 4]!, 8)}
+      {skel(['70%', '58%', '64%', '52%'][i % 4]!, 22)}
+      {skel('34%', 8, SURFACE_SUBTLEST)}
+    </div>
+  );
+}
+function chartFiller() {
+  const heights = [38, 52, 44, 68, 60, 84, 76, 92, 70, 88, 96, 80];
+  return (
+    <div data-filler="chart" style={{ ...card, padding: 20, gap: 16 }}>
+      {skel('30%', 10)}
+      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+        {heights.map((h, i) => (
+          <div key={i} style={{ flex: '1 1 0', height: `${h}%`, borderRadius: 6, backgroundColor: i % 3 === 2 ? SKELETON : SURFACE_SUBTLEST }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+function sideFiller(space: Space) {
+  const n = Math.ceil(space.height / 40) + 1;
+  return (
+    <div data-filler="side" style={{ ...card, padding: 20, gap: 14, overflow: 'hidden' }}>
+      {skel('40%', 10)}
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          <div style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {skel(['78%', '64%', '70%', '58%'][i % 4]!, 8)}
+            {skel(['50%', '42%', '56%', '38%'][i % 4]!, 6, SURFACE_SUBTLEST)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** The chat's input bar: a filled field (IONOS: fill, no lines) with the given placeholder or a skeleton bar (no word the

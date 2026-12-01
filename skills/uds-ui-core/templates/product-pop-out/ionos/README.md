@@ -62,9 +62,19 @@ never slot pixels: on an iPad in a small tile its text is small, because that is
 the moment live on the floating pieces (ai-tile, pills, result card), which stay at the sheet's canvas sizes. A chat's
 moment is its newest messages: on a phone the canvas edge cuts, pass `visibleHeight` (R21b: how much of the screen,
 from its top, lies inside the canvas, in slot px); the newest message then ends `CHAT_VISIBLE_MARGIN` (16 pt) above
-that line, older skeleton bubbles (the R8 skeleton, static) fill above, and the input bar stays at the screen's
-physical bottom, cut away, as a scrolled chat. Without it (or with the whole screen visible) the chat sits on the
-input bar. Two mockups together keep their physical proportion
+that line, older skeleton bubbles (the R8 skeleton's shape, static, in the self bubble's grey on both sides since R21d:
+the one real AI reply stands out) fill above, and the input bar stays at the screen's physical bottom, cut away, as a
+scrolled chat. Without it (or with the whole screen visible) the chat sits on the input bar.
+R21d: at an iPad's real size codegen's few rows or cards leave most of the screen empty (r25-tablet, r25-ipad-dash), so
+two more layouts fill by construction, phone and iPad, to the physical bottom (the canvas edge cuts what runs past it;
+`visibleHeight` is a chat's alone): `layout="list"` puts the given rows first, then IONOS skeleton rows (an icon disc,
+a title and a line bar, a trailing meta bar; 72 pt on a phone, 76 on an iPad) past the bottom; `layout="dashboard"` is
+a grid over the screen, a stat row (4 cells on a landscape iPad, else 2), the main chart (3 of 4 columns beside a side
+list on a landscape iPad, else full width above it), its rows taking the height: the given cards take the stat cells
+in order and the last of them the main cell (write the stats, then the chart: the moment lands big); one child alone
+takes the main cell; each cell stretches its child to its height; the cells left get skeleton stat cards, a bar chart,
+a list. Fillers are plain skeleton, never AI-coloured; the moment's own pieces stay as written.
+Two mockups together keep their physical proportion
 (`DEVICE_SCREEN_MM`: a phone's screen is ~0.41 × an iPad 11's), each mockup box its own stacking context (`zIndex: 0`)
 so a front one covers the back one whole. A phone-shaped slot also keeps small safe areas, as shares of the short side
 (in points, so one share holds at every size): `DEVICE_VIEWPORT_SAFE_TOP` (1 %) above the bar's row, its blue still
@@ -109,8 +119,8 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | Template | Props | Figma node |
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
-| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `children?` | `770:9486` |
-| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, then `AppWindow`'s `productName`, `layout?`, `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
+| `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat' \| 'list' \| 'dashboard'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `children?` | `770:9486` |
+| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |

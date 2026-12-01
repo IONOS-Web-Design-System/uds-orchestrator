@@ -11,7 +11,8 @@ import { AppWindow } from './AppWindow';
  *   neither: the PNG's own pixels.
  * - `canvasHeight`: the canvas's height in the same units, so a chat the canvas edge cuts keeps its newest messages in
  *   view (`visibleHeight` = canvas height − (top + the slot's top)).
- * - `productName`, `layout`, `input`, `footer`, `children`: the app (`AppWindow`'s), in the device's points.
+ * - `productName`, `layout` (`'chat'`, `'list'`, `'dashboard'`: filled by construction), `input`, `footer`, `children`: the app
+ *   (`AppWindow`'s), in the device's points.
  *
  * It draws the PNG at its own aspect (never stretched, cropped or cover-fitted), `<AppWindow device={slug}>` exactly at
  * the slot (the device's logical viewport, its corners, bleed and safe areas), the PNG above it, and the box as its own
@@ -22,7 +23,7 @@ import { AppWindow } from './AppWindow';
 export function DeviceApp({ file, size, screen, left = 0, top = 0, width, height, canvasHeight, src, productName, layout, input, footer, children }: {
   file: string; size: string; screen: string;
   left?: number; top?: number; width?: number; height?: number; canvasHeight?: number; src?: string;
-  productName: string; layout?: 'fill' | 'chat'; input?: string; footer?: ReactNode; children?: ReactNode;
+  productName: string; layout?: 'fill' | 'chat' | 'list' | 'dashboard'; input?: string; footer?: ReactNode; children?: ReactNode;
 }) {
   const png = parseSize(size);
   const slot = parseScreen(screen);

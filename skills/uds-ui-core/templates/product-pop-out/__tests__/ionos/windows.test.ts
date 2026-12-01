@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createElement } from 'react';
+import { createElement, type ReactElement } from 'react';
 import { BrowserWindow } from '../../ionos/BrowserWindow';
 import {
   AppWindow, CHAT_VISIBLE_MARGIN, DEVICE_BLEED, DEVICE_LOGICAL_SHORT, DEVICE_PHONE_RADIUS, DEVICE_PHONE_SAFE_BOTTOM, DEVICE_PHONE_SAFE_TOP,
@@ -8,11 +8,16 @@ import {
 import { ChatBubble } from '../../ionos/ChatBubble';
 import { FlatIcon, SEND_SVG } from '../../promptWindow.icons';
 import {
-  ACCENT, BROWSER_DOT, BUTTON_BLUE, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE,
+  ACCENT, BROWSER_DOT, BUTTON_BLUE, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
 } from '../../ionos/tokens';
 import { kids, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => el.props.style as Record<string, unknown>;
+/** Any AI colour in a subtree: the AI gradient, its two stops, the pale AI fill. */
+const aiColoured = (el: unknown): boolean => walk(el).some((n) => {
+  const st = (n.props.style ?? {}) as Record<string, unknown>;
+  return Object.values(st).some((v) => typeof v === 'string' && /gradient|#095BB1|#D746F5|#FAE7FE/i.test(v));
+});
 const text = (el: unknown): string =>
   walk(el).flatMap((n) => (typeof n.props.children === 'string' ? [n.props.children] : [])).join('|');
 
@@ -812,7 +817,11 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
       // a filler is the R8 skeleton bubble: no words, 12 / 16 padding, the tail corner, two bars
       const ai = fillers.find((f) => f.props['data-filler'] === 'ai')!;
       const self = fillers.find((f) => f.props['data-filler'] === 'self')!;
-      expect(style(ai)).toMatchObject({ alignSelf: 'flex-end', padding: '12px 16px', borderRadius: '16px 16px 4px 16px' });
+      // R21d: the AI side's history is the self bubble's grey on the right (its tail corner), never the AI gradient, so the
+      // one real AI reply stands out
+      expect(style(ai)).toMatchObject({ alignSelf: 'flex-end', padding: '12px 16px', borderRadius: '16px 16px 4px 16px', backgroundColor: SURFACE_SUBTLE });
+      expect(style(ai).background).toBeUndefined();
+      for (const f of fillers) expect(aiColoured(f)).toBe(false);
       expect(style(self)).toMatchObject({ alignSelf: 'flex-start', padding: '12px 16px', borderRadius: '16px 16px 16px 4px', backgroundColor: SURFACE_SUBTLE });
       expect(text(ai) + text(self)).toBe('');
       expect(kids(ai)).toHaveLength(2);
@@ -838,6 +847,118 @@ describe('AppWindow device viewport (R21: a class or slug named, or layout / foo
       const fill = parts(PHONE.W, PHONE.H, { layout: 'fill', visibleHeight: 0.5 * PHONE.H });
       expect(style(fill.body).paddingBottom as number).toBeCloseTo(DEVICE_VIEWPORT_SAFE_BOTTOM * 390, 6);
       expect(style(kids(fill.body)[0]!)).toMatchObject({ flex: '1 0 auto' });
+    });
+  });
+
+  // R21d (R25 e2e: r25-tablet 3 tiny rows and ~60 % of the iPad empty; r25-ipad-dash the lower ~45 % empty): at an
+  // iPad's real size codegen cannot be relied on to author enough content, so the list and the dashboard fill by
+  // construction, as the chat's history does. Fillers are plain skeleton, never AI-coloured.
+  describe('layout="list" and layout="dashboard" fill the screen (R21d)', () => {
+    const SIX = [
+      ['device-phone-flat-portrait', 543, 1118, { w: 0.9076, h: 0.957 }],
+      ['device-phone-realistic-portrait', 556, 1122, { w: 0.8858, h: 0.9531 }],
+      ['apple-ipad-pro-11-space-gray-portrait', 4136, 5576, { w: 0.8079, h: 0.8574 }],
+      ['apple-ipad-pro-11-space-gray-landscape', 5576, 4136, { w: 0.8574, h: 0.8079 }],
+      ['apple-ipad-pro-13-space-gray-portrait', 4896, 6264, { w: 0.8375, h: 0.873 }],
+      ['apple-ipad-pro-13-space-gray-landscape', 6264, 4896, { w: 0.873, h: 0.8375 }],
+    ] as const;
+    const three = [0, 1, 2].map((i) => createElement('div', { key: `c${i}`, id: `c${i}`, style: { height: 40 } }));
+    const at = (slug: string, pngW: number, pngH: number, slot: { w: number; h: number }, k: number, layout: 'list' | 'dashboard', kids3: ReactElement[] = three) => {
+      const W = slot.w * pngW * k, H = slot.h * pngH * k;
+      const dev = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout, children: kids3 }) as StyledEl;
+      const screen = kids(dev)[1]!;
+      const viewport = kids(screen)[0]!;
+      const [bar, body] = kids(viewport);
+      return { W, H, v: deviceViewport(W, H, slug), viewport, bar: bar!, body: body! };
+    };
+    const ROW = (v: { kind: string }) => (v.kind === 'phone' ? 72 : 76);
+
+    it.each(SIX)('%s: layout="list": the given rows first, then skeleton rows past the screen\'s bottom', (slug, pngW, pngH, slot) => {
+      for (const k of [300 / Math.max(pngW, pngH), 1]) {
+        const { v, bar, body } = at(slug, pngW, pngH, slot, k, 'list');
+        const box = kids(body)[0]!;
+        expect(style(box)).toMatchObject({ flex: '1 0 auto', display: 'flex', flexDirection: 'column' });
+        const items = kids(box);
+        expect(items.slice(0, 3).map((n) => n.props.id)).toEqual(['c0', 'c1', 'c2']); // codegen's children first
+        const fillers = items.slice(3);
+        expect(fillers.every((f) => f.props['data-filler'] === 'row')).toBe(true);
+        // even with nothing given, the fillers alone reach past the body's bottom: no empty band at any size
+        const bodyPt = v.height - (style(bar).height as number);
+        expect(fillers.length * ROW(v)).toBeGreaterThan(bodyPt);
+        for (const f of fillers) {
+          expect(style(f)).toMatchObject({ height: ROW(v), flexShrink: 0, display: 'flex', alignItems: 'center' });
+          expect(aiColoured(f)).toBe(false);
+          expect(text(f)).toBe('');
+        }
+        // the IONOS row: an icon disc, two bars, a trailing meta bar
+        const [disc, lines, meta] = kids(fillers[0]!);
+        expect(style(disc!)).toMatchObject({ borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST });
+        expect(kids(lines!)).toHaveLength(2);
+        expect(style(meta!)).toMatchObject({ backgroundColor: SKELETON });
+      }
+    });
+
+    it.each(SIX)('%s: layout="dashboard": a grid filling the screen, the given cards in its first cells, skeleton in the rest', (slug, pngW, pngH, slot) => {
+      for (const k of [300 / Math.max(pngW, pngH), 1]) {
+        const { v, body } = at(slug, pngW, pngH, slot, k, 'dashboard');
+        const grid = kids(body)[0]!;
+        // the grid takes the whole body: its last row is a fraction of the height, so it reaches the bottom
+        expect(style(grid)).toMatchObject({ flex: '1 1 0', minHeight: 0, display: 'grid', boxSizing: 'border-box', backgroundColor: SURFACE_SUBTLE });
+        expect(String(style(grid).gridTemplateRows)).toMatch(/1fr$/);
+        const landscapeTablet = v.kind !== 'phone' && v.width > v.height;
+        const cols = landscapeTablet ? 4 : 2;
+        expect(style(grid).gridTemplateColumns).toBe(`repeat(${cols}, minmax(0, 1fr))`);
+        const cells = kids(grid);
+        // the stat row, the main chart and the side list
+        expect(cells).toHaveLength(cols + 2);
+        expect(cells.map((c) => c.props['data-cell'])).toEqual([...Array(cols).fill('stat'), 'main', 'side']);
+        // the given cards in order: the stats first, the LAST given one (the chart, the moment) in the main cell; each
+        // cell stretches its child to the cell's height
+        const ids = cells.map((c) => kids(c)[0]!.props.id);
+        expect([ids[0], ids[1], ids[cols]]).toEqual(['c0', 'c1', 'c2']);
+        for (const c of cells) expect(style(c)).toMatchObject({ display: 'grid', minHeight: 0, minWidth: 0 });
+        // the rest is skeleton of the cell's kind (stat cards, the chart, the list), never AI-coloured, no words
+        const filled = { stat: 'stat', main: 'chart', side: 'side' } as Record<string, string>;
+        for (const c of cells.filter((_, i) => i >= 2 && i !== cols)) {
+          const f = kids(c)[0]!;
+          expect(f.props['data-filler']).toBe(filled[c.props['data-cell'] as string]);
+          expect(aiColoured(f)).toBe(false);
+          expect(text(f)).toBe('');
+        }
+        expect(kids(cells[cols + 1]!)[0]!.props['data-filler']).toBe('side');
+        // the main and side cells span what the stat row leaves; their rows take the height
+        const main = cells[cols]!, side = cells[cols + 1]!;
+        expect(style(main).gridColumn).toBe(landscapeTablet ? 'span 3' : `span ${cols}`);
+        expect(style(side).gridColumn).toBe(landscapeTablet ? 'span 1' : `span ${cols}`);
+      }
+    });
+
+    it('dashboard: one child (a whole screen in one wrapper) takes the main cell; more children than cells run on in the grid', () => {
+      const [slug, pngW, pngH, slot] = SIX[3];
+      const one = at(slug, pngW, pngH, slot, 0.05, 'dashboard', [createElement('div', { key: 'w', id: 'whole', style: { height: '100%' } })]);
+      const cells = kids(kids(one.body)[0]!);
+      expect(kids(cells[4]!)[0]!.props.id).toBe('whole');
+      expect(cells.slice(0, 4).every((c) => kids(c)[0]!.props['data-filler'] === 'stat')).toBe(true);
+      const many = Array.from({ length: 8 }, (_, i) => createElement('div', { key: `m${i}`, id: `m${i}` }));
+      const lots = kids(kids(at(slug, pngW, pngH, slot, 0.05, 'dashboard', many).body)[0]!);
+      expect(lots.map((c) => kids(c)[0]!.props.id)).toEqual(many.map((m) => m.props.id));
+    });
+
+    it('a cut screen runs on to the physical bottom (the canvas edge cuts the rows or the chart); only a chat reads visibleHeight', () => {
+      const [slug, pngW, pngH, slot] = SIX[0];
+      const W = slot.w * pngW * 0.56, H = slot.h * pngH * 0.56;
+      const a = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', children: three }) as StyledEl;
+      const b = AppWindow({ productName: 'A', width: W, height: H, device: slug, layout: 'list', visibleHeight: H * 0.5, children: three }) as StyledEl;
+      const json = (e: unknown) => JSON.stringify(e, (k, val) => (k === '_owner' || k === '_store' ? undefined : val));
+      expect(json(b)).toBe(json(a));
+    });
+
+    it('the floating window (no device) fills the same way at the sheet\'s scale; without a layout it is unchanged', () => {
+      const list = AppWindow({ productName: 'a', width: 360, height: 260, layout: 'list', children: three }) as StyledEl;
+      const box = kids(kids(list)[1]!)[0]!;
+      expect(kids(box).slice(3).length * 72).toBeGreaterThan(230);
+      const dash = AppWindow({ productName: 'a', width: 360, height: 260, layout: 'dashboard', children: three }) as StyledEl;
+      expect(style(kids(kids(dash)[1]!)[0]!).display).toBe('grid');
     });
   });
 
