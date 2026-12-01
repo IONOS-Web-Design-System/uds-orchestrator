@@ -11,7 +11,7 @@ screen in a photo, a composite, a stage layer or a Figma reconstruction.
 
 ## 2. How the copy becomes the picture
 
-Read the host's copy (`Context:`, `# heading`, body); it shows beside the asset.
+Read the host's copy (`Context:`, `# heading`, body), shown beside the asset.
 
 Body: the verb or result → the **moment** and the layout (test below); what is acted on or
 produced → the **focus**, the one element in front; where it lands or comes from → the **context**,
@@ -22,8 +22,8 @@ Layout test: a user action on one control → key moment (interaction); several 
 
 ## 3. Canvas
 
-- The root `<AbsoluteFill>` background is the primary gradient top to bottom, `linear-gradient(180deg, #02102B, #003D8F)`; transparent only per section 9.
-- Nothing wraps the composition. Lay the cluster out in a 432×432 box in board px, centred and scaled to the shorter side (section 9); only moment in app's window (or mockup) runs past it to the canvas edge.
+- Root background: `linear-gradient(180deg, #02102B, #003D8F)`, top to bottom; transparent only per section 9.
+- Nothing wraps the composition: a 432×432 box in board px, centred and scaled to the shorter side (section 9); only moment in app's window (or mockup) runs past it to the canvas edge.
 - The focused element (moment in app: the window's bar; the window is cut), every label and the cursor stay ≥ 8% inside the canvas; the marker ≥ 5%.
 
 ## 4. The four layouts
@@ -32,7 +32,7 @@ Shares of the shorter side, px on the 432 box.
 
 | Layout | Picture | Pieces | Proportions |
 |---|---|---|---|
-| **Icon story** (765:5803) | A light hub disc with the claim's mark: a listed `certificate-*` icon, else its word or glyph; solid white connectors to 2–3 blue discs with white filled glyphs for its parts. No card, no glow. | drawn hub, discs, connectors | hub ~37% (159), centre 50% / 35%; discs ~17% (74), centres 24% / 62%, 50% / 75%, 76% / 62%; connectors ~1.5% thick |
+| **Icon story** (765:5803) | A light hub disc with the claim's mark (section 5); solid white connectors to 2–3 blue discs for its parts. No card, no glow. | drawn hub, discs, connectors | hub ~37% (159), centre 50% / 35%; discs ~17% (74), centres 24% / 62%, 50% / 75%, 76% / 62%; connectors ~1.5% thick |
 | **Key moment** (765:5804, 765:5805, 765:5806) | A context card behind (where the result lands: a calendar, an inbox), a white focused card in front with the one real control or the finished result. | `SubContentCard`, `AiThinkingCard`, `IllustrationButton`, cursor | focus ~51% wide (222) for a control, up to ~70% × 45% (300 × 196) for a result, centre ~52% / 60%; context ~61–77% wide (264–331), its top 20–25% above the focus's, its left edge ~9–13% further left |
 | **Floating pieces** (765:5807) | 2–3 white item pills stepping down to the left, the button centred below. | drawn pills, `IllustrationButton`, cursor | pills hug their label, ≥ 45% × 14% (192 × 62), the top one's corner at 35% / 20%, each next ~7% further left and ~16% lower; button ~5% below the last pill |
 | **Moment in app** (770:9378) | An app window cut by the bottom edge with the feature's own content (rows ending in inline AI thinking blocks for AI work); the ai-tile overlaps its right edge. | `AppWindow`, `InlineAiThinking`, `AiTile` | window ~62% wide (270), top ~20%, left ~13%; rows every ~22%; ai-tile ~35% (M ×1.3), half its width over the window's right edge, centre ~67% down |
@@ -46,17 +46,17 @@ Templates: `./uds/ionos/<Name>`, props only, never restyled. Brand elements: `st
 | Piece | Use | Fallback (none shipped) |
 |---|---|---|
 | `AiThinkingCard` | the focused card: `title` = the real label, `children` = the control or result. AI: `state="process"` (AI glow; no `children` = thinking lines); an AI result swaps `children`, never `state`. Non-AI: `state="result"` | white card, radius 16, padding 20 |
-| `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on and must be read, such as the form or list being filled. Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
+| `SubContentCard` | the context, toned by prominence on any canvas: `tone="dark"` dim background; `tone="light"` what the moment acts on and must be read. Default bars or `children` (a calendar grid, bar-toned) | #2E4360 / #F4F7FA card, #718095 / #D7D7D7 bars |
 | `IllustrationButton` | every button, `size="m"`, blue; `concept="ai"` only when the moment sentence makes the AI button the moment (then no ai-badge or ai-tile) | #1474C4, radius 8, 36px high |
 | `AppWindow` | moment in app only; `productName` = the app the body names; `height={432 * Math.max(width, height) / Math.min(width, height)}`. On a device, its listed `[mockup]` frames it (`device`); never a drawn bezel | 30px #003D8F bar on white |
-| `InlineAiThinking` | AI work inside the window, `focused={false}` | #FAE7FE, dashed #D746F5 |
+| `InlineAiThinking` | AI work in the window or the focused card, `focused={false}` | #FAE7FE, dashed #D746F5 |
 | `AiTile` | moment in app's highlight, `size="m"`, `label` = the feature's real name | AI-gradient tile, radius 16 |
-| `ChatBubble`, `StatusPill`, `ResultCard` | a chat, a status the body states, a flow's end result | none |
+| `ChatBubble`, `StatusPill`, `ResultCard` | a chat, a status the body states, a finished outcome's ✓ summary | none |
 | `cursor.png` | the only pointer, at its listed size; on the box, never inside a card; a parent scales it ×1.3 from its tip (`transformOrigin: 'top left'`) and presses it | absent: a plain arrow |
 | `ai-badge-m-aus.png` | the ai-badge, M on the box: centre on the focused element's top-right corner (a disc: its upper-right rim); on a card as `badgeSrc={staticFile('ai-badge-m-aus.png')}` | not listed: a 40px disc, 90° #D746F5→#8212C2, white 24px filled-sparkles |
 
 - Button and ai-tile at ~1.3× (765:5805: 128 × 47): an outer flex `div` reserves the scaled box (button: its row × 47; tile: 156 × 156); an inner `div` at its top centre takes `transform: scale(1.3)`, `transformOrigin: 'top center'`; never the props.
-- Drawn pieces. Hub: #DBEDF8. A listed `certificate-*` icon IS its claim mark (765:5803's DSGVO hub): centred, ~60% of its diameter, no extra word or glyph, never swapped for a system icon or a drawn mark; else its word or glyph, #003D8F. Discs: #1474C4, white filled glyph ~50%. Pills: white, radius 8, 62px high, `width: 'fit-content'`, `whiteSpace: 'nowrap'`, 16px padding, min 192; the label whole with its extension, never cut (too wide: scale the cluster); a 38px #DBEDF8 tile with a #1474C4 glyph, 16px semibold #001B41 label. Glyphs: filled system icons (`# Icon name index`); a named service: its catalog logo if listed, never a drawn one.
+- Drawn pieces. Hub: #DBEDF8. A listed `certificate-*` icon IS its claim mark: centred, ~60% of its diameter, no extra word or glyph, never a system icon or a drawn mark; else its word or glyph, #003D8F. Discs: #1474C4, white filled glyph ~50%. Pills: white, radius 8, 62px high, `width: 'fit-content'`, `whiteSpace: 'nowrap'`, 16px padding, min 192; the label whole with its extension, never cut (too wide: scale the cluster); a 38px #DBEDF8 tile with a #1474C4 glyph, 16px semibold #001B41 label. Glyphs: filled system icons (`# Icon name index`); a named service: its catalog logo if listed, never a drawn one.
 - AI glow `0 0 16px rgba(215,70,245,.7), 0 0 64px 8px rgba(215,70,245,.55)`; float shadow `0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1)`. Pills sharing one glow get it once, on same-size shapes under them all.
 
 ## 6. AI colour and the one marker
@@ -77,14 +77,13 @@ invented claim or a paraphrase. A calendar's weekdays and dates are structure, n
 
 ## 8. Unlimited badge
 
-The small Unlimited badge is placed only in contexts this rule defines; none are defined yet, so it is never placed. It never goes on small AI illustrations by default.
+Never placed: this rule defines no context for it yet.
 
 ## 9. Transparent canvas; light scheme
 
-When the render is transparent (`transparent`, or the "Transparent background." cue), the
-root background is `'transparent'`; every piece stays. The context is then
-`SubContentCard tone="light"` whatever its prominence, white pieces without a glow get the float
-shadow, connectors take #001B41 at ~40%, and the AI glow stays.
+A transparent render (`transparent`, or the "Transparent background." cue): root background
+`'transparent'`, every piece stays; the context is `SubContentCard tone="light"` whatever its
+prominence; white pieces without a glow get the float shadow; connectors take #001B41 at ~40%; the AI glow stays.
 
 The cluster is always light:
 
@@ -128,6 +127,7 @@ Examples (the boards):
 
 - **765:5803** (a claim with parts) → IONOS moment (icon story): the "DSGVO" hub disc ringed by EU stars with three blue discs (shield with §, shield with check, shield with lock) on white connectors; the moment: the hub lands, the connectors draw, the discs fade in (brand); labels: DSGVO.
 - **765:5805** (connect a calendar) → IONOS moment (key moment): the "Google Kalender" card with its logo and the "Verbinden" button over a dim calendar card with the cursor and the ai-badge; the moment: the cursor presses "Verbinden", appointments appear in the calendar card (AI); labels: Google Kalender.
-- **765:5806** (a call summary) → IONOS moment (key moment): the "Anruf-Zusammenfassung" result card with three bullet lines over a dim inbox card with the ai-badge; the moment: the card's thinking lines turn into the result (AI); labels: Anruf-Zusammenfassung.
+- **765:5806** (a call summary) → IONOS moment (key moment): the "Anruf-Zusammenfassung" card with three bullet lines over a dim inbox card with the ai-badge; the moment: the card's thinking lines turn into the result (AI); labels: Anruf-Zusammenfassung.
+- **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with an inline AI block over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"; the moment: the block becomes the summary (AI); labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
 - **765:5807** (upload documents) → IONOS moment (floating pieces): three file pills Preisliste.pdf, FAQ.pdf, Produkte.pdf with the "Hochladen" button, the cursor and the ai-badge on the top pill; the moment: the cursor presses "Hochladen", the ai-badge lands on the top pill (AI); labels: Preisliste.pdf, FAQ.pdf, Produkte.pdf.
 - **770:9378** (call summaries in E-Mail) → IONOS moment (moment in app): the "E-Mail" app window with three call rows, each ending in an inline AI thinking block, with the ai-tile "Anruf Zusammenfassung"; the moment: the ai-tile enters over the window's edge (AI); labels: E-Mail, Anruf Zusammenfassung.

@@ -407,14 +407,22 @@ if (existsSync(DEVICE_RULES[1]) && !readFileSync(DEVICE_RULES[1], 'utf8').replac
 const DEVICE_REQUIRED = [
   [DEVICE_RULES[0], 'at its own aspect'], [DEVICE_RULES[0], 'one scale factor'], [DEVICE_RULES[0], 'never stretched to the canvas'],
   [DEVICE_RULES[0], 'never cropped'],
-  [DEVICE_RULES[1], 'inbox or list → a phone'], [DEVICE_RULES[1], 'iPad orientation, from the content alone'],
+  [DEVICE_RULES[1], 'inbox or list → a phone'],
+  // R18 (user ruling 2026-12-01): an iPad is landscape (an app window's shape) by default; portrait only for a chat or an
+  // inbox the copy places on a tablet. A mockup already listed is used as listed: the table only picks one.
+  [DEVICE_RULES[1], 'portrait only for a chat or an inbox the copy places on a tablet'], [DEVICE_RULES[1], 'use it as listed'],
 ];
 for (const [file, phrase] of DEVICE_REQUIRED) {
   if (existsSync(file) && !readFileSync(file, 'utf8').replace(/\s+/g, ' ').includes(phrase)) fail('h', `${rel(file)} lacks ${JSON.stringify(phrase)}`);
 }
 if (existsSync(DEVICE_RULES[1])) {
-  for (const l of readFileSync(DEVICE_RULES[1], 'utf8').split(/(?<=[.;])\s|\n/).filter((x) => /landscape/.test(x))) {
+  const clauses = readFileSync(DEVICE_RULES[1], 'utf8').split(/(?<=[.;])\s|\n/);
+  for (const l of clauses.filter((x) => /landscape/.test(x))) {
     if (/tablet/i.test(l)) fail('h', `${rel(DEVICE_RULES[1])}: "tablet" sits in a landscape row (${JSON.stringify(l.trim())}); the device comes first, the orientation from the content`);
+  }
+  // R18: lists and call rows are no longer portrait (an app moment on a tablet is a landscape iPad)
+  for (const l of clauses.filter((x) => /portrait/.test(x))) {
+    if (/call rows|\blist\b/i.test(l)) fail('h', `${rel(DEVICE_RULES[1])}: a list or call rows sit in a portrait row (${JSON.stringify(l.trim())}); portrait is only a chat or an inbox on a tablet`);
   }
 }
 if (existsSync(PIECES_RULE)) {
@@ -422,6 +430,9 @@ if (existsSync(PIECES_RULE)) {
   for (const copy of ['a call screen', 'a calendar week', 'the 11-inch', 'an iPad never stands in', 'canvas edge cut it']) {
     if (flat.includes(copy)) fail('h', `${rel(PIECES_RULE)} still carries the device table (${JSON.stringify(copy)}); it lives in ${rel(DEVICE_RULES[1])}`);
   }
+  // R18 (R16 e2e T2): codegen re-applied the table and dropped a listed landscape iPad; a listed mockup is used as listed.
+  if (!flat.includes('as listed, never swapped or dropped')) fail('h', `${rel(PIECES_RULE)} lacks "as listed, never swapped or dropped" for a listed [mockup]`);
+  if (/the one the Device choice table picks/i.test(flat)) fail('h', `${rel(PIECES_RULE)} still lets codegen re-pick the listed mockup ("the one the Device choice table picks")`);
   // R15 (e2e E3): AppWindow device does a phone's corners and safe area; codegen added its own padding and radius.
   if (!flat.includes('no padding, radius or wrapper')) fail('h', `${rel(PIECES_RULE)} lacks "no padding, radius or wrapper" for <AppWindow device>`);
   // R15 (e2e E4): a ResultCard is the compact outcome summary of board 765:6226, never "the finished deliverable".
@@ -439,6 +450,23 @@ if (existsSync(ASSET_INTEGRATION)) {
   for (const need of ['`screen=` slot', 'PNG above']) {
     if (!row.includes(need)) fail('h', `${rel(ASSET_INTEGRATION)}'s \`[mockup]\` row lacks ${JSON.stringify(need)} (it must not only point at rules a leg may not get)`);
   }
+}
+
+// R18 (R16 e2e T3/T4): the planner copies the IONOS small-format examples near verbatim, and 765:5806 called the focused
+// AI card "the result card", so the real ResultCard piece was never picked. In the examples, "result card" names only the
+// ResultCard piece, always with its quoted title and subtitle: `the result card "<title>" / "<subtitle>"`; and at least one
+// example shows it (board 765:6226).
+if (existsSync(IONOS_RULE)) {
+  const examples = readFileSync(IONOS_RULE, 'utf8').split('\n').filter((l) => /^- \*\*\d+:\d+\*\*/.test(l));
+  if (examples.length === 0) fail('h', `${rel(IONOS_RULE)} has no board examples ("- **<node>** …" lines)`);
+  let resultCardExamples = 0;
+  for (const l of examples) {
+    const uses = l.match(/result card/gi)?.length ?? 0;
+    const piece = l.match(/the result card "[^"]+" \/ "[^"]+"/g)?.length ?? 0;
+    if (uses > piece) fail('h', `${rel(IONOS_RULE)}: an example says "result card" for something other than the ResultCard piece (${JSON.stringify(l.slice(0, 60))}…); name the focused card "the "<title>" card"`);
+    resultCardExamples += piece;
+  }
+  if (resultCardExamples === 0) fail('h', `${rel(IONOS_RULE)}: no example shows the ResultCard piece (\`the result card "<title>" / "<subtitle>"\`, board 765:6226)`);
 }
 
 // R17 (user ruling 2026-11-30, "Keep STRATO as is"): mockups stay available to every brand, but only IONOS layouts call
