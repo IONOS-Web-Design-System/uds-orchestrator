@@ -67,6 +67,13 @@
  *       stretched to the canvas), and the table's phone row takes a plain list. Their old copies stay gone: the IONOS
  *       pieces rule keeps no device table, and `ionos/asset-integration.md` no clipping example; its `[mockup]` row
  *       names the bare minimum (the UI at the `screen=` slot, the PNG above) so it never points at nothing.
+ *   (i) the IONOS AI-animation templates (R23). `rules/ionos/ai-animations.md` keeps the Phase 2 scope `motion:
+ *       [animation]` + `small: false`: never on a drawn small moment (`small-format-motion.md` §1). Its sibling
+ *       `rules/ionos/ai-animations-small-composite.md` gives the templates back to the IONOS small legs production
+ *       inlined them on: `motion: [animation]` + `small: true` + `styles:` every render style but `plain` and the opaque
+ *       embeds (the composites, a Figma reconstruction, a device screen). Scope keys only narrow, so one file cannot
+ *       say "large, or small and not drawn". The scope keys (agent-svc `parseRuleScope`'s five) are exactly these, the
+ *       `name`s differ, and the two bodies after the frontmatter are byte-identical, so the copy can never drift.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -497,6 +504,56 @@ for (const name of ['uds-ui-core/rules/shared/frame-anatomy.md', 'uds-wireframe/
   if (/phone mockup/i.test(flat)) fail('h', `${rel(file)} names the phone mockup (a shared rule every brand reads; only IONOS layouts call for a mockup)`);
 }
 
+// ── (i): the IONOS AI-animation templates and their small-composite copy (R23) ──
+// Before Phase 2 commit 11f9710 production inlined `ionos/ai-animations.md` on every animated IONOS render. The copy
+// gives it back to the IONOS small legs Phase 2 must leave untouched. agent-svc's render styles (`ruleScope.ts`
+// `deriveRenderContext`): the seven embed styles, `bare-interface`, `reconstruct` and `plain`; minus `plain` and the
+// five opaque embeds (background-full, background-pointer, interface-asset, floating-card, inline-asset) that leaves:
+const AI_ANIMATIONS = join(WIREFRAME_RULES, 'ionos', 'ai-animations.md');
+const AI_ANIMATIONS_COPY = join(WIREFRAME_RULES, 'ionos', 'ai-animations-small-composite.md');
+const AI_ANIMATIONS_COPY_STYLES = ['product-pop-out', 'device-mockup', 'reconstruct', 'bare-interface'];
+/** agent-svc `parseRuleScope`, the five keys it reads (any other frontmatter line is no scope). */
+function ruleScope(text) {
+  const fm = text.match(FM)?.[1];
+  if (fm === undefined) return null;
+  const scope = {};
+  for (const key of ['styles', 'motion']) {
+    const m = fm.match(new RegExp(`^${key}:\\s*\\[(.*)\\]\\s*$`, 'm'));
+    if (m) scope[key] = m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  }
+  for (const key of ['decorative', 'small', 'wide']) {
+    const m = fm.match(new RegExp(`^${key}:\\s*(true|false)\\s*$`, 'm'));
+    if (m) scope[key] = m[1] === 'true';
+  }
+  return scope;
+}
+const frontmatterName = (text) => text.match(FM)?.[1].match(/^name:\s*(\S+)\s*$/m)?.[1];
+const ruleBody = (text) => text.slice(text.match(FM)?.[0].length ?? 0);
+if (existsSync(AI_ANIMATIONS)) {
+  const original = readFileSync(AI_ANIMATIONS, 'utf8');
+  const want = { motion: ['animation'], small: false };
+  if (JSON.stringify(ruleScope(original)) !== JSON.stringify(want)) {
+    fail('i', `${rel(AI_ANIMATIONS)}'s scope is ${JSON.stringify(ruleScope(original))}, not ${JSON.stringify(want)} (never on a drawn small moment)`);
+  }
+  if (!existsSync(AI_ANIMATIONS_COPY)) {
+    fail('i', `${rel(AI_ANIMATIONS_COPY)} is missing: IONOS small composites lose the AI-animation templates production gives them`);
+  } else {
+    const copy = readFileSync(AI_ANIMATIONS_COPY, 'utf8');
+    const wantCopy = { styles: AI_ANIMATIONS_COPY_STYLES, motion: ['animation'], small: true };
+    if (JSON.stringify(ruleScope(copy)) !== JSON.stringify(wantCopy)) {
+      fail('i', `${rel(AI_ANIMATIONS_COPY)}'s scope is ${JSON.stringify(ruleScope(copy))}, not ${JSON.stringify(wantCopy)}`);
+    }
+    if (!frontmatterName(copy) || frontmatterName(copy) === frontmatterName(original)) {
+      fail('i', `${rel(AI_ANIMATIONS_COPY)} needs a frontmatter name of its own (not ${JSON.stringify(frontmatterName(original))})`);
+    }
+    if (!FM.test(original) || !FM.test(copy) || ruleBody(original) !== ruleBody(copy)) {
+      fail('i', `${rel(AI_ANIMATIONS_COPY)}'s body is not byte-identical to ${rel(AI_ANIMATIONS)}'s (after the frontmatter)`);
+    }
+  }
+} else if (existsSync(AI_ANIMATIONS_COPY)) {
+  fail('i', `${rel(AI_ANIMATIONS_COPY)} exists without ${rel(AI_ANIMATIONS)}, the file it copies`);
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -506,4 +563,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(h) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(i) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
