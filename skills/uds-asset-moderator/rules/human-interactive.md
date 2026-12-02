@@ -42,10 +42,12 @@ Ask where the asset will live, unless the request already says so.
 
 ## 2. The brief, by kind
 
-### Copy beside the asset (every module, every small canvas)
+### Copy beside the asset (every illustration, animation and hybrid)
 
-When the asset sits next to copy (a tile, a card, a stage, a step), the copy IS the brief. Ask for
-it exactly as it will appear on the page, in the market's language, and write it in this shape:
+First ask whether the asset will sit next to copy on the page: an eyebrow, a heading, body text.
+Most do: a tile, a card, a stage, a step, a page section. If it does, the copy IS the brief. Ask
+for it exactly as it will appear on the page, in the market's language, and write it in this
+shape:
 
 ```
 Context: <eyebrow or section label>.
@@ -59,25 +61,32 @@ Context: <eyebrow or section label>.
   does not have. A heading and a body alone are fine.
 - A stage can add `## <product name>` under the heading, bullets (`- …`) and the literal prompt
   its AI window must show, e.g. `Prompt im KI-Fenster (wörtlich): „Rufe Frau Weber zurück“`.
-- On a small canvas, tell the person in one or two lines how the copy becomes the picture:
+- Tell the person in one line what the copy does: the planner draws what the body says (its verb
+  is the moment, its nouns the subject), and the page already shows the heading and the body, so
+  they are not drawn into the asset as a headline.
+- On a small canvas, add how the copy becomes the picture:
   - the body's verb or result picks the picture: an action on one control, a finished outcome,
     several items handled together, an AI result inside an app, or a lasting claim with parts;
   - its nouns become the labels (at most three), word for word;
   - a finished outcome ("Ihr Logo ist fertig – in drei Varianten.") becomes a result card with
     exactly those words.
   So a label the person wants must be in the body.
-- No copy yet? Write ONE body sentence with the person: who or what does what, in the market's
-  language, naming the product or feature by its real name. Confirm it before going on.
+- The copy is not written yet? Write ONE body sentence with the person: who or what does what, in
+  the market's language, naming the product or feature by its real name. Confirm it before going
+  on.
 
-### An illustration or animation without copy (larger canvas)
+### No copy beside it
 
-Write 1–3 sentences in the person's words: the product or feature, the one thing the asset must
-show, and who uses it if that matters. Then settle only:
+Only for an asset that stands alone (a social post, a slide visual, a free canvas): write 1–3
+sentences in the person's words: the product or feature, the one thing the asset must show, and
+who uses it if that matters.
+
+### Still or animated, wireframe or interface (any illustration without a module)
 
 - **Still or animated?** Default still. Without a module the planner draws a still unless the
   brief asks for motion, so an animated asset's brief must say so: keep the person's own motion
-  words, or add one plain sentence of what moves ("the reply types itself in"). Ask whether it
-  loops seamlessly (`loop: true`).
+  words, or end the brief with one plain line of what moves (`Animated: the reply types itself
+  in.`). Ask whether it loops seamlessly (`loop: true`).
 - **Wireframe or realistic interface?** Wireframe is the default (`highFidelity: false`). A
   believable interface with realistic labels and sample data is `highFidelity: true`. Small
   canvases and device screens ignore it.

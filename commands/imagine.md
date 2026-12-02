@@ -24,8 +24,8 @@ will live, collect the words, keep them as the person wrote them, and submit.
    itself.
 2. **Restate the request in one sentence, then ask one short batch** with only what the request
    leaves open. Offer defaults the person can accept in one word: where the asset lives (→ canvas
-   and module), the copy or the subject, still or animated when the destination leaves it open,
-   brand (`ionos`) and market (`de`).
+   and module), the copy shown beside it (for any illustration; a photo's subject otherwise), still
+   or animated when the destination leaves it open, brand (`ionos`) and market (`de`).
 3. **Assemble the payload** (human-interactive.md §3) and pick a kebab-case `requestId` of at most
    56 characters from the subject.
 4. **Show it back** (§4) and let the person change anything.
