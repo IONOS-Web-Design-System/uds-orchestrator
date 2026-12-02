@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.10.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.9.0...v3.10.0) (2026-12-02)
+
+
+### Features
+
+* **claude design:** command for claude design setup ([8d7b770](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8d7b7700b1413a3021b2e8e1e7a95fe0e9944546))
+
 ## [3.9.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.8.0...v3.9.0) (2026-12-02)
 
 
