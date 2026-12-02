@@ -1,5 +1,106 @@
 # Changelog
 
+## [3.9.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.8.0...v3.9.0) (2026-12-02)
+
+
+### Features
+
+* **ionos:** AppWindow device mode — the window is a mockup's screen, edge to edge under the bezel ([2767fc2](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2767fc29427822fabd4f01a6015bee65b692af33))
+* **ionos:** AppWindow device screens at the device's real size, filling the mockup's screen ([7c4dbc8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7c4dbc8ecc8834c67bb1cdf594e7404f4046259f))
+* **ionos:** ChatBubble, StatusPill and ResultCard from Figma 834:19622 / 834:19620 / 834:19621 ([4588b12](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4588b12258acfe86f84f5b2cbedc2d1870086559))
+* **ionos:** German hyphenation for the wrapping tile and card labels ([565989a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/565989ae42ec886e667cfb1cfe0fbb4011c18eb4))
+* **ionos:** PromptWindow typing — prompt-simple starts from a minimum pill, prompt-full keeps its width ([3b7922b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3b7922b1eacb108944bc15e4d1b047f97c193880))
+* **ionos:** R19 — the AI ChatBubble thinks with three dots, grows and streams its reply ([8e15da4](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8e15da498e9825fbc366adf9b593d7960c0d3ac1))
+* **ionos:** R21c — DeviceApp owns a listed mockup's physics; codegen copies the row's values ([0072d7a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0072d7ab93638871d51fbe93da237e366697de1f))
+* **ionos:** R21d — list and dashboard screens fill by construction; a chat's history is grey ([0f99954](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0f999540f66ba7f15ff0db22a9a85c351da21654))
+* **ionos:** R21f — device screens at the template scale by default (low fidelity); real points for high fidelity; dashboards grow codegen's chart ([bb4c485](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/bb4c4855bdbc1af2f1811420341221bc02578a8b))
+* **ionos:** the thinking lines animate themselves on one template clock ([e19d3ea](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/e19d3ea79aa14eb48ba651a7ff422c458ffda0e3))
+* **ionos:** the thinking process writes on and breathes — no sweep, no shifting gradient ([622fcb3](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/622fcb331ed174529e515d1deaa58a0e1959ba93))
+* **prompt-window:** IONOS adopts the new prompt-window design; submit is always the filled paper plane ([e55656e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/e55656e558df8c764b2eafef276c7cbb86772d7d))
+* **rules:** IONOS illustration pieces — chat, status, result and device mockups picked by the screen ([2f51e7f](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2f51e7f493366fd252df14e9afc303bdc6b69aaa))
+* **rules:** IONOS moment in app on a device is framed by the listed catalog mockup ([613affe](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/613affebe89b66c3b49cbd5a0f85b659562197a3))
+* **rules:** IONOS small-format — four layouts from the IONOS pieces ([0b72918](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0b729181e2fa2de2f60e8cdbea1248ccfba296f0))
+* **rules:** IONOS small-format motion per layout; AI-animation templates are for larger canvases ([11f9710](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/11f9710022d47665c1454cd04cb1b6e9b2db5b86))
+* **rules:** one shared owner for device mockups — device-mockups.md (physics) and device-choice.md (which mockup), for every brand ([75d5953](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/75d595342938b02a0f103e7a255a015d9e757ef0))
+* **rules:** the IONOS pieces rule is the one device-choice table; its gaps filled ([f06133c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/f06133cdce83db75f51e1b9f4cf66c1301de7830))
+* **rules:** the shared Figma cursor is the only pointer, for every brand; Unlimited example names the M badge ([d5a6271](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/d5a627183850d981273d311a6a270b6e5050dfb6))
+* **templates:** IONOS AiThinkingCard (process/result, open body) and SubContentCard (dark/light) ([c12c2ba](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c12c2ba093d22cc3bcba24bf0b6b4084155fe1b7))
+* **templates:** IONOS AiTile and the illustration button (default/ai) ([bc9c9cc](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/bc9c9cc5578b91575c5aee3ae2e73ac1868851ab))
+* **templates:** IONOS BrowserWindow and AppWindow ([7d8bc90](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7d8bc904a20ef6f22f314a6c992602c02664f7c0))
+* **templates:** IONOS illustration constants and shared parts (skeleton bar, AI text lines, badge slot) ([5141666](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/514166618befbb9095267d3f417f625860c3838b))
+* **templates:** IONOS InlineAiThinking (plain/focused) ([3fdb484](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3fdb484544100baed8696d98bc8400cda6ce9cef))
+
+
+### Bug Fixes
+
+* **ionos:** AiThinkingCard glow breathes when AiTextLines is among its children, not only with no children ([f4113f3](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/f4113f393e1e32bb647f539e943ea242c57d07fa))
+* **ionos:** AppWindow on a phone keeps the top and bottom safe areas clear ([0e6838a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0e6838ae5649b696b14d8a2acaeb2d7ac04507eb))
+* **ionos:** AppWindow's logo and product name sit on one baseline ([954a21c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/954a21c43323c3cfed417186c14e539dbe9523c5))
+* **ionos:** BadgeSlot opts out of preflight max-width; every ai-badge placement uses BadgeSlot in a 0x0 anchor ([55e77d0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/55e77d0ea4766c8727bdf62a58682a0313517891))
+* **ionos:** ChatBubble with an empty or whitespace-only text draws the skeleton, as with no text ([c1bfb8e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c1bfb8ec6f6c9e2e8d2374b406c2ae111ded51bb))
+* **ionos:** cursor tip ~90% across, ~85% down the button (clear of a wide label) ([80e5de3](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/80e5de3b11619382dc5f8b1d5e7d9251d168f7eb))
+* **ionos:** file pills hug their label; the cursor tip rests at the button's lower right, off the label ([4b5ec32](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4b5ec328edce0cd907b5b5430b34e0913833d266))
+* **ionos:** hyphenation leaves acronyms, addresses, file names and versions whole ([60c2cc0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/60c2cc045b0080659ed5ef2a7e193f8226a2aa9f))
+* **ionos:** IllustrationButton centres the label's cap height on both axes ([1d69216](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1d69216a425e519a59a7d33dd9a6c93d302212db))
+* **ionos:** InlineAiThinking's thinking beat starts at 25%, as the motion rule's beat says ([2fe42ee](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2fe42eeb860222f1b32e67597419f8e623470908))
+* **ionos:** no bold Overpass — the card title, ai-tile label and app name are SemiBold 600 ([0a85d25](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0a85d25e3796e67437da14e959a6b7e1a9af69ea))
+* **ionos:** phone safe areas only as deep as the logo and texts need ([9aa2edb](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9aa2edb71085563b8f75ddcc9f66af2f4b11b3a2))
+* **ionos:** R19b — the skeleton reply's bars stream at constant speed; no bar pops in at half its width ([92e67ec](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/92e67ecbac8d2c6ab4ef56dc20fc513265101368))
+* **ionos:** R19c — the chat bubble aligns itself: the reply on the right, the visitor's message on the left ([3120e4e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3120e4eedbd3c9e3ac1a0b7afceb1472f9a241a5))
+* **ionos:** R21b — device={true} keeps the pre-R21 layout exactly; a cut phone keeps its chat's newest messages in view ([8ee3412](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8ee341221df32bf2888211c36359e1398c7a61e4))
+* **ionos:** R21f — a low-fidelity screen keeps a least template width (phone 240, iPad 180) ([3e9b5d8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3e9b5d8dec28c18cd6fb58cc0c5ccdf78b033b87))
+* **ionos:** R32 — the AI chat bubble's transition is continuous in the PNG and the delivered SVG ([dfb564d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/dfb564da6ba830221f9d6f95f962d23c1945be42))
+* **ionos:** restore the two required anti-patterns (hand-drawn pieces, heading/body in the asset) ([c29f337](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c29f3378142882efe97db95fcc589111496ac5e7))
+* **ionos:** SubContentCard children span the card's inner width ([4cc6629](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4cc66292004909bb8eed0f1bd08d3cd1f7857a8d))
+* **ionos:** the AI card's glow breathes only while it shows its own thinking lines ([bcf1fab](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/bcf1fab5d05c66d3a800800acf57e99dbd201f87))
+* **ionos:** the AI card's title line is Figma's 23 px, so the card is 135 tall ([74b929b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/74b929bb4c08af8e0c23d4417d0f26b754e04f3d))
+* **ionos:** the KI-Badge casts no shadow ([298d71a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/298d71ac3f3320f9c9af0c87cacbe3a5873bf30b))
+* **prompt-window:** IONOS prompt-full takes the new design's type scale (15/20 at 440) ([1a3c204](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1a3c204756963a8bb6fa58f236af10e32172336b))
+* **rules:** a mobile scenario on a tall canvas uses the phone mockup when one is listed, else a phone-shaped frame ([2bdbda8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2bdbda882d62654b59c5590b077975e1255f1695))
+* **rules:** an IONOS device mockup matches the device the copy names and is always cut by the canvas edge ([b93e7e8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b93e7e8c65b4db5c92228236440a9bf5bcc58316))
+* **rules:** IONOS motion rule names the template-owned thinking shimmer ([ef3e815](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/ef3e815af25b1536f381f0c8b2b4168a4daad011))
+* **rules:** IONOS pieces rule - the status pill floats, a finished deliverable is a result card ([889187e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/889187ea9559a022ee02160dcfce42047f25de2f))
+* **rules:** IONOS small canvas top to bottom; context tone by prominence; certificate hub ([04cc173](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/04cc173f0642cf905231f4ff71d2689abc5e205e))
+* **rules:** IONOS small format - moment in app's window is cut by the edge on purpose, its bar stays 8% in ([3f1fc1a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3f1fc1a70669c7fa4f0136c65684c4e85765c464))
+* **rules:** IONOS small motion names the ai-badge file only when listed; the ai-tile enters; the press ring is section 2's ([3ed235d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3ed235da8058677b341340d159df816afd8d129b))
+* **rules:** IONOS small-format bans a PromptWindow (its gradient send would be a second AI marker) ([203c72b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/203c72bebb908118f58bc9c0af61c193f627bcf2))
+* **rules:** IONOS small-format motion review round 1 — the key-moment ai-badge lands at the moment, cursor travel ends at T.press ([33238ef](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/33238ef9f7ab0095a4ec7b58da89c5e73d2c40f2))
+* **rules:** IONOS small-format review round 1 — context left edge, unclipped ×1.3 pieces, AI result keeps process ([56bdac5](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/56bdac535e5884d9f4f0163e7d3c4e8022db5253))
+* **rules:** no IONOS row in the shared wireframe SKILL.md; the small-format guard allows the two IONOS same-path replacements ([1f635fd](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1f635fd9469d3d0a73c92ffea61fdb1c25a3eb04))
+* **rules:** R15 — the mockup box keeps the PNG's aspect; a plain list is a phone; the IONOS pointer names the slot and layer; shorter shared device text ([9f3798c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9f3798ce7e9030627fea7c30c1ba53b91e14c4c7))
+* **rules:** R15 addendum (R14 e2e) — device first then iPad orientation; one scale factor; AppWindow device needs no wrapper; ResultCard is the outcome summary ([7a82b86](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7a82b8606d26a02bf42df473cc4db424328e4e98))
+* **rules:** R18 T1/T2 — an iPad is landscape by default; a listed mockup is used as listed ([cc642e8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/cc642e8c58281713dfd853586cfb09c7eb66f1e3))
+* **rules:** R18 T3/T4 — in the IONOS small examples 'result card' names only the ResultCard; one board 765:6226 example ([338dda9](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/338dda92b755ef7b66daba2d54af9efb33c39daf))
+* **rules:** R21f — a low-fidelity device app is drawn at template scale, not the device's points ([409d62f](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/409d62f9b95ef4769d8b6620b7c5982868d710fb))
+* **rules:** R22 — IONOS small-format scoped to drawn moments; a result card's title and subtitle are the body's outcome phrase ([d174eaf](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/d174eafb55a718a8e5ca33ec6ed9685fd1d760df))
+* **rules:** R23 — the IONOS AI-animation templates reach IONOS small composites again, as in production ([1c6950c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1c6950c001b12e6fe2d3a4302d321dd9486ce881))
+* **rules:** R24 — the AI chat bubble is a chat's only thinking and reply; DeviceApp draws a listed mockup; a tablet app is moment in app ([46892d8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/46892d84f07f041c4c4227f3415368d2094aae71))
+* **rules:** R26 — a finished outcome is a key moment with its result card; the canvas bottom for DeviceApp; a separate thinking card ([d84f841](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/d84f841a9a2fc509b794bbed9d0b5067594ea2db))
+* **rules:** R27 — a listed device's app takes layout "chat", "list" or "dashboard" (stats first, the chart last) ([0fd267a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0fd267abe1d40df038c65bbe194c7518ea37dd13))
+* **rules:** R29 — a stated outcome always gets its separate result card, also beside a shown deliverable and in a named app ([e307bf9](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/e307bf9991db0d886d0d4ba8e59e28e7746705f7))
+* **rules:** R31 — in floating pieces a result card lands below the last pill, offset left ([f78bf52](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/f78bf5274dbde284daa4681ee9df6afd2d9b1f51))
+* **rules:** the cursor is placed at its listed size; restore the morph examples and motion sentences Task 12 trimmed ([fbbc0d4](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/fbbc0d4f48d810d23ec0fa832b99bf6e8b436c05))
+* **rules:** the fallback skeleton carries the IONOS hug in code and labels STRATO's numbers ([18e62be](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/18e62be3109f543963ca286b357f7883cc7abd58))
+* **rules:** the fallback skeleton's prompt-full type is 15/20 at 440; the import example drops sendGlyph; IONOS ignores leadingIcon ([9836271](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9836271154a21b176ddcb57c63f3ff8be442765c))
+* **rules:** the IONOS pieces rule reaches only drawn IONOS moments; small-format.md no longer points the planner at it ([38611f4](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/38611f4826354ac06614422388f14c949e787148))
+* **rules:** the IONOS pieces rule's heading no longer repeats agent-svc's '# IONOS illustration pieces' block heading ([2f09605](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2f096055aac6e8a73ea1bb83d2b6078d2df58631))
+* **rules:** the light context card's example no longer collides with board 765:5806 ([2ea878c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2ea878cbd6dea6d1ff74a0b9da5372a89987939c))
+* **templates:** IONOS AI text lines show the full sheet gradient by default; shimmer only moves the position ([668a892](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/668a892b3dc958aa32b8806f3e50b34b0c56715a))
+* **templates:** IONOS labels keep descenders under overflow clipping ([9b399ff](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9b399ff58490b830d20d4c5f410fceb8bbd50556))
+* **templates:** IONOS pieces keep long copy and narrow widths inside the piece ([a785f34](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/a785f3426833235f48fc92f2bfd0ca2f7811ba68))
+* **templates:** IONOS text-line third bar is a fixed 130px; skeleton bar takes height 8 or 12 ([55d25fd](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/55d25fd011f7ad39d812e7b8429c66bfae7399e3))
+
+
+### Documentation
+
+* **ionos:** R32 — the span drift numbers as measured on visible glyphs (median 0.2 px, up to 1.5 px; a word moved in 28 of 2010) ([8eb1975](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8eb1975d7394c91bea61cce84058c1c4a96a81f8))
+* **rules:** IONOS KitText weight="bold" is SemiBold 600; never above 600 ([39b34d3](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/39b34d3aee389de0a5bcbc6ba248717f53e8fdb6))
+
+
+### Code Refactoring
+
+* **templates:** IONOS glyphs render through FlatIcon; clamp press; pin the AI button angle ([94b0853](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/94b0853796507333155479b15d869cf7d134af97))
+
 ## [3.8.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.7.0...v3.8.0) (2026-11-26)
 
 
