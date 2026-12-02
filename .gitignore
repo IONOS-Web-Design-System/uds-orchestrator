@@ -18,3 +18,7 @@ docs/superpowers/
 
 # Written by CI to authenticate against the private JFrog feed — never commit it.
 .npmrc
+
+# Design-system export ZIPs contain licensed fonts and internal code — never commit them to this public repo.
+*Design_System*.zip
+*Design System*.zip

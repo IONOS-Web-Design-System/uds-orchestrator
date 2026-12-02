@@ -64,6 +64,7 @@ claude --plugin-dir /path/to/uds-orchestrator
 | `/uds-figma-build <figma-url>` | Build UDS React code from a Figma design URL |
 | `/uds-verify <figma-url>` | Verify implementation against a Figma design |
 | `/uds-component <name>` | Quick component reference lookup |
+| `/uds-design-system [export.zip]` | Set up or update the UDS design system in your Claude organization |
 
 ### Examples
 
@@ -73,6 +74,7 @@ claude --plugin-dir /path/to/uds-orchestrator
 /uds-figma-build https://figma.com/design/ABC123/MyDesign?node-id=1-2
 /uds-verify https://figma.com/design/ABC123/MyDesign?node-id=1-2
 /uds-component button
+/uds-design-system ~/Downloads/IONOS\ Universal\ Design\ System.zip
 ```
 
 ## Skills
@@ -97,6 +99,15 @@ Project scaffolding and configuration. Activates when setting up a new UDS proje
 - Tailwind v4 verification checklist
 - Audit workflow for existing projects
 - Common setup failure troubleshooting
+
+### uds-design-system
+
+Sets up UDS as a Claude design system (the artifact Claude designs, decks and prototypes are built with) in your own Claude organization, or updates one. Activates when you ask to install, import or update the UDS design system in Claude.
+
+- From a design-system export ZIP: no repository, npm or registry access needed. Download the ZIP from [Google Drive](https://drive.google.com/file/d/1dQkBAv-2qECQxmXalSQfHKOuhIHCGUSP/view?usp=drive_link). Access is on request: use "Request access" in Drive, or write to bowei.xiao@ionos.com. The ZIP is deliberately not stored in this public repository, because it contains licensed font files and the compiled internal component library.
+- From the UDS source, for people with access to the internal repository.
+- Ends with how to share it and make it your organization's default design system.
+- Requires Claude Code signed in with a claude.ai account whose organization has design systems turned on.
 
 ### vercel-react-best-practices
 
