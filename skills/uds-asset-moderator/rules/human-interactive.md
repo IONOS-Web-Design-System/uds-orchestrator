@@ -1,238 +1,149 @@
 # Human-interactive formulation (the `/imagine` flow)
 
-This rule is for a HUMAN forming an asset brief interactively — it is intentionally NOT a
-`shared-*` rule, so the moderator does not inline it into the machine plan prompt. The same
-classification, enrichment, param-mapping, and consistency rules apply; only the delivery
-differs (a guided conversation that ends in a ready brief).
+This rule is for a PERSON forming an asset brief in a chat. It is intentionally NOT a `shared-*`
+rule, so the moderator never inlines it into the planner prompt.
 
-## Goal
+## Who does what
 
-Take a person's rough idea and a few answers, and produce a valid **UnifiedBrief** (the
-moderator `/create` payload) whose `brief` text is already enriched per
-`shared-brief-enrichment.md`. Do the prompt engineering FOR the user — they describe intent,
-you write the brief.
+The moderator's planner turns a brief into the plan. It reads the brand style guide, the layout
+rules and the asset catalog itself, and it decides the mode, the layout, the story, the colours,
+the motion, the image type, the device and the labels. Your part is what only the person knows:
 
-## UnifiedBrief shape (target output)
+1. **Where the asset will live.** This sets the canvas, the module and the format.
+2. **The words.** The copy shown beside the asset, or what the asset must show.
+3. **Must-haves the planner cannot guess.** A recognisable face, a seamless loop, a specific
+   screen on the device, a literal text to render.
 
-This is the pure `payload` — the moderator's `/create` envelope carries `requestId` and
-`callbackUrl` at its own top level (`{ requestId, payload, callbackUrl }`); do NOT put either
-inside this shape.
+**Keep the person's words.** Do not enrich, translate, paraphrase or restyle them. A longer brief
+does not make a better asset. The planner builds the picture from the brief's nouns and verbs and
+takes its labels from the brief word for word, so every word you add can become the wrong focus or
+a wrong label.
 
-```json
-{
-  "brief": "<enriched, self-contained creative brief>",
-  "brand": "ionos | strato | fasthosts | homepl | strefa | udag | world4you | arsys",
-  "colorScheme": "light | dark",
-  "mode": "auto | image | illustration | hybrid",
-  "showroom": "<use-case id, e.g. dev-local>",
-  "dimensions": { "w": <int>, "h": <int> },
-  "durationSec": <1–30>,
-  "loop": <true | false>,
-  "variants": <1–4>,
-  "market": "de | en | es | fr | pl | it | nl | gb",
-  "references": [{ "url": "<figma.com node URL>" }]
-}
+**Never write into the brief:** colours or hex codes, lists of mood adjectives, camera, lens or
+lighting, layout names (`Composition pattern:`, "Highlight moment:", embed styles), pixel
+positions, or motion the person did not ask for.
+
+## 1. Destination → canvas and module
+
+Ask where the asset will live, unless the request already says so.
+
+| Destination | `dimensions` | `module` | Still or animated |
+|---|---|---|---|
+| Bento tile in a feature grid (IONOS) | 432×432 | `bento_box_item` | always animated; the moderator picks the duration |
+| Stage: the hero at the top of a product page (IONOS, STRATO) | 1280×960, or the slot's size | `corporate_stage` | set by the module |
+| Card in a content gallery (IONOS) | the slot's size | `content_card_gallery_item` | always animated |
+| Step in a step accordion (IONOS) | the slot's size | `step_accordion_item`, or `step_card_accordion_item` for the card variant | set by the module |
+| Anything else: a page section, a social post, a slide | ask; default 1280×720 | none | ask; default still |
+
+- Other brands have no modules: leave `module` unset and use the slot's size.
+- **Small canvas = both sides ≤ 512px.** The moderator switches to its small-format layouts from
+  the canvas alone, with or without a module. The minimum canvas is 320×180 for an illustration
+  and 256×256 for a photo.
+
+## 2. The brief, by kind
+
+### Copy beside the asset (every illustration, animation and hybrid)
+
+First ask whether the asset will sit next to copy on the page: an eyebrow, a heading, body text.
+Most do: a tile, a card, a stage, a step, a page section. If it does, the copy IS the brief. Ask
+for it exactly as it will appear on the page, in the market's language, and write it in this
+shape:
+
+```
+Context: <eyebrow or section label>.
+
+# <Heading>
+
+<Body: one or two sentences.>
 ```
 
-**`references` (OPTIONAL):** an ordered array of reference objects, each with exactly one of
-`url` (a real `figma.com` node URL, prefer `…?node-id=NN-NN`) or `assetSlug` (a pre-published
-catalog asset), an optional `role` (`screen-content | reconstruct | style | keyframe`, omit to
-auto-classify), and an optional `note` (free-text intent, e.g. "the dashboard on the laptop
-screen"). Order matters. Cap 12. Keep links out of the `brief` text.
+- Keep the text verbatim: its language, capitals and punctuation. Leave out the parts the page
+  does not have. A heading and a body alone are fine.
+- A stage can add `## <product name>` under the heading, bullets (`- …`) and the literal prompt
+  its AI window must show, e.g. `Prompt im KI-Fenster (wörtlich): „Rufe Frau Weber zurück“`.
+- Tell the person in one line what the copy does: the planner draws what the body says (its verb
+  is the moment, its nouns the subject), and the page already shows the heading and the body, so
+  they are not drawn into the asset as a headline.
+- On a small canvas, add how the copy becomes the picture:
+  - the body's verb or result picks the picture: an action on one control, a finished outcome,
+    several items handled together, an AI result inside an app, or a lasting claim with parts;
+  - its nouns become the labels (at most three), word for word;
+  - a finished outcome ("Ihr Logo ist fertig – in drei Varianten.") becomes a result card with
+    exactly those words.
+  So a label the person wants must be in the body.
+- The copy is not written yet? Write ONE body sentence with the person: who or what does what, in
+  the market's language, naming the product or feature by its real name. Confirm it before going
+  on.
 
-**Dimension ranges by mode:** image 256–2048 × 256–2048; illustration 320–2048 × 180–2048;
-hybrid is the intersection 320–2048 × 256–2048.
+### No copy beside it
 
-**`module` (OPTIONAL, ≤64 chars):** set it only when the user names a specific downstream
-component the asset embeds into — `columns`, `customer_testimonial`, `textmedia`, or
-`testimonial_slider`. It biases the generators' framing/scale for that component and routes the
-result. **Never ask for it**; infer only when clearly stated, and leave it unset otherwise. Set
-just the field — image-svc adds its own `Consumer module:` directive from it; do not write that
-line into the `brief`.
+Only for an asset that stands alone (a social post, a slide visual, a free canvas): write 1–3
+sentences in the person's words: the product or feature, the one thing the asset must show, and
+who uses it if that matters.
 
-**`loop` (boolean, default `false`):** only meaningful for an **animated** illustration/hybrid.
-`true` constrains the animation to a seamless loop (final frame == first frame) for continuous
-`<video loop>` playback; `false` plays once. Leave `false` unless the user wants looping motion.
+### Still or animated, wireframe or interface (any illustration without a module)
 
-**Canvas size shapes the hybrid look — set dimensions to match the intent (the moderator picks
-the embed style, you don't set it):**
-- **Large canvas (w ≥ 800 AND h ≥ 450):** the design-tool "pointer" look (headline selection
-  marquee + connector + feature panel over a backdrop card) is available. Use a large landscape
-  canvas when the user wants that "AI acting on the user's content" treatment.
-- **Small canvas (≤ 512px on both sides):** the photo becomes the central object of the
-  **highlight moment** (uds-wireframe `shared/small-format.md`), never a whole UI shrunk to fit
-  and no image-card-with-chips alternative. The pointer look is unavailable here (it
-  auto-demotes). So for square/banner/badge sizes, expect a highlight-moment result.
+- **Still or animated?** Default still. Without a module the planner draws a still unless the
+  brief asks for motion, so an animated asset's brief must say so: keep the person's own motion
+  words, or end the brief with one plain line of what moves (`Animated: the reply types itself
+  in.`). Ask whether it loops seamlessly (`loop: true`).
+- **Wireframe or realistic interface?** Wireframe is the default (`highFidelity: false`). A
+  believable interface with realistic labels and sample data is `highFidelity: true`. Small
+  canvases and device screens ignore it.
 
-**Aspect-ratio safety (images):** image-svc renders natively at the target aspect ratio — no
-centering step. For non-square images, position the focal subject within the frame bounds to
-avoid unexpected cropping at the edges; anchor key details to the center-to-midpoint region.
+### A photo (mode `image`)
 
-## Conversation flow
+The subject, the action and the setting in plain words, a sentence each at most. Add only what the
+person cares about:
 
-1. **Start from `$ARGUMENTS`.** Infer everything you can (likely mode via the classification
-   rubric, asset type, mood). Restate your read of the idea in one sentence.
-2. **Ask only for what's genuinely missing or ambiguous — one short batch, not 1-at-a-time
-   interrogation.** Offer smart defaults the user can accept with one word:
-   - brand (default `ionos`), colorScheme (default `light`)
-   - mode if the brief is ambiguous between image/illustration/hybrid (else infer, say so)
-   - for any **image** (or the image half of a hybrid): the **image mode** and **camera
-     shot** — see "Image assets: mode & camera shot" below. This is REQUIRED, not optional:
-     a missing shot is why faces get cropped.
-   - **if the image features a screen-based product (laptop / tablet / phone) as a focus:
-     ACTIVELY ASK two things — (a) the natural use moment, and (b) what the screen should show.**
-     Lead with the moment: who is using it and doing what, as people really do — an owner tapping
-     a phone to pay at the counter, someone typing at a laptop, two colleagues over a dashboard.
-     Then the interface content (default: the product the `showroom` refers to — shop admin,
-     campaign dashboard, builder canvas — else the scenario). Write the brief so the screen is
-     read **through a natural camera angle** (over-the-shoulder / from above), the full screen
-     clearly visible — NEVER the subject holding the device up to the lens, and never a lone idle
-     device. For a pixel-accurate UI, suggest `hybrid` mode instead.
-   - fidelity/tone for illustrations (standard vs decorative/cinematic)
-   - dimensions (default 1280×720; suggest by mode) and orientation — note the aspect-ratio
-     safety rule for non-square images, and that small canvases yield a card/cropped-frame look
-   - **for any illustration or hybrid — ASK explicitly, do not assume: still or animated?**
-     Default **still** (a single frame). Only if the user wants animation:
-       - **what kind of motion** — capture it concretely (e.g. gentle seamless loop,
-         entrance reveal, typewriter text, highlight zoom, cursor interaction) and write
-         it into the `brief` so the motion is explicit, not implied.
-       - `durationSec` (default 3) and whether it should **loop seamlessly** (`loop`,
-         default `false` = play once).
-     A still needs NO motion language in the brief — leave motion words out entirely so
-     the moderator classifies it as a still.
+- a person whose face matters → "the face is clearly visible";
+- a laptop, phone or tablet in use → the moment of use first (who does what with it), then what
+  the screen shows;
+- a cut-out → "transparent background".
 
-   **Composition pattern — infer first, confirm only when ambiguous:**
+The planner picks the image type, the camera and the light.
 
-   Use the table below to map what you already know (dimensions, brief intent, mode) onto
-   a pattern name. Write the chosen name into the `brief` as `Composition pattern: <name> — `.
-   Only ask the user if two patterns are plausible and the choice changes the visual
-   meaningfully (e.g. "connector line to a specific feature" vs "floating highlight no line").
+### Figma links
 
-   | Conditions | Default pattern |
-   |---|---|
-   | `mode=illustration`, brief describes an inline editing action ("select this text", "resize this image") | `product-frame-zoom-cutout` |
-   | `mode=illustration`, brief says "point to / highlight a specific feature inside the app" | `product-frame-connector-line` |
-   | `mode=illustration`, landscape canvas too short for a full UI (w > 2×h) | `product-frame-bottom-bleed` |
-   | `mode=illustration`, square canvas (w ≈ h, large) | `product-frame-square` |
-   | `mode=illustration`, square canvas (w ≈ h, small: ≤ 512px on both sides) | `small-highlight-moment` |
-   | `mode=illustration`, no special condition above | `product-frame-full` |
-   | `mode=hybrid`, `embedStyle` set by moderator | map embedStyle → pattern name (see `shared-brief-enrichment.md`) |
+A `figma.com` link is a **reference**, never brief text. Put each link, in the order given, in
+`references` as `{ "url": "…", "role": "…", "note": "…" }` (cap 12). Set the role from what the
+person wants:
 
-   **If you ask:** frame it as one short question with smart defaults, e.g.:
-   > "Should I point the AI highlight at a specific element inside the app with a
-   > connector line (like a design tool pointer), or just float it outside freely?
-   > Default: floating freely."
-   - variants (default 1)
-   - `showroom` — where the asset will live (e.g. `app-builder`, `marketing-hero`,
-     `de-campaign`, `dev-local`); it biases mode + tone. Default `dev-local` if they don't care.
-   - market (default `de`)
-3. **Enrich.** Apply `shared-brief-enrichment.md` + `shared-param-mapping.md` to write the
-   final `brief` text. For hybrid, keep it one coherent idea; the moderator will decompose.
-4. **Show the assembled UnifiedBrief JSON** and a one-line plain-English summary of what will
-   be generated (mode + subject + format). Let the user tweak before submitting.
+- `screen-content`: show this design ON a device screen. Needs a node link (`?node-id=`); ask for
+  one if missing. Mode `image`, or `hybrid` if it animates.
+- `reconstruct`: rebuild or animate the design itself. Mode `illustration` or `hybrid`.
+- `style`: only the look (colours, mood). Any mode.
+- `keyframe`: one frame of an ordered storyboard. Write what happens between the frames in the
+  brief.
+- No role when the intent is unclear; the moderator classifies it.
 
-## Image assets: mode & camera shot
+Put the person's own words about a link in its `note`. A pre-published catalog asset is
+`{ "assetSlug": "…" }` instead of `url`.
 
-For every image (and the image half of a hybrid) you MUST settle two things and write them
-explicitly into the brief — leaving them implicit lets the image model crop heads off. Ask
-the user which of these they want; map their answer to the downstream `uds-image` type and
-state the camera shot in words.
+## 3. Fields (the `/create` payload)
 
-| You ask the user | uds-image type | Face guarantee | Shot to write into the brief |
-|---|---|---|---|
-| **avatar** (profile picture / team card / small square) | `avatar` | NOT guaranteed — the type is decided by that square destination, not by the face; ask the user whether a recognisable face matters and only then demand one | square (1:1); one person who reads at thumbnail size; the person may be mid-action and the face may be turned or shadowed unless the user asks otherwise |
-| **portrait** (person facing camera, character-focused) | `portrait` | **Face always fully in frame** | "full face clearly visible from hairline to chin, <shot distance>"; lead with the face anchor first; vary posture and include work-relevant accessories |
-| **scene** (a person mid-action in a setting) | `scene` | NOT guaranteed — only if brief explicitly requests it | name the action and environment; the person fits into the scene; omit face anchor unless the user asks for face visibility |
-| **landscape** (environment / wide setting, no device as hero) | `scene` | NOT guaranteed — people secondary or cropped | describe the space and what happens in it; any people are incidental |
-| **device / screen** (a laptop, phone, dashboard or app IS the subject) | `device-focused` | NO — the face is deliberately partial or absent | name the device and what is on its screen; any person is a hand, an arm, or an over-the-shoulder presence only |
+| Field | Value | Default |
+|---|---|---|
+| `brief` | the text from section 2 (≤ 5000 chars) | — |
+| `brand` | `ionos` `strato` `fasthosts` `homepl` `strefa` `udag` `world4you` `arsys` | `ionos` |
+| `market` | `de` `en` `es` `fr` `pl` `it` `nl` `gb` (never `uk` or `us`) | `de` |
+| `mode` | `auto` `image` `illustration` `hybrid` | `auto` |
+| `colorScheme` | `light` `dark` | `light` |
+| `dimensions` | `{ "w": …, "h": … }` from section 1; 256–2048 wide, 180–2048 high | `{ "w": 1280, "h": 720 }` |
+| `module` | a module from section 1; omit for anything else | omit |
+| `showroom` | the product the asset is for, when known (e.g. `ai-website-builder`, `IONOS KI-Telefonassistent`) | omit |
+| `durationSec` | 1–30; animated assets only | 3 |
+| `loop` | `true` only for a seamless loop | `false` |
+| `highFidelity` | `true` only for a realistic interface | `false` |
+| `variants` | 1–4 | 1 |
+| `references` | section 2, Figma links | omit |
 
-Decision rule — state it to the user when relevant:
-- **If the human is the point** (their face should be recognizable, e.g. "a marketing expert",
-  "our consultant", "a happy customer looking at the camera") → choose **portrait** (or
-  NOT **avatar**). `portrait` is the ONLY type where `uds-image` enforces "full face visible
-  from hairline to chin" as a hard rule. **avatar** is for the square profile/card slot and
-  does NOT carry that guarantee — if the user wants a square crop AND a recognisable face,
-  write the face requirement into the brief explicitly.
-- **Choose `scene` when the activity and setting are the story** and a clear face is not
-  required — e.g. a baker arranging pastries, a developer coding, a figure mid-stride. The
-  model may crop the face in this mode; that is intentional. Add the face anchor explicitly
-  only if the user asks for face visibility in a scene.
-- **Choose `device-focused` ONLY when the product/device is the HERO** — face secondary or absent.
-  `device-focused` is the one type that suppresses the persona entirely, so it is the wrong answer
-  for a wide environment or product shot where a device is merely present: if the device is
-  incidental to what a person is doing, that is `scene`. (This row used to say "landscape →
-  `device-focused`", which steered every wide-setting brief into the persona-suppressing type.)
+Never add `embedStyle`, `style`, `requestId` or `callbackUrl` to the payload. The last two go on
+the submit envelope.
 
-Cautionary example: a "confident female marketing expert presenting to a client" written as a
-generic scene came back with **both heads cropped off** — expected for a `scene` type, because
-face is not anchored. The fix is to choose **portrait** and write the face-visibility shot, so
-`uds-image`'s hard rule applies.
+## 4. Show it back
 
-Always put the camera shot in the brief text in plain words (shot distance + "full face
-visible" for `portrait`, or for `avatar` only when the user asked for a recognisable face).
-`uds-image` detects the type from these words and maps the
-aspect ratio; you do not set the type field — the wording is what triggers the right rule.
-
-## Submit
-
-After the user is happy, OFFER to submit (do not auto-fire). The `/imagine` command owns the
-full submission + monitoring logic — see step 5 of `commands/imagine.md` for the canonical
-implementation. In brief:
-
-Everything goes **directly to the uds-moderator** — it is the sole API gateway (n8n is retired).
-The default target is the **public cloud** moderator over **HTTPS**
-(`https://uds-moderator.213-165-77-120.sslip.io`), reachable from any network, so `/imagine` works
-from a local session AND from Claude Code on the web / a cowork sandbox — given the bearer key.
-Resolve `MODERATOR_BASE` + `MODERATOR_TOKEN` per imagine.md's **Connecting to the moderator**
-(env-first: `$MODERATOR_TOKEN` from `~/.claude/settings.json`, else dev secrets, else prompt).
-
-- **Submit:** wrap the pure-brief `payload` (no `requestId`/`callbackUrl` inside it) in the
-  moderator envelope `{ "requestId": <id>, "payload": <the pure brief>, "callbackUrl": <cb> }` and
-  `POST $MODERATOR_BASE/create` with `Authorization: Bearer $MODERATOR_TOKEN` (→ 202
-  `{requestId,status:"accepted"}`; `400` = brief failed the wire-format gate; `401` = bad/missing key).
-- **Poll:** `GET $MODERATOR_BASE/jobs/<id>` — **send the bearer** — every 15 s until `status` is
-  `done`/`partial`/`error`. Download each `outputs` entry (durable **public IONOS S3 URLs**, no
-  auth) to `/tmp` and render: images inline, video/animation as a labelled link to the saved file.
-- **Local dev** (`$HOME/pipeline-local/secrets/agent-svc.env` + a local stack): `dev/gen.sh <brief.json>`
-  is the shortcut (builds the envelope + supplies the token, targets the local moderator).
-- **Sandbox moderator** (opt-in only): set `MODERATOR_BASE=http://uds-moderator.sandbox.lan:8080`
-  (corp-VPN only) — not the default.
-- **Offline / unreachable** (the smoke-test can't reach `MODERATOR_BASE` — e.g. the sandbox base
-  with the VPN off): do NOT show curl or ask the user to poll. Print the finished UnifiedBrief as a
-  copy-paste `json` block and tell them to run `/imagine` from a session that can reach the
-  moderator and paste the brief — a pasted brief skips the questions and goes straight to submit.
-- **Hand back** (user declines): print the UnifiedBrief JSON; offer the `curl` one-liner (with the
-  `Authorization: Bearer` header) only if asked.
-
-## After results: proactively offer next steps
-
-Once results render, proactively offer how to move forward. **The options differ by asset type,
-and so does the cost — be explicit about which actions are a cheap re-render vs a full new
-generation.** The `/imagine` command owns the mechanics (its step 6).
-
-**Illustration / animation** (a re-render reuses the composition — cheap, no new AI gen,
-identical motion/layout):
-1. **Other languages** — same animation, translated copy, in more markets (re-render).
-2. **Different format** — re-encode a variant as `mp4`/`webm`/`gif`/`png` poster (re-render).
-3. **Add context & regenerate** — fold new direction into the brief → fresh generation.
-
-Re-render (1 & 2) goes **directly to the moderator**: `POST $MODERATOR_BASE/rerender` with the
-flat ReRenderBrief `{requestId, variant, markets, format}` and `Authorization: Bearer $MODERATOR_TOKEN`
-(→ 202 `{renderId}`) → poll `GET $MODERATOR_BASE/jobs/<renderId>` (send the bearer) → download each
-market's public S3 URL. Use the ORIGINAL `requestId` + the `variant` key from `outputs.videos`.
-
-**Image** — there is **no image re-render**. Photoreal images carry no rendered text, and
-`image-download` only serves the already-generated file. So:
-1. **Other markets** — a different `market` is a **brand-new generation**, not a translation:
-   `market` (+ the showroom prefix) drives the persona's ethnicity/locale (see the `uds-image`
-   ethnicity rules), so the person/scene WILL differ. **Notify the user it's a fresh image
-   before regenerating.**
-2. **Different format** — image-svc returns PNG; other containers aren't a server feature
-   (only a new generation changes output). Don't fake a re-render.
-3. **Add context & regenerate** — augment the brief → fresh generation.
-
-Any "regenerate" (image markets, or add-context for either type) re-runs the normal submit
-path with a NEW `requestId` and an adjusted brief — warn that it's a full generation (minutes,
-and a genuinely new result).
-
-Never invent palette hex or brand facts — read them from the uds-style-guide skill.
+Before submitting, show one plain line (destination, canvas, still or animated, and the copy or
+subject), then the payload JSON. On a small canvas, name the body's verb or result that will drive
+the picture; do not promise a layout or particular labels beyond section 2, since the planner
+picks them. Let the person change anything.
