@@ -28,7 +28,7 @@ brief's verbatim heading/subheading/description AND never a marketing headline/s
 example above names the *message to convey*, not text to reproduce. Free-form (unmarked) requests
 are unaffected.
 
-A good `feature` states, in this order, only what applies:
+A good image `feature` states, in this order, only what applies (an illustration `feature` follows its own bullet below):
 1. **Focal subject** — name it concretely (not "a scene" but "a small bakery storefront at
    dawn"). One subject; resolve vague nouns into specifics.
 2. **Composition** — framing, where the subject sits, and any negative space (mirror
@@ -105,10 +105,23 @@ Per-generator hazards to OMIT:
     generator was separately told to ignore. State the focal subject, the action, the setting,
     the composition intent (which side stays calm, how much of the frame the subject fills) and
     what the asset must communicate — then stop.
-- **illustration** `feature`: follow the request's FIDELITY line (stated in the task). Low (default):
-  ONE product frame, the single feature to highlight and its floating element, placeholder
-  structure around it — never enumerate navigation items, KPI cards, data rows or panels. High: a
-  believable real screen — layout, realistic labels and sample data, the one interaction to show.
+- **illustration** `feature` describes the FEATURE, not the composition: agent-svc's skills draw
+  the frame, the layout, the colours and the motion. State only what applies, in the request's own
+  words where it has them:
+  1. the product by its real name and the frame it shows (an app window, a browser, a phone);
+  2. the ONE feature: what acts and what results (in an animation, the action, then its result);
+  3. the real words the asset must show, verbatim and in the request's language: a literal
+     prompt, a button label, a named item or status;
+  4. anything the request explicitly demands (a named integration, a specific screen).
+
+  Follow the request's FIDELITY line (stated in the task). Low (default): placeholder structure
+  around that one feature — never enumerate navigation items, KPI cards, data rows or panels.
+  High: a believable real screen — name its regions, realistic labels and sample data, the one
+  interaction to show. Do NOT write positions or placement (top, left, centred, below, beside,
+  overlapping), sizes or proportions, colours, gradients or fonts, mood adjectives, or motion
+  timing, easing, staggers or beat order — only a sentence another line of this prompt requires
+  (the SMALL-FORMAT, WIDE CANVAS or TALL CANVAS line, where an inline image sits). Aim for ~600
+  characters.
   On a SMALL canvas the highlight moment decides the layout instead (uds-wireframe
   `shared/small-format.md`). On a SMALL canvas the feature opens with the "Highlight moment:"
   sentence from that rule, and nothing describes a product window. Never a whole frame centred
