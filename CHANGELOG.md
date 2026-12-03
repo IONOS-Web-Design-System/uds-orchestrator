@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.11.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.10.0...v3.11.0) (2026-12-03)
+
+
+### Features
+
+* **imagine:** ask for the copy beside the asset for every illustration request, not only small canvases ([2c673ec](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2c673ecad557ea2a1c1f78b7bf7fad5bacc2d29b))
+* **imagine:** collect the person's words instead of writing the brief; a helper script does the calls ([e0684d4](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/e0684d488467499267fbe7b525691ede76e34487))
+* **planner:** an illustration feature names the feature, not the composition ([dd038af](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/dd038af756f03a6512b51ab5a3fb3a3dbb1b421d))
+* streamline illustration briefs — /imagine keeps the person's words, the planner names the feature not the composition ([83e1a1e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/83e1a1ec3e39869fa78ae4572de2955cbbeb6515))
+
 ## [3.10.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.9.0...v3.10.0) (2026-12-02)
 
 
