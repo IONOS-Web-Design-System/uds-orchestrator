@@ -688,6 +688,11 @@ const IONOS_LARGE_REPLACES = [
   'uds-wireframe/rules/shared/placeholder-bars.md', 'uds-wireframe/rules/ionos/feature-pop-out.md',
   'uds-wireframe/rules/ionos/ai-animations.md', 'uds-ui-core/rules/shared/frame-anatomy.md',
   'uds-ui-core/rules/shared/wide-format.md', 'uds-ui-core/rules/ionos/product-frame-color.md',
+  // The hybrid embed geometry (the rule's own hybrid section places the photo); embed-inline-asset.md stays.
+  'uds-ui-core/rules/shared/embed-preamble.md', 'uds-ui-core/rules/shared/embed-image-backdrop-full.md',
+  'uds-ui-core/rules/shared/embed-image-backdrop-pointer.md', 'uds-ui-core/rules/shared/embed-color-harmony.md',
+  'uds-ui-core/rules/shared/embed-floating-intersect.md', 'uds-ui-core/rules/shared/embed-interface-asset.md',
+  'uds-ui-core/rules/ionos/image-backdrop.md',
 ];
 const IONOS_LARGE_FRONTMATTER =
   `---\nsmall: false\nstyles: [plain, opaque-embed]\nrequires: [templates]\nreplaces: [${IONOS_LARGE_REPLACES.join(', ')}]\n---`;

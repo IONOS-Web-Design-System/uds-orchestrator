@@ -2,7 +2,7 @@
 small: false
 styles: [plain, opaque-embed]
 requires: [templates]
-replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/shared/placeholder-bars.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-ui-core/rules/ionos/product-frame-color.md]
+replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/shared/placeholder-bars.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/embed-preamble.md, uds-ui-core/rules/shared/embed-image-backdrop-full.md, uds-ui-core/rules/shared/embed-image-backdrop-pointer.md, uds-ui-core/rules/shared/embed-color-harmony.md, uds-ui-core/rules/shared/embed-floating-intersect.md, uds-ui-core/rules/shared/embed-interface-asset.md, uds-ui-core/rules/ionos/image-backdrop.md]
 ---
 
 # IONOS large format — two board layouts from `MomentLayout`
@@ -10,8 +10,8 @@ replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rule
 ## 1. When it applies
 
 IONOS low-fidelity illustrations with a side > 512px (not the stage, a device screen or a Figma
-reconstruction), plain or with a hybrid photo. There is no product frame, sidebar or skeleton page:
-the picture is the brief's key moment on a few IONOS pieces, as on the designer boards.
+reconstruction), plain or with a hybrid photo. No product frame, sidebar or skeleton page: the
+brief's key moment on a few IONOS pieces, as on the designer boards.
 `MomentLayout` owns the arrangement per canvas shape, the canvas (navy #0B2A63, or nothing when
 transparent), the z-order and every entrance; you pick the layout and fill its slots.
 
@@ -51,8 +51,8 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request; MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
 - Condensed window: the site's or product's name (12px, 600), one photo or block (radius 8, about
-  half the width), 3–4 `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`). Never a sidebar,
-  navigation, menu or rows of content.
+  half the width), 3–4 `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`). No sidebar,
+  navigation, menu or content rows.
 - `FocusCard` (`ai`, `width={b.w}`, `height={b.h}`, padding 20, gap 12) is a fixed box that clips:
   fit the content to it (fewer rows), never a taller card. Inside, in this order:
   - a head row, 36px high: a 36px `var(--surface-subtlest)` disc with the initials or a filled icon,
@@ -60,7 +60,9 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
   - then one block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
     `ChatBubble`s (`maxWidth={b.w - 40}`, 43px a line; `from="self"` the person, `from="ai"` the
-    AI's reply, last), or an `IllustrationButton size="m"` when the moment is a press.
+    AI's reply, last), or an `IllustrationButton size="m"` when the moment is a press, or one kit
+    control (`KitSwitch`, `KitCheckbox`, `KitProgress`… from `./kit`) when no IONOS piece shows the
+    moment: the kit's own component, never hand-built.
   - 300 × 150 holds the head row + one block (or two one-line bubbles); 335 × 206 the head row + two
     one-line bubbles. A claim card: the object's head row (no pill; a listed `certificate-*` icon the
     copy names takes the disc's place), then the claim as `StatusPill size="l" tone="success"`.
@@ -88,7 +90,7 @@ import { FocusCard } from './uds/ionos/FocusCard';
   marker="badge" badgeSrc={staticFile('ai-badge-l-aus.png')} />
 ```
 
-`HeadRow` is your own small component (section 3's head row). Every visible word comes from
+`HeadRow`: your own component (section 3's head row). Every visible word comes from
 `texts.*`, sample content too, so a market re-render translates it. A still: `still` on
 `MomentLayout`, and `shimmer={0}` on `InlineAiThinking` and an AI `ChatBubble`.
 
@@ -105,7 +107,7 @@ animates: no entrance, loop, transform or CSS animation of your own.
 
 ## 6. Labels
 
-Claims, counts, statuses and outcome phrases appear only as the copy's own words, verbatim: the
+Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim: the
 `StatusPill` label, the result card's title and subtitle (the body's outcome phrase, split at its
 natural break), a site or product the copy names. Inside the focused card plausible sample content
 may fill what the copy implies: a contact's name and address, a short chat exchange, a file name,
@@ -127,11 +129,13 @@ and one result card.
 
 ## 8. Hybrids, client sites, transparent
 
-- A hybrid's generated photo (`staticFile`, `objectFit: 'cover'`, never redrawn) is the main frame
-  window's photo, or in floating elements the context: a radius-16 photo filling the context box.
-  Never full-bleed, never in the focused card; this replaces the embed contract's geometry here.
-- A client's site (the CLIENT SITE line): the browser window's content is the customer's site as
-  that line says; the window, the focused card and the pieces stay IONOS.
+- A hybrid (`[HYBRID EMBED CONTRACT]`, whatever its `Style:`): the photo is the offered asset file,
+  `<Img src={staticFile('<slug>.<format>')}>` with `objectFit: 'cover'`, its focal subject in view,
+  never redrawn, keyed or masked. Every embed style means this placement here: inside the main frame
+  (the window's photo, radius 8) or, in floating elements, the context card (radius 16, filling the
+  box). Never full-bleed or the canvas, never inside the focused card.
+- A client's site (the CLIENT SITE line): the browser window's content follows that line; the
+  window, the focused card and the pieces stay IONOS.
 - Transparent (`transparent`, or the "Transparent background." cue): pass `transparent` to
   `MomentLayout` (it paints nothing); the pieces keep their own shadows; add no background.
 
@@ -140,10 +144,8 @@ and one result card.
 - A product window with a sidebar, navigation or skeleton page; the old frame beside these pieces.
 - `KitSkeleton`; a hand-built focused card, window, prompt pill or badge; a `PromptWindow` of your
   own (the prompt layout draws it).
-- Your own canvas background, positions, scale or entrances around the pieces.
 - Two AI markers; a marker, glow or AI gradient on a non-AI feature.
-- A result card outside floating elements; a second focused card, pill or result card.
-- An invented count, claim, price or outcome; the heading or body sentence in the asset.
+- A second focused card, pill or result card; an invented count, claim or outcome.
 
 ## 10. The planner sentence
 
@@ -155,10 +157,9 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 
 - Layout: the section 2 test. Codegen maps it: floating elements → `layout="floating"`, main
   frame → `layout="frame"`, phone frame → `layout="phone"`, prompt → `layout="prompt"`.
-- `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the prompt pill
-  and its request). `<context>`: the light card, the browser window and its domain, the app window
-  of the named product, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`,
-  floating elements only.
+- `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the pill and its
+  request). `<context>`: the light card, the browser window and its domain, the product's app
+  window, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `labels`: section 6's verbatim words; sample content is not a label.
 
 Examples (the boards):
