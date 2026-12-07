@@ -62,4 +62,13 @@ describe('InlineAiThinking', () => {
     const el = InlineAiThinking({ focused: false, badgeSrc: 'badge.png' }) as StyledEl;
     expect(ofType(el, BadgeSlot)).toHaveLength(0);
   });
+
+  it('default height stays 71 (small format unchanged)', () => {
+    expect((InlineAiThinking({ focused: false }) as StyledEl).props.style?.height).toBe(71);
+  });
+  it('compact is the board KI-Bereich: 62 high, frame follows', () => {
+    const el = InlineAiThinking({ focused: false, compact: true }) as StyledEl;
+    expect(el.props.style?.height).toBe(62);
+    expect(ofType(el, DashedAiFrame)[0].props.height).toBe(62);
+  });
 });
