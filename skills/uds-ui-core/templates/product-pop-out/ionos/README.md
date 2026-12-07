@@ -139,6 +139,18 @@ label on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma
 The pill and the result card do not animate: they enter through a wrapping `div`. The ellipsis is not captured in agent-svc's SVG tier (known).
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
+`MomentLayout` (canvases larger than 512 px; spec 2026-12-07 §5.2–5.4) is the designer boards `765:6226` (floating
+elements) and `765:6210` (main frame + highlighting element) plus two variants of the frame layout, `phone` (a portrait
+phone as the frame, `PHONE_ASPECT` 0.49) and `prompt` (the generated site behind, the IONOS `prompt-simple` popping out
+of its lower-left edge). It owns the canvas (`#0B2A63`, or `transparent`), the virtual board scaled and centred on the
+canvas (`momentPlacement`, `momentGeometry.ts`), the arrangement per canvas shape, the z-order (context → focus → result
+→ badge; the pill on top) and every entrance; each slot callback gets its box in board px and draws the content only.
+Entrances (`momentEntrance`, shares of the clip): context fades 0–15 %; the focus card rises 24 px and fades 10–25 %,
+the one overshoot (out-back, 2.4 px past rest once); the badge scales 0.6 → 1 and fades 18–28 %; the result card rises
+12 px and fades 60–70 %, after the moment's result beat. `prompt`: the pill rises 60 px 0–11 %, types 10–34 %, then the
+site fades and rises 14 px 40–52 %; no badge (the send button is the marker). From 70 % and on a still every piece is
+at rest. `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), a
+fixed box that clips longer copy.
 
 | Template | Props | Figma node |
 |---|---|---|
@@ -153,3 +165,5 @@ is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 | `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market), `shimmer?` (ai; omit: dots → grow → stream; `0`: the sheet; `1`: the dots), `start?` (ai; the thinking beat's start, 0.15) | `834:19622` (self `770:9552`, ai `770:9550`) |
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |
+| `FocusCard` | `ai`, `width`, `height` (the layout's focus box), `children?` | `765:6226` / `765:6210` (the focused card) |
+| `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?` | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
