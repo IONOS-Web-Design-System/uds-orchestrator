@@ -86,6 +86,15 @@
  *       AppWindow and DeviceApp type `layout` with them.
  *       R29: that type is read inside the exported signature only (balanced parentheses); the canvas source is named for
  *       `canvasHeight`; 765:6226's labels are the focus title plus its result card's title and subtitle (the label cap).
+ *   (k) the IONOS large-format rule `rules/ionos/large-format.md` (spec 2026-12-07 §5.5) exists and opens with exactly
+ *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
+ *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
+ *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
+ *       It stays at or under 12,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
+ *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
+ *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
+ *       moderator's outcome check reads), and it maps each layout name to its `MomentLayout` prop.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -544,7 +553,9 @@ for (const name of ['uds-ui-core/rules/shared/frame-anatomy.md', 'uds-wireframe/
 const AI_ANIMATIONS = join(WIREFRAME_RULES, 'ionos', 'ai-animations.md');
 const AI_ANIMATIONS_COPY = join(WIREFRAME_RULES, 'ionos', 'ai-animations-small-composite.md');
 const AI_ANIMATIONS_COPY_STYLES = ['product-pop-out', 'device-mockup', 'reconstruct', 'bare-interface'];
-/** agent-svc `parseRuleScope`, the five keys it reads (any other frontmatter line is no scope). */
+/** agent-svc `parseRuleScope`, the five keys it reads (any other frontmatter line is no scope). The newer
+ *  `requires`/`replaces` keys (agent-svc, IONOS large format) are deliberately not read here: they never narrow the
+ *  scope, and (k) pins them as exact frontmatter text. */
 function ruleScope(text) {
   const fm = text.match(FM)?.[1];
   if (fm === undefined) return null;
@@ -667,6 +678,82 @@ if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE
   }
 }
 
+// ── (k): the IONOS large-format rule ────────────────────────────────────────
+// Spec 2026-12-07 §5.5/§5.6. The frontmatter is an interface: agent-svc (Task 5) reads `requires`/`replaces`, the
+// moderator (Task 9) gates on the file, both inline it. Its body is the planner's and codegen's only large-format text.
+const IONOS_LARGE_RULE = join(WIREFRAME_RULES, 'ionos', 'large-format.md');
+const IONOS_LARGE_REPLACES = [
+  'uds-wireframe/rules/shared/demonstration-frame.md', 'uds-wireframe/rules/shared/floating-card.md',
+  'uds-wireframe/rules/shared/constrained-viewport.md', 'uds-wireframe/rules/shared/connector-line.md',
+  'uds-wireframe/rules/shared/placeholder-bars.md', 'uds-wireframe/rules/ionos/feature-pop-out.md',
+  'uds-wireframe/rules/ionos/ai-animations.md', 'uds-ui-core/rules/shared/frame-anatomy.md',
+  'uds-ui-core/rules/shared/wide-format.md', 'uds-ui-core/rules/ionos/product-frame-color.md',
+];
+const IONOS_LARGE_FRONTMATTER =
+  `---\nsmall: false\nstyles: [plain, opaque-embed]\nrequires: [templates]\nreplaces: [${IONOS_LARGE_REPLACES.join(', ')}]\n---`;
+const IONOS_LARGE_MAX_BYTES = 12000;
+/** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
+const IONOS_LARGE_CANVAS = '#0B2A63';
+const IONOS_LARGE_SENTENCE =
+  'IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> over <context> [with <result>]; ' +
+  "the moment: <what acts> (AI|brand); labels: <the copy's words, or none>.";
+/** Each planner layout name and the `MomentLayout` prop it maps to. */
+const IONOS_LARGE_LAYOUTS = [
+  ['floating elements', 'layout="floating"'], ['main frame', 'layout="frame"'],
+  ['phone frame', 'layout="phone"'], ['prompt', 'layout="prompt"'],
+];
+const IONOS_LARGE_BOARDS = ['765:6226', '765:6210'];
+let largeBytes = null;
+if (!existsSync(IONOS_LARGE_RULE)) {
+  fail('k', `${rel(IONOS_LARGE_RULE)} is missing`);
+} else {
+  const text = readFileSync(IONOS_LARGE_RULE, 'utf8');
+  largeBytes = Buffer.byteLength(text, 'utf8');
+  if (!text.startsWith(`${IONOS_LARGE_FRONTMATTER}\n`)) {
+    fail('k', `${rel(IONOS_LARGE_RULE)} does not open with exactly ${JSON.stringify(IONOS_LARGE_FRONTMATTER)}`);
+  }
+  const want = { styles: ['plain', 'opaque-embed'], small: false };
+  if (JSON.stringify(ruleScope(text)) !== JSON.stringify(want)) {
+    fail('k', `${rel(IONOS_LARGE_RULE)}'s scope is ${JSON.stringify(ruleScope(text))}, not ${JSON.stringify(want)}`);
+  }
+  for (const path of IONOS_LARGE_REPLACES) {
+    if (!existsSync(join(SKILLS, ...path.split('/')))) fail('k', `${rel(IONOS_LARGE_RULE)} replaces ${path}, which does not exist`);
+  }
+  if (largeBytes > IONOS_LARGE_MAX_BYTES) fail('k', `${rel(IONOS_LARGE_RULE)} is ${largeBytes} bytes (budget: ${IONOS_LARGE_MAX_BYTES})`);
+  for (const m of text.matchAll(HEX)) {
+    if (m[0].toUpperCase() !== IONOS_LARGE_CANVAS) {
+      fail('k', `${rel(IONOS_LARGE_RULE)}:${text.slice(0, m.index).split('\n').length} carries hex ${m[0]} (only the canvas ${IONOS_LARGE_CANVAS})`);
+    }
+  }
+  const lines = text.split('\n');
+  if (!lines.includes(IONOS_LARGE_SENTENCE)) {
+    fail('k', `${rel(IONOS_LARGE_RULE)} lacks the IONOS large planner sentence verbatim, on a line of its own`);
+  }
+  const flat = text.replace(/\s+/g, ' ');
+  for (const [name, prop] of IONOS_LARGE_LAYOUTS) {
+    if (!flat.includes(`${name} → \`${prop}\``)) fail('k', `${rel(IONOS_LARGE_RULE)} does not map ${JSON.stringify(name)} to \`${prop}\` ("${name} → \`${prop}\`")`);
+  }
+  if (!text.includes('ai-badge-l-aus.png')) fail('k', `${rel(IONOS_LARGE_RULE)} does not name the large legs' ai-badge, ai-badge-l-aus.png`);
+  if (/ai-badge-[ms]-aus/.test(text)) fail('k', `${rel(IONOS_LARGE_RULE)} names a small ai-badge (large legs ship ai-badge-l-aus)`);
+  if (text.includes('illustration-pieces')) fail('k', `${rel(IONOS_LARGE_RULE)} names illustration-pieces.md (small only; never inlined here)`);
+  // The examples: exactly the two boards, each a full large sentence; "result card" only as the ResultCard piece.
+  const start = text.indexOf('Examples (the boards):');
+  const listed = start < 0 ? [] : text.slice(start).split('\n').filter((l) => l.startsWith('- '));
+  const nodes = listed.map((l) => l.match(/^- \*\*(\d+:\d+)\*\* \(/)?.[1] ?? null);
+  if (JSON.stringify(nodes) !== JSON.stringify(IONOS_LARGE_BOARDS)) {
+    fail('k', `${rel(IONOS_LARGE_RULE)}'s examples are ${JSON.stringify(nodes)}, not exactly the boards ${JSON.stringify(IONOS_LARGE_BOARDS)} ("- **<node>** (…)" lines after "Examples (the boards):")`);
+  }
+  for (const l of listed) {
+    if (!l.includes('→ IONOS large moment (')) fail('k', `${rel(IONOS_LARGE_RULE)}: example ${JSON.stringify(l.slice(0, 40))} is not "→ IONOS large moment (…"`);
+    const uses = l.match(/result card/gi)?.length ?? 0;
+    const piece = l.match(/the result card "[^"]+" \/ "[^"]+"/g)?.length ?? 0;
+    if (uses > piece) fail('k', `${rel(IONOS_LARGE_RULE)}: an example says "result card" for something other than the ResultCard piece (${JSON.stringify(l.slice(0, 40))}…)`);
+  }
+  if (!(listed[0] ?? '').includes('the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"')) {
+    fail('k', `${rel(IONOS_LARGE_RULE)}: 765:6226 does not show its result card ("312 Mails beantwortet" / "94 warten auf Ihre Freigabe")`);
+  }
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -676,4 +763,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(j) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(k) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, IONOS large rule ${largeBytes} bytes, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
