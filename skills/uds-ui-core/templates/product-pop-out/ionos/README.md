@@ -159,7 +159,7 @@ fixed box that clips longer copy.
 | `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, `fidelity?` (`'low'` default), then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
-| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet) | `770:9557`, focused `770:9554` |
+| `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `compact?` (opt-in: 62 high, the large-format board's KI-Bereich; default 71) | `770:9557`, focused `770:9554` |
 | `AiTile` | `size` (`'m' \| 'l'`), `label`, `icon?`, `lang?` (omit: the market) | `765:741` (M `765:742`, L `765:746`) |
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |
 | `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market), `shimmer?` (ai; omit: dots → grow → stream; `0`: the sheet; `1`: the dots), `start?` (ai; the thinking beat's start, 0.15) | `834:19622` (self `770:9552`, ai `770:9550`) |

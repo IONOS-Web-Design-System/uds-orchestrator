@@ -37,7 +37,9 @@ describe('MOMENT_ARRANGEMENTS', () => {
       context: { x: 70, y: 45, w: Math.round(315 * PHONE_ASPECT), h: 315 }, focus: { x: 185, y: 150, w: 300, h: 150 },
       badge: { x: 465, y: 130, w: 40, h: 40 },
     });
-    expect(MOMENT_ARRANGEMENTS.prompt.fourThree.prompt).toEqual({ left: 40, bottom: 405 - 275 - 56, width: 330 });
+    expect(MOMENT_ARRANGEMENTS.prompt.fourThree.prompt).toMatchObject({ left: 40, width: 330 });
+    // the real pill (330 * 56 / 440 = 42 high) centred on the mockup pill's centre line (275 + 28)
+    expect(MOMENT_ARRANGEMENTS.prompt.fourThree.prompt!.bottom).toBeCloseTo(405 - 275 - 28 - (330 * 28) / 440, 9); // 81
     expect(MOMENT_ARRANGEMENTS.prompt.fourThree.context).toEqual({ x: 150, y: 70, w: 335, h: 230 });
     expect(MOMENT_ARRANGEMENTS.prompt.fourThree.focus).toBeUndefined();
     expect(MOMENT_ARRANGEMENTS.prompt.fourThree.result).toBeUndefined();
@@ -72,11 +74,11 @@ const ROWS: [MomentKind, MomentFamily, number, number, R, R | undefined, R | und
   ['phone', 'fourThree', 540, 405, r(70, 45, 154, 315), r(185, 150, 300, 150), undefined, r(465, 130, 40, 40), undefined],
   ['phone', 'square', 480, 467, r(45, 70, 157, 320), r(145, 190, 300, 150), undefined, r(425, 170, 40, 40), undefined],
   ['phone', 'tall', 400, 600, r(50, 100, 157, 320), r(60, 330, 300, 150), undefined, r(340, 310, 40, 40), undefined],
-  ['prompt', 'board', 618, 285, r(240, 20, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 29, width: 360 }],
-  ['prompt', 'landscape', 618, 348, r(230, 56, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 56, width: 360 }],
-  ['prompt', 'fourThree', 540, 405, r(150, 70, 335, 230), undefined, undefined, undefined, { left: 40, bottom: 74, width: 330 }],
-  ['prompt', 'square', 480, 467, r(110, 103, 335, 230), undefined, undefined, undefined, { left: 30, bottom: 103, width: 320 }],
-  ['prompt', 'tall', 400, 600, r(40, 172, 335, 230), undefined, undefined, undefined, { left: 25, bottom: 172, width: 330 }],
+  ['prompt', 'board', 618, 285, r(240, 20, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 285 - 200 - 28 - (360 * 28) / 440, width: 360 }],
+  ['prompt', 'landscape', 618, 348, r(230, 56, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 348 - 236 - 28 - (360 * 28) / 440, width: 360 }],
+  ['prompt', 'fourThree', 540, 405, r(150, 70, 335, 230), undefined, undefined, undefined, { left: 40, bottom: 405 - 275 - 28 - (330 * 28) / 440, width: 330 }],
+  ['prompt', 'square', 480, 467, r(110, 103, 335, 230), undefined, undefined, undefined, { left: 30, bottom: 467 - 308 - 28 - (320 * 28) / 440, width: 320 }],
+  ['prompt', 'tall', 400, 600, r(40, 172, 335, 230), undefined, undefined, undefined, { left: 25, bottom: 600 - 372 - 28 - (330 * 28) / 440, width: 330 }],
 ];
 
 describe('the approved table, row by row', () => {
@@ -87,7 +89,10 @@ describe('the approved table, row by row', () => {
     expect(a.focus).toEqual(focus);
     expect(a.result).toEqual(result);
     expect(a.badge).toEqual(badge);
-    expect(a.prompt).toEqual(pill);
+    if (pill) {
+      expect(a.prompt).toMatchObject({ left: pill.left, width: pill.width });
+      expect(a.prompt!.bottom).toBeCloseTo(pill.bottom, 9); // unrounded: the pill's centre on the mockup's centre line
+    } else expect(a.prompt).toBeUndefined();
   });
 });
 

@@ -150,16 +150,16 @@ describe('MomentLayout: the marker', () => {
 describe('MomentLayout: the prompt layout', () => {
   const pw = (root: StyledEl) => walk(root).filter((n) => n.type === PromptWindow);
 
-  test('prompt layout renders the IONOS prompt-simple at the arrangement', () => {
+  test('prompt layout renders the IONOS prompt-simple at the arrangement', () => { // bottom 81: centred on the mockup pill
     clock.frame = 149;
     const root = tree(full('prompt'));
     const [win, ...more] = pw(root);
     expect(more).toHaveLength(0);
-    expect(win!.props).toMatchObject({ variant: 'prompt-simple', brand: 'ionos', left: 40, bottom: 74, width: 330, promptText: TEXT });
+    expect(win!.props).toMatchObject({ variant: 'prompt-simple', brand: 'ionos', left: 40, bottom: 81, width: 330, promptText: TEXT });
     // inside the scaled board, so its board-px geometry scales with the pieces
     expect(walk(board(root))).toContain(win);
     const markup = html(full('prompt'));
-    expect(markup).toContain('left:40px;bottom:74px');
+    expect(markup).toContain('left:40px;bottom:81px');
     expect(markup).toContain('max-width:330px');
   });
 

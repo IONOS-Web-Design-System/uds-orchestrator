@@ -57,11 +57,14 @@ function phone(board: Board, c: Pt, h: number, f: Pt): MomentArrangement {
   };
 }
 
+/** The mockup pill is 56 high at any width; the real prompt-simple is `width * 56 / 440` (PromptWindow derives it).
+ *  `top` is the mockup pill's top, so the real pill is centred on the mockup pill's centre line (top + 28):
+ *  bottom = board.h - top - 28 - pillHeight / 2, unrounded. */
 function prompt(board: Board, c: Pt, left: number, top: number, width: number): MomentArrangement {
   return {
     board: { w: board[0], h: board[1] },
     context: { x: c[0], y: c[1], w: 335, h: 230 },
-    prompt: { left, bottom: board[1] - top - 56, width },
+    prompt: { left, bottom: board[1] - top - 28 - (width * 56) / 440 / 2, width },
   };
 }
 
