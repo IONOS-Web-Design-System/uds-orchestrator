@@ -1,7 +1,7 @@
 import { describe, it, expect, test } from 'vitest';
 import {
   MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, PHONE_ASPECT, momentFamily, momentPlacement,
-  type MomentKind, type Rect,
+  type MomentFamily, type MomentKind, type Rect,
 } from '../../ionos/momentGeometry';
 
 describe('momentFamily', () => {
@@ -49,6 +49,45 @@ describe('MOMENT_ARRANGEMENTS', () => {
     for (const kind of ['frame', 'phone', 'prompt'] as const)
       for (const f of MOMENT_FAMILIES) expect(MOMENT_ARRANGEMENTS[kind][f].result).toBeUndefined();
     for (const f of MOMENT_FAMILIES) expect(MOMENT_ARRANGEMENTS.floating[f].result).toBeDefined();
+  });
+});
+
+// Every row of the approved table as LITERAL numbers (never derived from the builders).
+// [kind, family, boardW, boardH, context{x,y,w,h}, focus{x,y,w,h}, result{x,y,w,h}|undefined, badge{x,y,w,h}, prompt{left,bottom,width}]
+type R = { x: number; y: number; w: number; h: number };
+const r = (x: number, y: number, w: number, h: number): R => ({ x, y, w, h });
+const ROWS: [MomentKind, MomentFamily, number, number, R, R | undefined, R | undefined, R | undefined, { left: number; bottom: number; width: number } | undefined][] = [
+  ['floating', 'board', 618, 285, r(51, 36, 220, 92), r(255, 64, 300, 150), r(92, 191, 272, 54), r(535, 44, 40, 40), undefined],
+  ['floating', 'landscape', 618, 348, r(51, 68, 220, 92), r(255, 96, 300, 150), r(92, 223, 272, 54), r(535, 76, 40, 40), undefined],
+  ['floating', 'fourThree', 480, 360, r(25, 60, 220, 92), r(135, 120, 300, 150), r(45, 246, 272, 54), r(415, 100, 40, 40), undefined],
+  ['floating', 'square', 480, 467, r(30, 113, 220, 92), r(140, 173, 300, 150), r(50, 299, 272, 54), r(420, 153, 40, 40), undefined],
+  ['floating', 'tall', 400, 600, r(25, 170, 220, 92), r(55, 250, 300, 150), r(25, 377, 272, 54), r(335, 230, 40, 40), undefined],
+  ['frame', 'board', 618, 285, r(35, 55, 240, 174), r(247, 40, 335, 206), undefined, r(562, 20, 40, 40), undefined],
+  ['frame', 'landscape', 618, 348, r(35, 96, 240, 174), r(247, 81, 335, 206), undefined, r(562, 61, 40, 40), undefined],
+  ['frame', 'fourThree', 540, 405, r(25, 54, 240, 174), r(160, 144, 335, 206), undefined, r(475, 124, 40, 40), undefined],
+  ['frame', 'square', 480, 467, r(25, 70, 240, 174), r(100, 190, 335, 206), undefined, r(415, 170, 40, 40), undefined],
+  ['frame', 'tall', 400, 600, r(20, 132, 240, 174), r(30, 262, 335, 206), undefined, r(345, 242, 40, 40), undefined],
+  ['phone', 'board', 618, 285, r(110, 18, 123, 250), r(215, 80, 300, 150), undefined, r(495, 60, 40, 40), undefined],
+  ['phone', 'landscape', 618, 348, r(110, 24, 147, 300), r(220, 120, 300, 150), undefined, r(500, 100, 40, 40), undefined],
+  ['phone', 'fourThree', 540, 405, r(70, 45, 154, 315), r(185, 150, 300, 150), undefined, r(465, 130, 40, 40), undefined],
+  ['phone', 'square', 480, 467, r(45, 70, 157, 320), r(145, 190, 300, 150), undefined, r(425, 170, 40, 40), undefined],
+  ['phone', 'tall', 400, 600, r(50, 100, 157, 320), r(60, 330, 300, 150), undefined, r(340, 310, 40, 40), undefined],
+  ['prompt', 'board', 618, 285, r(240, 20, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 29, width: 360 }],
+  ['prompt', 'landscape', 618, 348, r(230, 56, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 56, width: 360 }],
+  ['prompt', 'fourThree', 540, 405, r(150, 70, 335, 230), undefined, undefined, undefined, { left: 40, bottom: 74, width: 330 }],
+  ['prompt', 'square', 480, 467, r(110, 103, 335, 230), undefined, undefined, undefined, { left: 30, bottom: 103, width: 320 }],
+  ['prompt', 'tall', 400, 600, r(40, 172, 335, 230), undefined, undefined, undefined, { left: 25, bottom: 172, width: 330 }],
+];
+
+describe('the approved table, row by row', () => {
+  test.each(ROWS)('%s / %s', (kind, family, bw, bh, context, focus, result, badge, pill) => {
+    const a = MOMENT_ARRANGEMENTS[kind][family];
+    expect(a.board).toEqual({ w: bw, h: bh });
+    expect(a.context).toEqual(context);
+    expect(a.focus).toEqual(focus);
+    expect(a.result).toEqual(result);
+    expect(a.badge).toEqual(badge);
+    expect(a.prompt).toEqual(pill);
   });
 });
 
