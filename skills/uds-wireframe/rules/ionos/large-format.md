@@ -2,7 +2,7 @@
 small: false
 styles: [plain, opaque-embed]
 requires: [templates]
-replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/shared/placeholder-bars.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/embed-preamble.md, uds-ui-core/rules/shared/embed-image-backdrop-full.md, uds-ui-core/rules/shared/embed-image-backdrop-pointer.md, uds-ui-core/rules/shared/embed-color-harmony.md, uds-ui-core/rules/shared/embed-floating-intersect.md, uds-ui-core/rules/shared/embed-interface-asset.md, uds-ui-core/rules/ionos/image-backdrop.md]
+replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/shared/placeholder-bars.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/embed-preamble.md, uds-ui-core/rules/shared/embed-image-backdrop-full.md, uds-ui-core/rules/shared/embed-image-backdrop-pointer.md, uds-ui-core/rules/shared/embed-color-harmony.md, uds-ui-core/rules/shared/embed-floating-intersect.md, uds-ui-core/rules/shared/embed-interface-asset.md, uds-ui-core/rules/ionos/image-backdrop.md, uds-ui-core/rules/shared/embed-inline-asset.md]
 ---
 
 # IONOS large format — two board layouts from `MomentLayout`
@@ -131,9 +131,9 @@ and one result card.
 
 - A hybrid (`[HYBRID EMBED CONTRACT]`, whatever its `Style:`): the photo is the offered asset file,
   `<Img src={staticFile('<slug>.<format>')}>` with `objectFit: 'cover'`, its focal subject in view,
-  never redrawn, keyed or masked. Every embed style means this placement here: inside the main frame
-  (the window's photo, radius 8) or, in floating elements, the context card (radius 16, filling the
-  box). Never full-bleed or the canvas, never inside the focused card.
+  never redrawn, keyed or masked, contained in its slot. Every embed style (inline-asset too) means
+  this placement here: the main frame window's photo (radius 8) or, in floating elements, the context
+  card (radius 16, filling the box). Never full-bleed or the canvas, never inside the focused card.
 - A client's site (the CLIENT SITE line): the browser window's content follows that line; the
   window, the focused card and the pieces stay IONOS.
 - Transparent (`transparent`, or the "Transparent background." cue): pass `transparent` to

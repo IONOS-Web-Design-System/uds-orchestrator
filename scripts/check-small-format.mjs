@@ -90,7 +90,7 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 12,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 12,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
@@ -688,15 +688,16 @@ const IONOS_LARGE_REPLACES = [
   'uds-wireframe/rules/shared/placeholder-bars.md', 'uds-wireframe/rules/ionos/feature-pop-out.md',
   'uds-wireframe/rules/ionos/ai-animations.md', 'uds-ui-core/rules/shared/frame-anatomy.md',
   'uds-ui-core/rules/shared/wide-format.md', 'uds-ui-core/rules/ionos/product-frame-color.md',
-  // The hybrid embed geometry (the rule's own hybrid section places the photo); embed-inline-asset.md stays.
+  // The hybrid embed geometry, inline-asset included (the rule's own hybrid section places the photo).
   'uds-ui-core/rules/shared/embed-preamble.md', 'uds-ui-core/rules/shared/embed-image-backdrop-full.md',
   'uds-ui-core/rules/shared/embed-image-backdrop-pointer.md', 'uds-ui-core/rules/shared/embed-color-harmony.md',
   'uds-ui-core/rules/shared/embed-floating-intersect.md', 'uds-ui-core/rules/shared/embed-interface-asset.md',
-  'uds-ui-core/rules/ionos/image-backdrop.md',
+  'uds-ui-core/rules/ionos/image-backdrop.md', 'uds-ui-core/rules/shared/embed-inline-asset.md',
 ];
 const IONOS_LARGE_FRONTMATTER =
   `---\nsmall: false\nstyles: [plain, opaque-embed]\nrequires: [templates]\nreplaces: [${IONOS_LARGE_REPLACES.join(', ')}]\n---`;
-const IONOS_LARGE_MAX_BYTES = 12000;
+// 12,000 -> 12,500 (controller ruling, Task 4 fix round 3: the replaced embed geometry moved into the rule).
+const IONOS_LARGE_MAX_BYTES = 12500;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 const IONOS_LARGE_SENTENCE =
