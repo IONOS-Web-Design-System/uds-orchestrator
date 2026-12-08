@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
-  CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint,
+  CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint, type CursorStop,
 } from '../../ionos/momentCursorMotion';
+import { MOMENT_REST_FROM } from '../../ionos/MomentLayout';
 
 // Round 2 §3.1 (spec 2026-12-08): IONOS large draws ONE natural cursor from a few points in the focused card's board px.
 // It enters from outside the card on a curve (the move curve, `Easing.bezier(0.45, 0, 0.55, 1)`, controller ruling
@@ -263,5 +264,118 @@ describe('cursorCarry', () => {
 
   test('nothing to carry without a down point', () => {
     expect(cursorCarry(CLICK, 100, D, ctx)).toBeNull();
+  });
+});
+
+// Fix (controller ruling 2026-12-08, Task 1 concern 3): arrivals are fitted into the clip. When the rest drift would end
+// after the Hold (MomentLayout's MOMENT_REST_FROM, 70 %), the arrivals compress proportionally so it ends by the Hold,
+// every travel still ≥ minTravelFrames; else by the last frame; and when not even that fits, the whole cursor plays
+// faster. No press, `done` or rest ever falls after the clip's last frame.
+describe('fitted into the clip', () => {
+  /** The frame the rest drift ends. */
+  const endOf = (stops: readonly CursorStop[]) => {
+    const l = stops.at(-1)!;
+    return (l.press === null ? l.arrive + CURSOR.hoverFrames : l.free) + CURSOR.restFrames;
+  };
+  /** Each point's deepest press over the clip's frames, and the frame it happens on. */
+  const deepest = (pts: readonly CursorPoint[], d: number) => pts.map((_, i) => {
+    let best = { press: 0, frame: -1 };
+    for (let f = 0; f < d; f++) {
+      const press = cursorPhases(pts, f, d)[i]!.press;
+      if (press > best.press) best = { press, frame: f };
+    }
+    return best;
+  });
+  /** The fewest frames one click needs: the shortest travel, the hover, the press, the rest drift (35). */
+  const ONE = CURSOR.minTravelFrames + CURSOR.hoverFrames + CURSOR.pressDown + CURSOR.pressUp;
+  const still = (pts: readonly CursorPoint[], d: number) => cursorPose(pts, 0, d, { ...ctx, still: true });
+  /** Every one-frame step inside a travel is at most a quarter of its distance. */
+  const noTeleport = (pts: readonly CursorPoint[], d: number) => {
+    const stops = cursorTimeline(pts, d);
+    for (let k = 0; k < stops.length; k++) {
+      const s = stops[k]!;
+      const from = k === 0 ? cursorPose(pts, s.start, d, ctx) : stops[k - 1]!;
+      for (let f = Math.ceil(s.start) + 1; f <= s.arrive; f++) {
+        expect(dist(cursorPose(pts, f, d, ctx), cursorPose(pts, f - 1, d, ctx)), `D=${d} @${f}`).toBeLessThanOrEqual(dist(from, s) / 4 + 1e-9);
+      }
+    }
+  };
+
+  test('a single click at 0.95 presses and rests before the last frame, by the Hold when the travel fits', () => {
+    const pts: CursorPoint[] = [{ x: 50, y: 60, at: 0.95, act: 'click' }];
+    const earliest = ONE + CURSOR.restFrames;
+    for (const d of [30, 45, 60, 90, 150, 240, 300, 450]) {
+      const stops = cursorTimeline(pts, d);
+      // in clip frames unless the clip is shorter than one click (D = 30: the cursor plays faster)
+      if (earliest <= d - 1) expect(endOf(stops), `D=${d}`).toBeLessThanOrEqual(d - 1);
+      const [press] = deepest(pts, d);
+      expect(press!.press, `D=${d}: the press happens inside the clip`).toBeGreaterThan(0.5);
+      if (earliest <= d - 1) expect(press!.press).toBe(1);
+      expect(press!.frame).toBeLessThan(d - 1);
+      expect(cursorPose(pts, d - 1, d, ctx), `D=${d}`).toEqual(still(pts, d));
+      expect(cursorPhases(pts, d - 1, d)).toEqual(cursorPhases(pts, 0, d, true));
+      if (earliest <= MOMENT_REST_FROM * d) {
+        const hold = MOMENT_REST_FROM * d;
+        expect(stops[0]!.arrive - stops[0]!.start, `D=${d}`).toBeGreaterThanOrEqual(CURSOR.minTravelFrames);
+        expect(endOf(stops), `D=${d}: rests by the Hold`).toBeLessThanOrEqual(hold);
+        expect(endOf(stops), `D=${d}: compressed no more than it needs`).toBeGreaterThan(hold - 1);
+        expect(cursorPose(pts, hold, d, ctx)).toEqual(still(pts, d));
+      }
+    }
+    // D = 240: arrives at 141 (0.5875), presses 147–158, rests at 168 = 0.7·D
+    expect(cursorTimeline(pts, D)[0]).toMatchObject({ arrive: 141, press: 147, free: 158 });
+  });
+
+  test('three points at 0.6/0.8/0.95 all press inside the clip, each travel ≥ 8 frames', () => {
+    const pts: CursorPoint[] = [0.6, 0.8, 0.95].map((at, k) => ({ x: 40 + 90 * k, y: 60 + 20 * k, at, act: 'click' as const }));
+    for (const d of [90, 150, 240, 300]) {
+      const stops = cursorTimeline(pts, d);
+      for (const [k, s] of stops.entries()) {
+        expect(s.arrive - s.start, `D=${d} #${k}`).toBeGreaterThanOrEqual(CURSOR.minTravelFrames);
+        expect(s.free, `D=${d} #${k}`).toBeLessThan(d - 1);
+        if (k > 0) expect(s.arrive).toBeGreaterThan(stops[k - 1]!.arrive);
+      }
+      const earliest = 3 * ONE + CURSOR.restFrames; // 85: fits the Hold from D ≈ 122
+      expect(endOf(stops), `D=${d}`).toBeLessThanOrEqual(earliest <= MOMENT_REST_FROM * d ? MOMENT_REST_FROM * d : d - 1);
+      for (const [i, p] of deepest(pts, d).entries()) expect(p, `D=${d} point ${i}`).toMatchObject({ press: 1 });
+      for (let i = 0; i < 3; i++) {
+        const first = Array.from({ length: d }, (_, f) => f).find((f) => cursorPhases(pts, f, d)[i]!.done);
+        expect(first, `D=${d} point ${i} done inside the clip`).toBeDefined();
+      }
+      expect(cursorPose(pts, d - 1, d, ctx)).toEqual(still(pts, d));
+      noTeleport(pts, d);
+    }
+  });
+
+  test('too many points for the clip: the whole cursor plays faster and still rests on the last frame', () => {
+    const pts: CursorPoint[] = Array.from({ length: 6 }, (_, k) => ({ x: 30 + 50 * k, y: 40 + 15 * k, at: 0.3 + 0.1 * k, act: 'click' as const }));
+    for (const d of [1, 30, 60, 90]) {
+      const stops = cursorTimeline(pts, d);
+      for (const s of stops) expect(s.free, `D=${d}`).toBeLessThanOrEqual(Math.max(0, d - 1) + 1e-9);
+      for (const [i, p] of deepest(pts, d).entries()) if (d >= 30) expect(p.press, `D=${d} point ${i}`).toBeGreaterThan(0.5);
+      expect(cursorPose(pts, d - 1, d, ctx), `D=${d}`).toEqual(still(pts, d));
+      expect(cursorPhases(pts, d - 1, d)).toEqual(cursorPhases(pts, 0, d, true));
+      for (let f = 0; f < d; f += 0.5) {
+        const p = cursorPose(pts, f, d, ctx);
+        for (const v of [p.x, p.y, p.scale, p.opacity]) expect(Number.isFinite(v), `D=${d} @${f}`).toBe(true);
+      }
+    }
+  });
+
+  test('any clip: the last frame is the still', () => {
+    const sets: CursorPoint[][] = [
+      CLICK,
+      [{ x: 50, y: 60, at: 1, act: 'click' }],
+      [{ x: 40, y: 60, at: 0.6, act: 'down' }, { x: 200, y: 70, at: 0.9, act: 'up' }],
+      [{ x: 40, y: 60, at: 0.9 }, { x: 120, y: 80, at: 0.2, act: 'click' }, { x: 200, y: 70, at: 0.99 }],
+    ];
+    for (const pts of sets) {
+      for (const d of [1, 2, 30, 45, 60, 90, 120, 150, 240, 300, 450]) {
+        expect(cursorPose(pts, d - 1, d, ctx), `${JSON.stringify(pts)} D=${d}`).toEqual(still(pts, d));
+        expect(cursorPhases(pts, d - 1, d), `${JSON.stringify(pts)} D=${d}`).toEqual(cursorPhases(pts, 0, d, true));
+        const c = cursorCarry(pts, d - 1, d, ctx);
+        if (c) expect(c).toEqual(cursorCarry(pts, 0, d, { ...ctx, still: true }));
+      }
+    }
   });
 });

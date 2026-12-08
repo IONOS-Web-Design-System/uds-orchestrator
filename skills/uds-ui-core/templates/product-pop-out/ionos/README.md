@@ -159,7 +159,9 @@ by `MomentCursor.tsx` as the board's last child, above every card; the motion is
 `momentCursorMotion.ts` (`CURSOR`). It enters from the lower right (lower left near the board's right edge), fading in,
 on a quadratic curve bowed 12 % toward the entry side on the move curve, overshoots ≤ 2 px and settles on its arrival
 frame, hovers 6 frames, presses 1 → 0.86 → 1 (4 + 7 frames), holds 0.9 through a drag, then drifts 26/18 px off the
-control and rests; its sprite stays inside the board. `carry` waits at the `down` point, follows the tip and fades after
+control and rests; its sprite stays inside the board. Arrivals are fitted into the clip: when the rest would end after
+the Hold (70 %) they compress proportionally (travels still ≥ 8 frames), else by the last frame, and a clip too short for
+even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point, follows the tip and fades after
 the `up`. A still is the rest pose with every point done. `useMomentCursor(points, still)` gives a composition each
 point's `{ hover, press, done }` so its controls flip on the press. Ignored on `prompt` and without a `focus`; without
 the prop the markup is byte for byte round 1's (`__tests__/ionos/fixtures/momentLayout-pre-cursor.json`). The pure

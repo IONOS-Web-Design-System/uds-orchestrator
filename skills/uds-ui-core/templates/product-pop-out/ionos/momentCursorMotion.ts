@@ -4,7 +4,8 @@
  * It enters from outside the card (lower right; lower left near the board's right edge) fading in, travels on a gentle
  * quadratic curve on the shared move curve (accelerate, decelerate), overshoots ≤ 2 px and settles on its arrival frame,
  * hovers, presses (1 → 0.86 in 4 frames, back in 7), holds the pressed scale through a drag, and after the last action
- * drifts off the control and rests there. A still is that rest: every point done.
+ * drifts off the control and rests there, by the Hold (70 %) when the clip allows, always by its last frame. A still is
+ * that rest: every point done.
  */
 import { Easing, interpolate } from 'remotion';
 
@@ -25,6 +26,9 @@ export const CURSOR = {
  *  hands it a board shrunk by the difference for any other size. */
 export const CURSOR_SIZE = 24;
 
+/** MomentLayout's Hold (`MOMENT_REST_FROM`): from 70 % of the clip every piece is at rest, the cursor too when the clip
+ *  allows (a test pins the two together; importing MomentLayout here would close an import cycle). */
+const HOLD_FROM = 0.7;
 /** The shared motion rule's move curve (controller ruling 2026-12-08: it keeps every one-frame step of an 8-frame
  *  travel under a quarter of its distance). */
 const MOVE = Easing.bezier(0.45, 0, 0.55, 1);
@@ -54,26 +58,6 @@ const ramp = (f: number, from: number, to: number, easing: (t: number) => number
 };
 const pressLength = CURSOR.pressDown + CURSOR.pressUp;
 
-/**
- * The schedule: points sorted by `at` (stable), arrival `round(at·D)`; the travel into a point runs from
- * max(previous free frame, arrival − travelFrames) and lasts at least minTravelFrames (later arrivals shift). A point
- * with an action presses `hoverFrames` after it arrives and frees the cursor when the press ends; one without frees it
- * on arrival.
- */
-export function cursorTimeline(points: readonly CursorPoint[], durationInFrames: number): CursorStop[] {
-  const order = points.map((p, i) => ({ ...p, i })).sort((a, b) => a.at - b.at || a.i - b.i);
-  const stops: CursorStop[] = [];
-  for (const p of order) {
-    const prevFree = stops.length ? stops[stops.length - 1]!.free : 0;
-    let arrive = Math.round(Math.min(1, Math.max(0, p.at)) * durationInFrames);
-    const start = Math.max(prevFree, arrive - CURSOR.travelFrames);
-    arrive = Math.max(arrive, start + CURSOR.minTravelFrames);
-    const press = p.act ? arrive + CURSOR.hoverFrames : null;
-    stops.push({ ...p, start, arrive, press, free: press === null ? arrive : press + pressLength });
-  }
-  return stops;
-}
-
 /** The press curve 0 → 1 (pressDown frames) → 0 (pressUp frames) from `press`. */
 const pressAt = (f: number, press: number | null) => {
   if (press === null || f <= press || f >= press + pressLength) return 0;
@@ -89,15 +73,76 @@ const restStartOf = (stops: readonly CursorStop[]) => {
   const last = stops[stops.length - 1]!;
   return last.press === null ? last.arrive + CURSOR.hoverFrames : last.free;
 };
+/** The frame the rest drift ends: the cursor's last motion. */
+const endOf = (stops: readonly CursorStop[]) => restStartOf(stops) + CURSOR.restFrames;
+
+/** The schedule and the clock that reads it: `clock(frame)` is the schedule frame a clip frame shows (the frame itself
+ *  unless the cursor plays faster); `scale` = schedule frames per clip frame. */
+type Plan = { stops: CursorStop[]; clock: (frame: number) => number; scale: number };
+const realTime = (frame: number) => frame;
+
+/**
+ * The schedule, fitted into the clip. Points sort by `at` (stable) and arrive at `round(k·at·D)`; the travel into a
+ * point runs from max(previous free frame, arrival − travelFrames) and lasts at least minTravelFrames (later arrivals
+ * shift). A point with an action presses `hoverFrames` after it arrives and frees the cursor when the press ends; one
+ * without frees it on arrival. k = 1 unless the rest drift would end after the Hold (`MOMENT_REST_FROM`, 70 % of the
+ * clip): then the arrivals compress proportionally (the largest k that fits) so it ends by the Hold, or, when even the
+ * earliest arrivals cannot, by the last frame. When not even that fits (many points in a short clip) the whole
+ * cursor plays faster so its rest drift ends on the last frame: no press, `done` or rest ever falls after it.
+ */
+function plan(points: readonly CursorPoint[], durationInFrames: number): Plan {
+  if (points.length === 0) return { stops: [], clock: realTime, scale: 1 };
+  const order = points.map((p, i) => ({ ...p, i })).sort((a, b) => a.at - b.at || a.i - b.i);
+  const build = (k: number): CursorStop[] => {
+    const stops: CursorStop[] = [];
+    for (const p of order) {
+      const prevFree = stops.length ? stops[stops.length - 1]!.free : 0;
+      let arrive = Math.round(k * Math.min(1, Math.max(0, p.at)) * durationInFrames);
+      const start = Math.max(prevFree, arrive - CURSOR.travelFrames);
+      arrive = Math.max(arrive, start + CURSOR.minTravelFrames);
+      const press = p.act ? arrive + CURSOR.hoverFrames : null;
+      stops.push({ ...p, start, arrive, press, free: press === null ? arrive : press + pressLength });
+    }
+    return stops;
+  };
+  const last = durationInFrames - 1;
+  const fits = (k: number, limit: number) => endOf(build(k)) <= limit;
+  for (const limit of [HOLD_FROM * durationInFrames, last]) {
+    if (fits(1, limit)) return { stops: build(1), clock: realTime, scale: 1 };
+    if (!fits(0, limit)) continue;
+    // The end frame never decreases as k grows: bisect for the largest k that still fits.
+    let lo = 0, hi = 1;
+    for (let n = 0; n < 40; n++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid, limit)) lo = mid; else hi = mid;
+    }
+    return { stops: build(lo), clock: realTime, scale: 1 };
+  }
+  const stops = build(0);
+  const end = endOf(stops);
+  // (frame · end) / last is exactly `end` on the last frame; a one-frame clip shows the end.
+  return last > 0
+    ? { stops, clock: (frame) => (frame * end) / last, scale: end / last }
+    : { stops, clock: () => end, scale: Infinity };
+}
+
+/** The fitted schedule in clip frames, in arrival order (fractional only when the cursor plays faster). */
+export function cursorTimeline(points: readonly CursorPoint[], durationInFrames: number): CursorStop[] {
+  const { stops, scale } = plan(points, durationInFrames);
+  if (scale === 1) return stops;
+  const clip = (f: number) => f / scale;
+  return stops.map((s) => ({ ...s, start: clip(s.start), arrive: clip(s.arrive), press: s.press === null ? null : clip(s.press), free: clip(s.free) }));
+}
 
 export function cursorPhases(points: readonly CursorPoint[], frame: number, durationInFrames: number, still = false): CursorPhase[] {
   if (still) return points.map(() => ({ hover: 0, press: 0, done: true }));
-  const stops = cursorTimeline(points, durationInFrames);
+  const { stops, clock } = plan(points, durationInFrames);
+  const f = clock(frame);
   const out: CursorPhase[] = new Array(points.length);
   stops.forEach((s, k) => {
     const leave = leaveOf(stops, k);
-    const hover = Math.min(ramp(frame, s.arrive - HOVER_RAMP, s.arrive, MOVE), 1 - ramp(frame, leave, leave + HOVER_RAMP, MOVE));
-    out[s.i] = { hover, press: pressAt(frame, s.press), done: frame >= (s.press ?? s.arrive) };
+    const hover = Math.min(ramp(f, s.arrive - HOVER_RAMP, s.arrive, MOVE), 1 - ramp(f, leave, leave + HOVER_RAMP, MOVE));
+    out[s.i] = { hover, press: pressAt(f, s.press), done: f >= (s.press ?? s.arrive) };
   });
   return out;
 }
@@ -159,25 +204,26 @@ export function cursorPose(
   ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
 ): CursorPose {
   if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
-  const stops = cursorTimeline(points, durationInFrames);
+  const { stops, clock } = plan(points, durationInFrames);
   const last = stops[stops.length - 1]!;
   const rest = restOf(last, ctx);
   if (ctx.still) return { ...rest, scale: heldAtEnd(stops) ? CURSOR.heldScale : 1, opacity: 1 };
+  const f = clock(frame);
   const first = stops[0]!;
   const side = entrySide(first, ctx);
-  const opacity = ramp(frame, first.start, first.start + CURSOR.fadeIn, ENTER);
-  const scale = scaleAt(stops, frame);
+  const opacity = ramp(f, first.start, first.start + CURSOR.fadeIn, ENTER);
+  const scale = scaleAt(stops, f);
   let at: Pt = entryOf(first, ctx);
   for (let k = 0; k < stops.length; k++) {
     const s = stops[k]!;
-    if (frame <= s.start) break;
+    if (f <= s.start) break;
     const from = k === 0 ? entryOf(first, ctx) : stops[k - 1]!;
-    at = frame >= s.arrive ? s : travel(from, s, (frame - s.start) / (s.arrive - s.start), side);
+    at = f >= s.arrive ? s : travel(from, s, (f - s.start) / (s.arrive - s.start), side);
   }
   const restStart = restStartOf(stops);
-  if (frame >= restStart + CURSOR.restFrames) at = rest;
-  else if (frame > restStart) {
-    const t = ramp(frame, restStart, restStart + CURSOR.restFrames, MOVE);
+  if (f >= restStart + CURSOR.restFrames) at = rest;
+  else if (f > restStart) {
+    const t = ramp(f, restStart, restStart + CURSOR.restFrames, MOVE);
     at = { x: last.x + (rest.x - last.x) * t, y: last.y + (rest.y - last.y) * t };
   }
   const p = inBoard(at, ctx);
@@ -191,16 +237,17 @@ export function cursorCarry(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
   ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
 ): { x: number; y: number; opacity: number } | null {
-  const stops = cursorTimeline(points, durationInFrames);
+  const { stops, clock } = plan(points, durationInFrames);
+  const f = clock(frame);
   const k = stops.findIndex((s) => s.act === 'down');
   if (k < 0) return null;
   const down = stops[k]!;
   const up = stops.slice(k + 1).find((s) => s.act === 'up');
   const off = (p: Pt) => ({ x: p.x + CARRY_OFFSET.x, y: p.y + CARRY_OFFSET.y });
-  if (up && (ctx.still || frame >= up.press!)) {
-    const fade = ctx.still ? 1 : ramp(frame, up.press!, up.press! + CURSOR.carryFade, ENTER);
+  if (up && (ctx.still || f >= up.press!)) {
+    const fade = ctx.still ? 1 : ramp(f, up.press!, up.press! + CURSOR.carryFade, ENTER);
     return { ...off(up), opacity: 1 - fade };
   }
-  if (!ctx.still && frame < down.press!) return { ...off(down), opacity: 1 };
+  if (!ctx.still && f < down.press!) return { ...off(down), opacity: 1 };
   return { ...off(cursorPose(points, frame, durationInFrames, ctx)), opacity: 1 };
 }
