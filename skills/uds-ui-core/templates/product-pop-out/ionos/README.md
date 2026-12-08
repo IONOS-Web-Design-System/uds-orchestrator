@@ -149,7 +149,11 @@ Entrances (`momentEntrance`, shares of the clip): context fades 0–15 %; the fo
 the one overshoot (out-back, 2.4 px past rest once); the badge scales 0.6 → 1 and fades 18–28 %; the result card rises
 12 px and fades 60–70 %, after the moment's result beat. `prompt`: the pill rises 60 px 0–11 %, types 10–34 %, then the
 site fades and rises 14 px 40–52 %; no badge (the send button is the marker). From 70 % and on a still every piece is
-at rest. `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), a
+at rest. `loop` (a looping render) fades the whole board out from 88 % on the motion rule's exit curve (ease-in cubic), so
+the last frame is frame 0's empty canvas; a still ignores it, and without it the board sets no opacity. The badge and the
+result card render only with a `focus` (they sit on its corner and lower edge). The board carries `data-brand="ionos"
+data-color-scheme="light"`: the pieces stay light-scheme pieces on a dark request (the canvas is a literal colour).
+`FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), a
 fixed box that clips longer copy.
 
 | Template | Props | Figma node |
@@ -166,4 +170,17 @@ fixed box that clips longer copy.
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |
 | `FocusCard` | `ai`, `width`, `height` (the layout's focus box), `children?` | `765:6226` / `765:6210` (the focused card) |
-| `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?` | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
+| `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?`, `loop?` (the board fades out over the last 12 %) | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
+
+## Rolling back the IONOS large format: skills first
+
+The large format is switched on by `uds-wireframe/rules/ionos/large-format.md` together with `MomentLayout.tsx`, and
+the rule's frontmatter carries two keys only agent-svc 287ffae (2026-12-07) and later read: `requires: [templates]`
+(the rule matches only when this run's templates are ready) and `replaces: [...]` (while it matches, its 18 listed
+product-frame and embed rules are not inlined). An older agent-svc ignores both keys, so the rule fails OPEN there: it
+is inlined beside all 18 frame rules and today's product-frame MUST lines, two contradicting instructions in one
+prompt, measured at 201,541 chars for an IONOS large AI render (against ~148k with the keys, ~190k without the rule).
+So the order is fixed both ways: deploy agent-svc, then the moderator, then sync the skills; roll back the skills (this
+rule and `MomentLayout.tsx`) FIRST, and only then agent-svc below 287ffae or the moderator. The moderator cannot see
+agent-svc's template latch, so with templates latched off it still asks for the large sentence while agent-svc writes
+today's texts (a rare incident state; the skills rollback clears it too).

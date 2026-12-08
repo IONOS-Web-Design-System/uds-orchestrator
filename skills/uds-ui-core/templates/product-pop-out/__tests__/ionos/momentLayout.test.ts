@@ -17,7 +17,9 @@ vi.mock('remotion', async (importOriginal) => ({
 }));
 
 import { Img } from 'remotion';
-import { MOMENT_CANVAS, MomentLayout, momentEntrance, type MomentBox } from '../../ionos/MomentLayout';
+import {
+  MOMENT_CANVAS, MOMENT_LOOP_EXIT_FROM, MOMENT_REST_FROM, MomentLayout, momentEntrance, type MomentBox,
+} from '../../ionos/MomentLayout';
 import { MOMENT_ARRANGEMENTS, PHONE_ASPECT, momentPlacement, type MomentKind, type Rect } from '../../ionos/momentGeometry';
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
@@ -338,6 +340,120 @@ describe('MomentLayout: entrances reach the slot wrappers', () => {
     expect(style(wrapperOf(root, 'context')!).opacity).toBe(0);
     const pill = walk(root).find((n) => kids(n).some((k) => k.type === PromptWindow))!;
     expect(style(pill)).toMatchObject({ opacity: 1, transform: 'translateY(0px) scale(1)' });
+  });
+});
+
+// Final review fix wave R-FW6: a looping render's last frame is frame 0's empty canvas. The whole board fades out over the
+// clip's last ~12 % (the shared motion rule's exit curve, ease-in cubic); `still` ignores `loop`; without `loop` the
+// board is exactly as before (no opacity key at all).
+describe('MomentLayout: loop', () => {
+  /** Each piece's effective opacity: the board's (1 when it sets none) times its slot wrapper's. */
+  const visible = (root: StyledEl) => {
+    const b = board(root);
+    const boardOpacity = (style(b).opacity as number | undefined) ?? 1;
+    return kids(b).map((slotEl) => boardOpacity * ((style(slotEl).opacity as number | undefined) ?? 1));
+  };
+
+  test('without loop the board sets no opacity at any frame (the markup is unchanged)', () => {
+    for (const k of KINDS) {
+      for (const f of [0, 75, 140, 149]) {
+        clock.frame = f;
+        expect(style(board(tree(full(k)))), `${k}@${f}`).not.toHaveProperty('opacity');
+      }
+    }
+  });
+
+  test('the last frame is frame 0\'s empty canvas: every piece invisible, the canvas still painted', () => {
+    for (const k of KINDS) {
+      for (const D of [90, 150, 300]) {
+        Object.assign(clock, { durationInFrames: D, frame: 0 });
+        expect(visible(tree(full(k, { loop: true }))).every((o) => o === 0), `${k} D=${D} @0`).toBe(true);
+        clock.frame = D - 1;
+        const last = tree(full(k, { loop: true }));
+        expect(visible(last).every((o) => o === 0), `${k} D=${D} @last`).toBe(true);
+        expect(style(last).background).toBe(MOMENT_CANVAS);
+        expect(style(tree(full(k, { loop: true, transparent: true }))).background).toBe('transparent');
+      }
+    }
+  });
+
+  test('the exit fade: the whole board at rest until ~88 %, then falling monotonically to 0 at the last frame', () => {
+    const D = 150;
+    clock.durationInFrames = D;
+    const boardOpacity = (f: number) => { clock.frame = f; return style(board(tree(full('floating', { loop: true })))).opacity as number; };
+    for (let f = Math.ceil(MOMENT_REST_FROM * D); f <= Math.floor(MOMENT_LOOP_EXIT_FROM * D); f++) expect(boardOpacity(f), `@${f}`).toBe(1);
+    let last = 1;
+    for (let f = Math.floor(MOMENT_LOOP_EXIT_FROM * D); f < D; f++) {
+      const o = boardOpacity(f);
+      expect(o, `@${f}`).toBeLessThanOrEqual(last);
+      expect(o).toBeGreaterThanOrEqual(0);
+      last = o;
+    }
+    expect(boardOpacity(D - 1)).toBe(0);
+    expect(MOMENT_LOOP_EXIT_FROM).toBeCloseTo(0.88, 5);
+    // the exit is the shared motion rule's ease-in: slow out of the Hold, quickest at the end
+    const mid = boardOpacity(Math.round((MOMENT_LOOP_EXIT_FROM * D + D - 1) / 2));
+    expect(mid).toBeGreaterThan(0.5);
+  });
+
+  test('the Hold before the exit equals the plain render; entrances are unchanged', () => {
+    for (const k of KINDS) {
+      for (const f of [0, 20, 60, 110]) {
+        clock.frame = f;
+        const plain = tree(full(k));
+        const looped = tree(full(k, { loop: true }));
+        expect(kids(board(looped)).map(style), `${k}@${f}`).toEqual(kids(board(plain)).map(style));
+        expect(style(board(looped)).opacity).toBe(1);
+      }
+    }
+  });
+
+  test('still ignores loop: the end frame, byte for byte the still without loop', () => {
+    for (const k of KINDS) {
+      clock.frame = 149;
+      const still = html(full(k, { still: true }));
+      for (const f of [0, 80, 149]) {
+        clock.frame = f;
+        expect(html(full(k, { still: true, loop: true })), `${k}@${f}`).toBe(still);
+      }
+    }
+  });
+
+  test('frame-driven only: no CSS animation or transition while looping', () => {
+    for (const k of KINDS) {
+      for (const f of [135, 140, 149]) {
+        clock.frame = f;
+        expect(html(full(k, { loop: true }))).not.toMatch(/animation|transition|@keyframes/);
+      }
+    }
+  });
+});
+
+// Final review fix wave R-FW7 (Task 3 (1)): the badge sits on the focused card's corner and the result card on its lower
+// edge, so neither renders without the card.
+describe('MomentLayout: no focus, no badge or result', () => {
+  test('floating, frame, phone without focus: no badge and no result card', () => {
+    for (const k of ['floating', 'frame', 'phone'] as const) {
+      const root = tree(full(k, { focus: undefined, still: true }));
+      expect(walk(root).filter((n) => n.type === Img), k).toHaveLength(0);
+      expect(wrapperOf(root, 'result'), k).toBeUndefined();
+      expect(wrapperOf(root, 'context'), k).toBeDefined();
+      expect(kids(board(root)), k).toHaveLength(1);
+    }
+  });
+});
+
+// Final review fix wave R-FW8 m2: the pieces are light-scheme pieces (white cards with token ink); a dark request keeps
+// them legible because the board renders under the IONOS light scheme (a scheme attribute without data-brand resolves
+// nothing). The canvas itself is a literal colour, so it needs no scheme.
+describe('MomentLayout: the board renders in the IONOS light scheme', () => {
+  test('the board carries data-brand="ionos" and data-color-scheme="light"', () => {
+    for (const k of KINDS) {
+      const b = board(tree(full(k)));
+      expect(b.props['data-brand'], k).toBe('ionos');
+      expect(b.props['data-color-scheme'], k).toBe('light');
+      expect(html(full(k))).toContain('data-brand="ionos" data-color-scheme="light"');
+    }
   });
 });
 

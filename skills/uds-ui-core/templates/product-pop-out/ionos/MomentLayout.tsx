@@ -34,6 +34,10 @@ export const MOMENT_TIMING = {
 } as const;
 /** From 70 % of the clip every piece is at rest (the Hold); a still renders this frame. */
 export const MOMENT_REST_FROM = 0.7;
+/** `loop`: from 88 % the whole board fades out (the shared motion rule's exit curve), so the last frame is frame 0's
+ *  empty canvas and a looping player never jump-cuts. */
+export const MOMENT_LOOP_EXIT_FROM = 0.88;
+const LOOP_EXIT = Easing.in(Easing.cubic);
 
 /** Rise distances in board px. */
 const FOCUS_RISE = 24;
@@ -88,6 +92,17 @@ export function momentEntrance(layout: MomentKind, frame: number, durationInFram
   };
 }
 
+/** The board's opacity on a looping render: 1 until `MOMENT_LOOP_EXIT_FROM`, then down to exactly 0 on the clip's last
+ *  frame. `null` (no key at all) when it does not loop, or on a still (the end frame never fades). */
+export function momentLoopExit(frame: number, durationInFrames: number, loop: boolean, still = false): number | null {
+  if (!loop || still) return null;
+  const end = durationInFrames - 1;
+  const from = Math.min(MOMENT_LOOP_EXIT_FROM * durationInFrames, end - 1);
+  if (frame <= from) return 1;
+  if (frame >= end) return 0;
+  return 1 - LOOP_EXIT(interpolate(frame, [from, end], [0, 1], clamp));
+}
+
 /** A slot wrapper's style: absolute at its board rect, the entrance on it; the content inside stays free. */
 const slot = (rect: Rect, entrance: Entrance, zIndex: number): CSSProperties => ({
   position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex,
@@ -102,7 +117,7 @@ const typedText = (text: string, share: number) => {
   return chars.slice(0, Math.round(share * chars.length)).join('');
 };
 
-export function MomentLayout({ layout, context, focus, result, prompt, marker, badgeSrc, transparent = false, still = false }: {
+export function MomentLayout({ layout, context, focus, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false }: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
   focus?: (box: MomentBox) => ReactNode;
@@ -114,24 +129,30 @@ export function MomentLayout({ layout, context, focus, result, prompt, marker, b
   badgeSrc?: string;
   transparent?: boolean;
   still?: boolean;
+  /** A looping render: the board fades out over the clip's last 12 % (`momentLoopExit`). Ignored on a still. */
+  loop?: boolean;
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
   const { arrangement: a, scale, offsetX, offsetY } = momentPlacement(layout, width, height);
   const e = momentEntrance(layout, frame, durationInFrames, still);
+  const exit = momentLoopExit(frame, durationInFrames, loop, still);
   const isPrompt = layout === 'prompt';
   return (
     <div style={{
       position: 'absolute', left: 0, top: 0, width, height, background: transparent ? 'transparent' : MOMENT_CANVAS,
     }}>
-      <div style={{
+      {/* The pieces are light-scheme pieces: the board stays in the IONOS light scheme on a dark request too (a scheme
+          attribute without data-brand resolves nothing). */}
+      <div data-brand="ionos" data-color-scheme="light" style={{
         position: 'absolute', left: offsetX, top: offsetY, width: a.board.w, height: a.board.h,
-        transform: `scale(${scale})`, transformOrigin: '0 0',
+        transform: `scale(${scale})`, transformOrigin: '0 0', ...(exit === null ? {} : { opacity: exit }),
       }}>
         <div style={slot(a.context, e.context, 1)}>{context(box(a.context))}</div>
         {!isPrompt && a.focus && focus ? <div style={slot(a.focus, e.focus, 2)}>{focus(box(a.focus))}</div> : null}
-        {!isPrompt && a.result && result ? <div style={slot(a.result, e.result, 3)}>{result(box(a.result))}</div> : null}
-        {!isPrompt && a.badge && marker === 'badge' && badgeSrc ? (
+        {/* The result card overlaps the focused card's lower edge and the badge sits on its corner: neither without it. */}
+        {!isPrompt && a.result && result && focus ? <div style={slot(a.result, e.result, 3)}>{result(box(a.result))}</div> : null}
+        {!isPrompt && a.badge && marker === 'badge' && badgeSrc && focus ? (
           <div style={slot(a.badge, e.badge, 4)}>
             {/* maxWidth/maxHeight 'none': the template CSS's `img { max-width: 100% }` would squash it (BadgeSlot). */}
             <Img src={badgeSrc} style={{
