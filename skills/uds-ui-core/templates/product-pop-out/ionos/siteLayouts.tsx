@@ -135,7 +135,7 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
     <div style={{ ...ROOT, flexDirection: 'row', gap: 8 }}>
       <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, overflow: 'hidden' }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ flex: 1, minHeight: 0, backgroundColor: i === 0 ? SURFACE_BASE : 'transparent', boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
+          <div key={i} style={{ minHeight: 21, boxSizing: 'border-box', backgroundColor: SURFACE_BASE, boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
             {i === 0 && first ? (
               <>
                 <div style={{ ...label(5), color: INK, fontWeight: 600 }}>{first.name}</div>
@@ -147,7 +147,7 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
           </div>
         ))}
       </div>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 7 }}>
         <div style={{ ...name(6), color: INK }}>{month}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 6, columnGap: 2, justifyItems: 'center', alignItems: 'center' }}>
           {Array.from({ length: 7 }, (_, i) => <Line key={`w${i}`} w={7} h={3} />)}

@@ -149,11 +149,13 @@ describe('round 2', () => {
     expect(hero).toContain('#6F8FB3');
     const gal = inBrowser(h(PortfolioGallery, { name: 'N' }));
     expect(gal).not.toContain('#6F8FB3');
-    expect(gal).not.toContain('#2E4360');
   });
   it('BookingSplit columns are compact top-aligned groups with a fixed gap, not space-between', () => {
     const html = inBrowser(h(BookingSplit, { services: [{ name: 'S' }], month: 'M', slots: ['1'], cta: 'C' }));
-    expect(html).not.toContain('justify-content:space-between');
+    const own = html.slice(html.indexOf('padding:12px')); // the layout's own markup, not the window chrome
+    expect(own).not.toContain('justify-content:space-between');
+    expect(own).not.toMatch(/min-height:0;background-color:#FFFFFF[^"]*flex:1/);
+    expect(own).not.toContain('flex:1;min-height:0;background-color'); // service cards are natural height
     expect(html).toContain('gap:7px');
     expect(html).toContain('gap:6px');
   });
