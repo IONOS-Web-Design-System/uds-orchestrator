@@ -1,0 +1,69 @@
+/**
+ * The IONOS large natural cursor's sprite and hook (round 2, spec 2026-12-08 §3.1). MomentLayout draws it from its
+ * `cursor` prop as the board's last child, above every card; the motion is `momentCursorMotion.ts`. A composition never
+ * draws or animates a cursor itself: it passes the points to MomentLayout and reads `useMomentCursor` to change its
+ * controls' state (hover while the tip rests on a point, the press curve, `done` from the press's first frame).
+ */
+import type { ReactNode } from 'react';
+import { Img, useCurrentFrame, useVideoConfig } from 'remotion';
+import { CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, type CursorPhase, type CursorPoint } from './momentCursorMotion';
+import { INK, SURFACE_BASE } from './tokens';
+
+export {
+  CURSOR, cursorPhases, cursorPose, type CursorAction, type CursorPhase, type CursorPoint, type CursorPose,
+} from './momentCursorMotion';
+
+/** Each point's phase at the current frame. Pass the same `still` the composition passes to MomentLayout. */
+export function useMomentCursor(points: readonly CursorPoint[], still = false): CursorPhase[] {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  return cursorPhases(points, frame, durationInFrames, still);
+}
+
+/** The template's plain arrow (no `cursor.png` listed): ink with a white outline, its tip on the box's top-left. */
+const ARROW = 'M0 0 L0 18 L5 13.5 L8.5 21 L11.5 19.6 L8 12.3 L14.5 12 Z';
+
+/** Drawn by MomentLayout (board px): the carried element, then the sprite on top. `focus` is the focused card's
+ *  top-left, `board` the board's size. */
+export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, board, still = false }: {
+  points: readonly CursorPoint[];
+  src?: string;
+  size?: number;
+  carry?: ReactNode;
+  focus: { x: number; y: number };
+  board: { w: number; h: number };
+  still?: boolean;
+}) {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  if (points.length === 0) return null;
+  // The pose keeps a CURSOR_SIZE sprite inside the board: any other size gets a board smaller (or larger) by the difference.
+  const ctx = { focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still };
+  const pose = cursorPose(points, frame, durationInFrames, ctx);
+  const held = carry ? cursorCarry(points, frame, durationInFrames, ctx) : null;
+  return (
+    <>
+      {held ? (
+        <div style={{ position: 'absolute', left: focus.x + held.x, top: focus.y + held.y, zIndex: 6, opacity: held.opacity }}>
+          {carry}
+        </div>
+      ) : null}
+      <div style={{
+        position: 'absolute', left: focus.x + pose.x, top: focus.y + pose.y, width: size, height: size, zIndex: 7,
+        opacity: pose.opacity, transform: `scale(${pose.scale})`, transformOrigin: '0 0',
+      }}>
+        {src ? (
+          // maxWidth/maxHeight 'none': the template CSS's `img { max-width: 100% }` would squash it (as the badge).
+          <Img src={src} style={{
+            position: 'absolute', left: 0, top: 0, width: size, height: size, maxWidth: 'none', maxHeight: 'none',
+            objectFit: 'contain', objectPosition: '0 0',
+          }} />
+        ) : (
+          <svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+            <path d={ARROW} fill={INK} stroke={SURFACE_BASE} strokeWidth={1.6} strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+    </>
+  );
+}

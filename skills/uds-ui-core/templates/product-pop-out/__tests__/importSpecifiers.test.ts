@@ -78,3 +78,21 @@ describe('intra-template import specifiers', () => {
     expect(offenders, `extensioned relative import(s):\n${offenders.join('\n')}`).toEqual([]);
   });
 });
+
+/**
+ * The same extensionless requests meet a case-INSENSITIVE filesystem on macOS (APFS, where the templates are tested and
+ * the local pipeline runs): both resolvers try `.ts` before `.tsx`, so with `momentCursor.ts` beside `MomentCursor.tsx`
+ * the request `./MomentCursor` silently loads the `.ts` module on a Mac and the `.tsx` one on Linux (round 2, Task 1).
+ * No two source files in one folder may share an extensionless name that differs only by case.
+ */
+describe('no case-only name clashes', () => {
+  it('every folder\'s extensionless source names are distinct ignoring case', () => {
+    const byKey = new Map<string, string[]>();
+    for (const file of sourceFiles(TEMPLATES_ROOT)) {
+      const key = file.replace(/\.tsx?$/, '').toLowerCase();
+      byKey.set(key, [...(byKey.get(key) ?? []), relative(TEMPLATES_ROOT, file)]);
+    }
+    const clashes = [...byKey.values()].filter((names) => names.length > 1).map((names) => names.join(' ↔ '));
+    expect(clashes, `case-only clashes:\n${clashes.join('\n')}`).toEqual([]);
+  });
+});

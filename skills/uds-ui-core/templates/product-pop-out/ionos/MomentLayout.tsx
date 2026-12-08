@@ -3,11 +3,14 @@
  * and `765:6210` (main frame + highlighting element), plus the phone and the AI-prompt variants of the frame layout.
  * The layout owns the canvas, the virtual board and its scale (`momentPlacement`), the arrangement per canvas shape,
  * the z-order and every entrance; the caller only fills the slots. Each slot callback receives its box in board px.
+ * Round 2: the natural cursor (`cursor`, `MomentCursor.tsx`) is drawn last on the board, above every card.
  * Geometry is closed (no style/className/size passthrough); content is open; motion is frame-driven only.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { PromptWindow } from '../PromptWindow';
+import { MomentCursor } from './MomentCursor';
+import type { CursorPoint } from './momentCursorMotion';
 import { momentPlacement, type MomentKind, type Rect } from './momentGeometry';
 import { ENTRANCE } from './parts';
 import { MOMENT_WINDOW_INSET, WindowInset } from './windowInset';
@@ -118,7 +121,9 @@ const typedText = (text: string, share: number) => {
   return chars.slice(0, Math.round(share * chars.length)).join('');
 };
 
-export function MomentLayout({ layout, context, focus, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false }: {
+export function MomentLayout({
+  layout, context, focus, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false, cursor,
+}: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
   focus?: (box: MomentBox) => ReactNode;
@@ -132,6 +137,10 @@ export function MomentLayout({ layout, context, focus, result, prompt, marker, b
   still?: boolean;
   /** A looping render: the board fades out over the clip's last 12 % (`momentLoopExit`). Ignored on a still. */
   loop?: boolean;
+  /** The natural cursor: points in the focused card's board px (`at` = the clip fraction the tip arrives, `act` =
+   *  `click`, or `down` then `up` for a drag); `src` = `staticFile('cursor.png')` when listed (else the plain arrow);
+   *  `size` in board px (24); `carry` = the dragged element. Needs a `focus`; ignored on `prompt`. */
+  cursor?: { points: readonly CursorPoint[]; src?: string; size?: number; carry?: ReactNode };
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
@@ -170,6 +179,11 @@ export function MomentLayout({ layout, context, focus, result, prompt, marker, b
             <PromptWindow variant="prompt-simple" brand="ionos" promptText={typedText(prompt.text, e.typed)}
               width={a.prompt.width} left={a.prompt.left} bottom={a.prompt.bottom} />
           </div>
+        ) : null}
+        {/* The cursor is the board's last child (above every card, inside the loop's fade); it acts on the focused card. */}
+        {!isPrompt && a.focus && focus && cursor ? (
+          <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
+            focus={{ x: a.focus.x, y: a.focus.y }} board={a.board} still={still} />
         ) : null}
       </div>
     </div>

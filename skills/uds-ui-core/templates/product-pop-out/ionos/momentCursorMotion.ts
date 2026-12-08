@@ -1,0 +1,206 @@
+/**
+ * The IONOS large natural cursor (round 2, spec 2026-12-08 §3.1): pure frame math, no React. MomentLayout draws ONE
+ * cursor from a few points in the focused card's board px; the composition never animates a cursor itself.
+ * It enters from outside the card (lower right; lower left near the board's right edge) fading in, travels on a gentle
+ * quadratic curve on the shared move curve (accelerate, decelerate), overshoots ≤ 2 px and settles on its arrival frame,
+ * hovers, presses (1 → 0.86 in 4 frames, back in 7), holds the pressed scale through a drag, and after the last action
+ * drifts off the control and rests there. A still is that rest: every point done.
+ */
+import { Easing, interpolate } from 'remotion';
+
+export type CursorAction = 'click' | 'down' | 'up';
+/** x/y in the FOCUSED CARD's board px (0,0 = its top-left); `at` = the clip fraction (0–1) the tip arrives at. */
+export type CursorPoint = { x: number; y: number; at: number; act?: CursorAction };
+/** `hover` 0–1 while the tip rests on the point; `press` 0–1 (the press curve); `done` = the point's action has
+ *  happened (the press's first frame; a point without an action: the tip reached it). */
+export type CursorPhase = { hover: number; press: number; done: boolean };
+/** Board px of the tip relative to the focused card. */
+export type CursorPose = { x: number; y: number; scale: number; opacity: number };
+
+export const CURSOR = {
+  entry: { x: 140, y: 110 }, bow: 0.12, overshoot: 2, hoverFrames: 6, pressDown: 4, pressUp: 7, pressScale: 0.86,
+  heldScale: 0.9, travelFrames: 20, minTravelFrames: 8, fadeIn: 6, rest: { x: 26, y: 18 }, restFrames: 10, carryFade: 4,
+} as const;
+/** MomentLayout's default sprite (board px). `cursorPose` keeps a sprite this size inside the board; MomentCursor
+ *  hands it a board shrunk by the difference for any other size. */
+export const CURSOR_SIZE = 24;
+
+/** The shared motion rule's move curve (controller ruling 2026-12-08: it keeps every one-frame step of an 8-frame
+ *  travel under a quarter of its distance). */
+const MOVE = Easing.bezier(0.45, 0, 0.55, 1);
+/** The entrance curve, for the fade-in and the carry's fade. */
+const ENTER = Easing.bezier(0.16, 1, 0.3, 1);
+const PRESS_DOWN = Easing.out(Easing.cubic);
+/** The overshoot lives in the travel's last quarter; it never exceeds this share of a short hop's distance. */
+const OVERSHOOT_FROM = 0.75;
+const OVERSHOOT_SHARE = 0.05;
+/** Hover ramps in over the approach's last frames and out as the tip leaves. */
+const HOVER_RAMP = 3;
+/** Entering from the right needs this much board to the point's right (else from the lower left). */
+const EDGE = 20;
+/** The dragged element's offset from the tip. */
+const CARRY_OFFSET = { x: -8, y: -6 } as const;
+const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+
+type Pt = { x: number; y: number };
+type Ctx = { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean };
+/** One point on the cursor's schedule, in arrival order: `i` = its index in the caller's list; frames are absolute. */
+export type CursorStop = CursorPoint & { i: number; start: number; arrive: number; press: number | null; free: number };
+
+/** 0 → 1 across [from, to] on `easing`, the ends exact (the curves land an ulp off 0 and 1). */
+const ramp = (f: number, from: number, to: number, easing: (t: number) => number) => {
+  const t = interpolate(f, [from, to], [0, 1], clamp);
+  return t <= 0 ? 0 : t >= 1 ? 1 : easing(t);
+};
+const pressLength = CURSOR.pressDown + CURSOR.pressUp;
+
+/**
+ * The schedule: points sorted by `at` (stable), arrival `round(at·D)`; the travel into a point runs from
+ * max(previous free frame, arrival − travelFrames) and lasts at least minTravelFrames (later arrivals shift). A point
+ * with an action presses `hoverFrames` after it arrives and frees the cursor when the press ends; one without frees it
+ * on arrival.
+ */
+export function cursorTimeline(points: readonly CursorPoint[], durationInFrames: number): CursorStop[] {
+  const order = points.map((p, i) => ({ ...p, i })).sort((a, b) => a.at - b.at || a.i - b.i);
+  const stops: CursorStop[] = [];
+  for (const p of order) {
+    const prevFree = stops.length ? stops[stops.length - 1]!.free : 0;
+    let arrive = Math.round(Math.min(1, Math.max(0, p.at)) * durationInFrames);
+    const start = Math.max(prevFree, arrive - CURSOR.travelFrames);
+    arrive = Math.max(arrive, start + CURSOR.minTravelFrames);
+    const press = p.act ? arrive + CURSOR.hoverFrames : null;
+    stops.push({ ...p, start, arrive, press, free: press === null ? arrive : press + pressLength });
+  }
+  return stops;
+}
+
+/** The press curve 0 → 1 (pressDown frames) → 0 (pressUp frames) from `press`. */
+const pressAt = (f: number, press: number | null) => {
+  if (press === null || f <= press || f >= press + pressLength) return 0;
+  return f <= press + CURSOR.pressDown
+    ? ramp(f, press, press + CURSOR.pressDown, PRESS_DOWN)
+    : 1 - ramp(f, press + CURSOR.pressDown, press + pressLength, MOVE);
+};
+
+/** When the cursor leaves stop k: the next travel's start, or the rest drift's. */
+const leaveOf = (stops: readonly CursorStop[], k: number) =>
+  k + 1 < stops.length ? stops[k + 1]!.start : restStartOf(stops);
+const restStartOf = (stops: readonly CursorStop[]) => {
+  const last = stops[stops.length - 1]!;
+  return last.press === null ? last.arrive + CURSOR.hoverFrames : last.free;
+};
+
+export function cursorPhases(points: readonly CursorPoint[], frame: number, durationInFrames: number, still = false): CursorPhase[] {
+  if (still) return points.map(() => ({ hover: 0, press: 0, done: true }));
+  const stops = cursorTimeline(points, durationInFrames);
+  const out: CursorPhase[] = new Array(points.length);
+  stops.forEach((s, k) => {
+    const leave = leaveOf(stops, k);
+    const hover = Math.min(ramp(frame, s.arrive - HOVER_RAMP, s.arrive, MOVE), 1 - ramp(frame, leave, leave + HOVER_RAMP, MOVE));
+    out[s.i] = { hover, press: pressAt(frame, s.press), done: frame >= (s.press ?? s.arrive) };
+  });
+  return out;
+}
+
+/** The tip's allowed box (relative to the focus card): the CURSOR_SIZE sprite stays inside the board. */
+const inBoard = (p: Pt, c: Ctx): Pt => ({
+  x: Math.min(c.board.w - c.focus.x - CURSOR_SIZE, Math.max(-c.focus.x, p.x)),
+  y: Math.min(c.board.h - c.focus.y - CURSOR_SIZE, Math.max(-c.focus.y, p.y)),
+});
+/** +1: the cursor enters from the lower right; −1: from the lower left (the point is near the board's right edge). */
+const entrySide = (p: Pt, c: Ctx) => (c.focus.x + p.x + CURSOR.entry.x > c.board.w - EDGE ? -1 : 1);
+const entryOf = (p: Pt, c: Ctx) => inBoard({ x: p.x + entrySide(p, c) * CURSOR.entry.x, y: p.y + CURSOR.entry.y }, c);
+/** Off the control to the lower right, mirrored on an axis where the sprite would leave the board. */
+const restOf = (p: Pt, c: Ctx) => inBoard({
+  x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
+  y: p.y + (c.focus.y + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
+}, c);
+
+/** A point of the travel from → to at time share t: a quadratic Bézier bowed `bow × distance` toward the entry side
+ *  (below the chord; on a vertical chord, toward the side the cursor entered from), on the move curve, plus a damped
+ *  overshoot along the travel direction in the last quarter that is back to 0 at t = 1. */
+function travel(from: Pt, to: Pt, t: number, side: number): Pt {
+  const d = Math.hypot(to.x - from.x, to.y - from.y);
+  if (d < 1e-9 || t >= 1) return to;
+  const u = { x: (to.x - from.x) / d, y: (to.y - from.y) / d };
+  let n = { x: -u.y, y: u.x };
+  if (Math.abs(n.y) < 1e-9 ? Math.sign(n.x) !== side : n.y < 0) n = { x: -n.x, y: -n.y };
+  const c = { x: (from.x + to.x) / 2 + n.x * CURSOR.bow * d, y: (from.y + to.y) / 2 + n.y * CURSOR.bow * d };
+  const s = t <= 0 ? 0 : MOVE(t);
+  const a = (1 - s) * (1 - s), b = 2 * s * (1 - s), e = s * s;
+  // τ⁴(1 − τ) normalised to peak 1 at τ = 0.8: late enough to show past the decelerating curve, 0 again at τ = 1.
+  const tau = (t - OVERSHOOT_FROM) / (1 - OVERSHOOT_FROM);
+  const o = tau > 0 ? Math.min(CURSOR.overshoot, OVERSHOOT_SHARE * d) * (tau ** 4 * (1 - tau)) / (0.8 ** 4 * 0.2) : 0;
+  return { x: a * from.x + b * c.x + e * to.x + u.x * o, y: a * from.y + b * c.y + e * to.y + u.y * o };
+}
+
+/** Scale at `frame`: 1, pressScale at each press's peak, heldScale between a `down` and its `up`. */
+function scaleAt(stops: readonly CursorStop[], frame: number): number {
+  let holding = false;
+  let scale = 1;
+  for (const s of stops) {
+    if (s.press === null) continue;
+    const before = holding;
+    if (s.act === 'down') holding = true;
+    if (s.act === 'up') holding = false;
+    if (frame < s.press) break;
+    const pr = pressAt(frame, s.press);
+    const base = frame <= s.press + CURSOR.pressDown ? (before ? CURSOR.heldScale : 1) : (holding ? CURSOR.heldScale : 1);
+    scale = base + (CURSOR.pressScale - base) * pr;
+  }
+  return scale;
+}
+/** Whether a drag is still held after the last press (a `down` with no `up`). */
+const heldAtEnd = (stops: readonly CursorStop[]) =>
+  stops.reduce((h, s) => (s.act === 'down' ? true : s.act === 'up' ? false : h), false);
+
+export function cursorPose(
+  points: readonly CursorPoint[], frame: number, durationInFrames: number,
+  ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
+): CursorPose {
+  if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
+  const stops = cursorTimeline(points, durationInFrames);
+  const last = stops[stops.length - 1]!;
+  const rest = restOf(last, ctx);
+  if (ctx.still) return { ...rest, scale: heldAtEnd(stops) ? CURSOR.heldScale : 1, opacity: 1 };
+  const first = stops[0]!;
+  const side = entrySide(first, ctx);
+  const opacity = ramp(frame, first.start, first.start + CURSOR.fadeIn, ENTER);
+  const scale = scaleAt(stops, frame);
+  let at: Pt = entryOf(first, ctx);
+  for (let k = 0; k < stops.length; k++) {
+    const s = stops[k]!;
+    if (frame <= s.start) break;
+    const from = k === 0 ? entryOf(first, ctx) : stops[k - 1]!;
+    at = frame >= s.arrive ? s : travel(from, s, (frame - s.start) / (s.arrive - s.start), side);
+  }
+  const restStart = restStartOf(stops);
+  if (frame >= restStart + CURSOR.restFrames) at = rest;
+  else if (frame > restStart) {
+    const t = ramp(frame, restStart, restStart + CURSOR.restFrames, MOVE);
+    at = { x: last.x + (rest.x - last.x) * t, y: last.y + (rest.y - last.y) * t };
+  }
+  const p = inBoard(at, ctx);
+  return { x: p.x, y: p.y, scale, opacity };
+}
+
+/** The dragged element's top-left relative to the focus card (drag & drop): it waits at the first `down` point
+ *  (offset −8, −6 from the tip, the offset it keeps), follows the tip from the down's press, stays where the `up`
+ *  drops it and fades over `carryFade` frames. `null` without a `down` point. */
+export function cursorCarry(
+  points: readonly CursorPoint[], frame: number, durationInFrames: number,
+  ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
+): { x: number; y: number; opacity: number } | null {
+  const stops = cursorTimeline(points, durationInFrames);
+  const k = stops.findIndex((s) => s.act === 'down');
+  if (k < 0) return null;
+  const down = stops[k]!;
+  const up = stops.slice(k + 1).find((s) => s.act === 'up');
+  const off = (p: Pt) => ({ x: p.x + CARRY_OFFSET.x, y: p.y + CARRY_OFFSET.y });
+  if (up && (ctx.still || frame >= up.press!)) {
+    const fade = ctx.still ? 1 : ramp(frame, up.press!, up.press! + CURSOR.carryFade, ENTER);
+    return { ...off(up), opacity: 1 - fade };
+  }
+  if (!ctx.still && frame < down.press!) return { ...off(down), opacity: 1 };
+  return { ...off(cursorPose(points, frame, durationInFrames, ctx)), opacity: 1 };
+}

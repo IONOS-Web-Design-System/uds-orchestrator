@@ -153,6 +153,18 @@ at rest. `loop` (a looping render) fades the whole board out from 88 % on the mo
 the last frame is frame 0's empty canvas; a still ignores it, and without it the board sets no opacity. The badge and the
 result card render only with a `focus` (they sit on its corner and lower edge). The board carries `data-brand="ionos"
 data-color-scheme="light"`: the pieces stay light-scheme pieces on a dark request (the canvas is a literal colour).
+The natural cursor (round 2, spec 2026-12-08 §3.1): `cursor` (`{ points, src?, size?, carry? }`, points in the focused
+card's board px with the clip fraction `at` the tip arrives and an optional `act`, `click` or `down` then `up`) is drawn
+by `MomentCursor.tsx` as the board's last child, above every card; the motion is pure frame math in
+`momentCursorMotion.ts` (`CURSOR`). It enters from the lower right (lower left near the board's right edge), fading in,
+on a quadratic curve bowed 12 % toward the entry side on the move curve, overshoots ≤ 2 px and settles on its arrival
+frame, hovers 6 frames, presses 1 → 0.86 → 1 (4 + 7 frames), holds 0.9 through a drag, then drifts 26/18 px off the
+control and rests; its sprite stays inside the board. `carry` waits at the `down` point, follows the tip and fades after
+the `up`. A still is the rest pose with every point done. `useMomentCursor(points, still)` gives a composition each
+point's `{ hover, press, done }` so its controls flip on the press. Ignored on `prompt` and without a `focus`; without
+the prop the markup is byte for byte round 1's (`__tests__/ionos/fixtures/momentLayout-pre-cursor.json`). The pure
+module is not `momentCursor.ts`: on a case-insensitive filesystem `./MomentCursor` would load it (`.ts` resolves before
+`.tsx`), so no folder may hold two source names differing only by case (`importSpecifiers.test.ts`).
 Its context slot provides `WindowInset` (`windowInset.ts`, T12 F7): a `BrowserWindow` or plain `AppWindow` there insets
 its body's content by 12 board px (`box-sizing: border-box; padding: 12px` on the body, which keeps its height and clip,
 so bars that run out are cut at the window's bottom edge). Outside the slot the context is 0 and both windows render
@@ -175,7 +187,7 @@ fixed box that clips longer copy.
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |
 | `FocusCard` | `ai`, `width`, `height` (the layout's focus box), `children?` | `765:6226` / `765:6210` (the focused card) |
-| `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?`, `loop?` (the board fades out over the last 12 %) | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
+| `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?`, `loop?` (the board fades out over the last 12 %), `cursor?` (`{ points, src?, size?, carry? }`, the natural cursor) | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
 
 ## Rolling back the IONOS large format: skills first
 
