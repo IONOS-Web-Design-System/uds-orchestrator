@@ -2,7 +2,9 @@
  * The IONOS large natural cursor's sprite and hook (round 2, spec 2026-12-08 §3.1). MomentLayout draws it from its
  * `cursor` prop as the board's last child, above every card; the motion is `momentCursorMotion.ts`. A composition never
  * draws or animates a cursor itself: it passes the points to MomentLayout and reads `useMomentCursor` to change its
- * controls' state (hover while the tip rests on a point, the press curve, `done` from the press's first frame).
+ * controls' state (hover while the tip rests on a point, the press curve, `done` from the press's first frame) and
+ * any continuous value that follows the cursor (`travel` into a point, frames `since` its `done`), on the cursor's own
+ * timeline.
  */
 import type { ReactNode } from 'react';
 import { Img, useCurrentFrame, useVideoConfig } from 'remotion';
@@ -13,7 +15,9 @@ export {
   CURSOR, cursorPhases, cursorPose, type CursorAction, type CursorPhase, type CursorPoint, type CursorPose,
 } from './momentCursorMotion';
 
-/** Each point's phase at the current frame. Pass the same `still` the composition passes to MomentLayout. */
+/** Each point's phase at the current frame: `{ hover, press, done, travel, since }` (`CursorPhase`). A slider's value
+ *  is its `up` point's `travel`, a drop's progress grows from its `up` point's `since`: they follow the cursor even when
+ *  the template shifts, floors or compresses the arrivals. Pass the same `still` the composition passes to MomentLayout. */
 export function useMomentCursor(points: readonly CursorPoint[], still = false): CursorPhase[] {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();

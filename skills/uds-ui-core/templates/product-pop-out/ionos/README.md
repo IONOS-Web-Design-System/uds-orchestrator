@@ -165,7 +165,10 @@ the Hold (70 %) they compress proportionally (travels still ≥ 8 frames, no arr
 25 %), else by the last frame, and a clip too short for
 even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point (entering with the focused card,
 the tip's clamp), follows the tip and fades after the `up`. A still is the rest pose with every point done. `useMomentCursor(points, still)` gives a composition each
-point's `{ hover, press, done }` so its controls flip on the press. Ignored on `prompt` and without a `focus`; without
+point's `{ hover, press, done, travel, since }` so its controls flip on the press, and continuous values follow the
+cursor's own timeline (shifted, floored or compressed): `travel` 0–1 is the eased progress of the travel into a point
+(a slider's value from its `up` point), `since` the clip frames since its `done` (a drop's progress); a still gives
+travel 1 and since = the clip's length. Ignored on `prompt` and without a `focus`; without
 the prop the markup is byte for byte round 1's (`__tests__/ionos/fixtures/momentLayout-pre-cursor.json`). The pure
 module is not `momentCursor.ts`: on a case-insensitive filesystem `./MomentCursor` would load it (`.ts` resolves before
 `.tsx`), so no folder may hold two source names differing only by case (`importSpecifiers.test.ts`).

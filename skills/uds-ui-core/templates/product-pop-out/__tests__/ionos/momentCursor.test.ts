@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
-  CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint, type CursorStop,
+  CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPhase, type CursorPoint,
+  type CursorStop,
 } from '../../ionos/momentCursorMotion';
 import { MOMENT_REST_FROM, MOMENT_TIMING } from '../../ionos/MomentLayout';
 
@@ -22,6 +23,8 @@ const past = (p: { x: number; y: number }, from: { x: number; y: number }, to: {
 /** Distance of `p` from the infinite line through a and b. */
 const offLine = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.abs((b.x - a.x) * (a.y - p.y) - (a.x - p.x) * (b.y - a.y)) / dist(a, b);
+/** A phase without `since` (which counts clip frames, so the last frame and a still differ there by design). */
+const settled = (phases: readonly CursorPhase[]) => phases.map(({ since: _since, ...rest }) => rest);
 
 describe('the contract', () => {
   test('CURSOR holds the brief\'s values verbatim; the default sprite is 24 board px', () => {
@@ -115,7 +118,7 @@ describe('cursorPose', () => {
       expect(Math.abs(p.x - rest.x), `@${f}`).toBeLessThanOrEqual(0.5);
       expect(Math.abs(p.y - rest.y), `@${f}`).toBeLessThanOrEqual(0.5);
       expect(p).toMatchObject({ opacity: 1, scale: 1 });
-      expect(cursorPhases(CLICK, f, D)[0]).toEqual({ hover: 0, press: 0, done: true });
+      expect(cursorPhases(CLICK, f, D)[0]).toMatchObject({ hover: 0, press: 0, done: true, travel: 1 });
     }
     // still on the control until the press ends, then drifting
     expect(dist(pose(CLICK, end), { x: 50, y: 60 })).toBeLessThan(1e-9);
@@ -189,11 +192,11 @@ describe('cursorPose', () => {
         expect(cursorPose(pts, f, D, { ...ctx, still: true }), `@${f}`).toEqual({
           x: last.x + CURSOR.rest.x, y: last.y + CURSOR.rest.y, scale: 1, opacity: 1,
         });
-        expect(cursorPhases(pts, f, D, true)).toEqual(pts.map(() => ({ hover: 0, press: 0, done: true })));
+        expect(cursorPhases(pts, f, D, true)).toEqual(pts.map(() => ({ hover: 0, press: 0, done: true, travel: 1, since: D })));
       }
       // the still is the animated render's end frame
       expect(cursorPose(pts, 239, D, ctx)).toEqual(cursorPose(pts, 0, D, { ...ctx, still: true }));
-      expect(cursorPhases(pts, 239, D)).toEqual(cursorPhases(pts, 0, D, true));
+      expect(settled(cursorPhases(pts, 239, D))).toEqual(settled(cursorPhases(pts, 0, D, true)));
     }
   });
 
@@ -231,6 +234,8 @@ describe('cursorPhases', () => {
       for (const p of cursorPhases(pts, f, D)) {
         expect(p.hover).toBeGreaterThanOrEqual(0); expect(p.hover).toBeLessThanOrEqual(1);
         expect(p.press).toBeGreaterThanOrEqual(0); expect(p.press).toBeLessThanOrEqual(1);
+        expect(p.travel).toBeGreaterThanOrEqual(0); expect(p.travel).toBeLessThanOrEqual(1);
+        expect(p.since).toBeGreaterThanOrEqual(0);
       }
       const o = pose(pts, f).opacity;
       expect(o).toBeGreaterThanOrEqual(0); expect(o).toBeLessThanOrEqual(1);
@@ -385,7 +390,7 @@ describe('fitted into the clip', () => {
       if (earliest <= d - 1) expect(press!.press).toBe(1);
       expect(press!.frame).toBeLessThan(d - 1);
       expect(cursorPose(pts, d - 1, d, ctx), `D=${d}`).toEqual(still(pts, d));
-      expect(cursorPhases(pts, d - 1, d)).toEqual(cursorPhases(pts, 0, d, true));
+      expect(settled(cursorPhases(pts, d - 1, d))).toEqual(settled(cursorPhases(pts, 0, d, true)));
       if (LANDED(d) + ONE - CURSOR.minTravelFrames + CURSOR.restFrames <= MOMENT_REST_FROM * d) {
         const hold = MOMENT_REST_FROM * d;
         expect(stops[0]!.arrive - stops[0]!.start, `D=${d}`).toBeGreaterThanOrEqual(CURSOR.minTravelFrames);
@@ -426,7 +431,7 @@ describe('fitted into the clip', () => {
       for (const s of stops) expect(s.free, `D=${d}`).toBeLessThanOrEqual(Math.max(0, d - 1) + 1e-9);
       for (const [i, p] of deepest(pts, d).entries()) if (d >= 30) expect(p.press, `D=${d} point ${i}`).toBeGreaterThan(0.5);
       expect(cursorPose(pts, d - 1, d, ctx), `D=${d}`).toEqual(still(pts, d));
-      expect(cursorPhases(pts, d - 1, d)).toEqual(cursorPhases(pts, 0, d, true));
+      expect(settled(cursorPhases(pts, d - 1, d))).toEqual(settled(cursorPhases(pts, 0, d, true)));
       for (let f = 0; f < d; f += 0.5) {
         const p = cursorPose(pts, f, d, ctx);
         for (const v of [p.x, p.y, p.scale, p.opacity]) expect(Number.isFinite(v), `D=${d} @${f}`).toBe(true);
@@ -444,7 +449,7 @@ describe('fitted into the clip', () => {
     for (const pts of sets) {
       for (const d of [1, 2, 30, 45, 60, 90, 120, 150, 240, 300, 450]) {
         expect(cursorPose(pts, d - 1, d, ctx), `${JSON.stringify(pts)} D=${d}`).toEqual(still(pts, d));
-        expect(cursorPhases(pts, d - 1, d), `${JSON.stringify(pts)} D=${d}`).toEqual(cursorPhases(pts, 0, d, true));
+        expect(settled(cursorPhases(pts, d - 1, d)), `${JSON.stringify(pts)} D=${d}`).toEqual(settled(cursorPhases(pts, 0, d, true)));
         const c = cursorCarry(pts, d - 1, d, ctx);
         if (c) expect(c).toEqual(cursorCarry(pts, 0, d, { ...ctx, still: true }));
       }
@@ -478,5 +483,102 @@ describe('arrivals wait for the card to land', () => {
     // the floor never overrides the last frame: a short clip still rests on it
     const pts = sets[2]!;
     expect(cursorPose(pts, 89, 90, ctx)).toEqual(cursorPose(pts, 0, 90, { ...ctx, still: true }));
+  });
+});
+
+// Follow-up (controller, for the rule): continuous values (a slider's value, a drop's progress, a menu opening) follow the
+// cursor's REAL timeline, floored, shifted or compressed. `travel` = the eased progress of the travel INTO the point (the
+// share of its chord the tip has covered), `since` = clip frames since the point's `done`; both read the pose's plan.
+describe('travel and since', () => {
+  const DOWN = { x: 40, y: 60 }, UP = { x: 200, y: 60 }; // a horizontal drag: the bow is vertical, so x is linear in travel
+  const drag = (a: number, b: number): CursorPoint[] => [{ ...DOWN, at: a, act: 'down' }, { ...UP, at: b, act: 'up' }];
+
+  test('a drag: the up point\'s travel goes 0 → 1 exactly over the frames the pose moves from the down point to the up point', () => {
+    const cases: [string, CursorPoint[], (stops: CursorStop[]) => boolean][] = [
+      ['plain 0.3/0.45', drag(0.3, 0.45), ([d, u]) => d!.arrive === 72 && u!.arrive === 108],
+      ['compressed 0.9/0.98', drag(0.9, 0.98), ([, u]) => u!.arrive < Math.round(0.98 * D)],
+      ['floored 0.05/0.1', drag(0.05, 0.1), ([d]) => d!.arrive === 60 && d!.arrive > Math.round(0.05 * D)],
+    ];
+    for (const [name, pts, shaped] of cases) {
+      const stops = cursorTimeline(pts, D);
+      const [down, up] = stops;
+      expect(shaped(stops), name).toBe(true);
+      let last = 0;
+      for (let f = 0; f < D; f++) {
+        const travel = cursorPhases(pts, f, D)[1]!.travel;
+        const p = cursorPose(pts, f, D, ctx);
+        expect(travel, `${name} @${f}`).toBeGreaterThanOrEqual(last);
+        last = travel;
+        if (f >= down!.arrive && f <= up!.start) {
+          expect(travel, `${name} @${f}`).toBe(0);
+          expect(dist(p, DOWN), `${name} @${f}`).toBeLessThan(1e-9);
+        } else if (f > up!.start && f < up!.arrive) {
+          expect(travel, `${name} @${f}`).toBeGreaterThan(0);
+          expect(travel).toBeLessThan(1);
+          // the tip's x is the travel's share of the chord, plus at most the ≤ 2 px overshoot in the last quarter
+          const along = p.x - (DOWN.x + travel * (UP.x - DOWN.x));
+          if ((f - up!.start) / (up!.arrive - up!.start) <= 0.75) expect(Math.abs(along), `${name} @${f}`).toBeLessThan(1e-9);
+          else expect(along).toBeLessThanOrEqual(CURSOR.overshoot + 1e-9);
+        } else if (f >= up!.arrive && f <= up!.free) {
+          expect(travel, `${name} @${f}`).toBe(1);
+          expect(dist(p, UP), `${name} @${f}`).toBeLessThan(1e-9);
+        } else if (f > up!.free) expect(travel).toBe(1);
+      }
+    }
+  });
+
+  test('the first point\'s travel is the entry travel: 0 before it starts, 1 from arrival on', () => {
+    const [s] = cursorTimeline(CLICK, D);
+    const t = (f: number) => cursorPhases(CLICK, f, D)[0]!.travel;
+    expect(t(0)).toBe(0);
+    expect(t(s!.start)).toBe(0);
+    expect(t(s!.start + 10)).toBeCloseTo(0.5, 9); // the move curve's midpoint
+    expect(t(s!.arrive)).toBe(1);
+    expect(t(239)).toBe(1);
+  });
+
+  test('since is 0 until done, then counts clip frames', () => {
+    const press = A + CURSOR.hoverFrames; // 90
+    const ph = (f: number) => cursorPhases(CLICK, f, D)[0]!;
+    for (let f = 0; f < press; f++) expect(ph(f), `@${f}`).toMatchObject({ done: false, since: 0 });
+    expect(ph(press)).toMatchObject({ done: true, since: 0 });
+    expect(ph(press + 1).since).toBe(1);
+    expect(ph(press + 10).since).toBe(10);
+    expect(ph(239).since).toBe(239 - press);
+    // a point without an action: from its arrival; the drag's up: from its press (floored and compressed alike)
+    const pass: CursorPoint[] = [{ x: 50, y: 60, at: 0.3 }, ...CLICK.map((p) => ({ ...p, at: 0.6 }))];
+    const [over] = cursorTimeline(pass, D);
+    expect(cursorPhases(pass, over!.arrive - 1, D)[0]!.since).toBe(0);
+    expect(cursorPhases(pass, over!.arrive + 4, D)[0]!.since).toBe(4);
+    for (const pts of [drag(0.9, 0.98), drag(0.05, 0.1)]) {
+      const [, up] = cursorTimeline(pts, D);
+      expect(cursorPhases(pts, up!.press! - 1, D)[1]!.since).toBe(0);
+      expect(cursorPhases(pts, up!.press! + 7, D)[1]!.since).toBe(7);
+    }
+  });
+
+  test('when the whole cursor plays faster, since still counts clip frames', () => {
+    const pts: CursorPoint[] = Array.from({ length: 6 }, (_, k) => ({ x: 30 + 50 * k, y: 40 + 15 * k, at: 0.3 + 0.1 * k, act: 'click' as const }));
+    const d = 60;
+    let started = -1;
+    for (let f = 0; f < d; f++) {
+      const p = cursorPhases(pts, f, d)[0]!;
+      if (!p.done) { expect(p.since).toBe(0); continue; }
+      if (started < 0) started = f;
+      else expect(p.since - cursorPhases(pts, f - 1, d)[0]!.since, `@${f}`).toBeCloseTo(1, 9);
+    }
+    expect(started).toBeGreaterThan(0);
+  });
+
+  test('still: travel 1 and since ≥ 1 for every point', () => {
+    for (const pts of [CLICK, drag(0.3, 0.45), [{ x: 20, y: 30, at: 0.2 }, ...CLICK]]) {
+      for (const d of [1, 30, 240]) {
+        for (const p of cursorPhases(pts, 0, d, true)) {
+          expect(p.travel).toBe(1);
+          expect(p.since).toBeGreaterThanOrEqual(1);
+          expect(p).toMatchObject({ hover: 0, press: 0, done: true });
+        }
+      }
+    }
   });
 });

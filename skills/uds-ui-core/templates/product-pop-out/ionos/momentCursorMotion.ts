@@ -13,8 +13,12 @@ export type CursorAction = 'click' | 'down' | 'up';
 /** x/y in the FOCUSED CARD's board px (0,0 = its top-left); `at` = the clip fraction (0–1) the tip arrives at. */
 export type CursorPoint = { x: number; y: number; at: number; act?: CursorAction };
 /** `hover` 0–1 while the tip rests on the point; `press` 0–1 (the press curve); `done` = the point's action has
- *  happened (the press's first frame; a point without an action: the tip reached it). */
-export type CursorPhase = { hover: number; press: number; done: boolean };
+ *  happened (the press's first frame; a point without an action: the tip reached it). The cursor's real timeline (after
+ *  the landing floor, the shifts and any compression), for continuous values such as a slider's value or a drop's
+ *  progress: `travel` 0–1 = the eased progress of the travel INTO this point (the share of its chord the tip has
+ *  covered; 0 before the travel starts, 1 from arrival on); `since` = clip frames since `done` turned true (0 before
+ *  and on that frame). A still: travel 1, since = the clip's length. */
+export type CursorPhase = { hover: number; press: number; done: boolean; travel: number; since: number };
 /** Board px of the tip relative to the focused card. */
 export type CursorPose = { x: number; y: number; scale: number; opacity: number };
 
@@ -64,6 +68,12 @@ const ramp = (f: number, from: number, to: number, easing: (t: number) => number
   return t <= 0 ? 0 : t >= 1 ? 1 : easing(t);
 };
 const pressLength = CURSOR.pressDown + CURSOR.pressUp;
+
+/** The travel's eased progress at time share t (the move curve; the ends exact). The pose's path and a phase's
+ *  `travel` both read it, so a control that follows the travel never desyncs from the tip. */
+const eased = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : MOVE(t));
+/** Time share of stop s's travel at schedule frame f. */
+const shareOf = (s: CursorStop, f: number) => (f - s.start) / (s.arrive - s.start);
 
 /** The press curve 0 → 1 (pressDown frames) → 0 (pressUp frames) from `press`. */
 const pressAt = (f: number, press: number | null) => {
@@ -145,14 +155,21 @@ export function cursorTimeline(points: readonly CursorPoint[], durationInFrames:
 }
 
 export function cursorPhases(points: readonly CursorPoint[], frame: number, durationInFrames: number, still = false): CursorPhase[] {
-  if (still) return points.map(() => ({ hover: 0, press: 0, done: true }));
-  const { stops, clock } = plan(points, durationInFrames);
+  if (still) return points.map(() => ({ hover: 0, press: 0, done: true, travel: 1, since: durationInFrames }));
+  const { stops, clock, scale } = plan(points, durationInFrames);
   const f = clock(frame);
   const out: CursorPhase[] = new Array(points.length);
   stops.forEach((s, k) => {
     const leave = leaveOf(stops, k);
     const hover = Math.min(ramp(f, s.arrive - HOVER_RAMP, s.arrive, MOVE), 1 - ramp(f, leave, leave + HOVER_RAMP, MOVE));
-    out[s.i] = { hover, press: pressAt(f, s.press), done: f >= (s.press ?? s.arrive) };
+    const at = s.press ?? s.arrive;
+    const done = f >= at;
+    out[s.i] = {
+      hover, press: pressAt(f, s.press), done,
+      travel: f <= s.start ? 0 : f >= s.arrive ? 1 : eased(shareOf(s, f)),
+      // schedule frames back to clip frames (scale 1 unless the cursor plays faster)
+      since: done ? (f - at) / scale : 0,
+    };
   });
   return out;
 }
@@ -193,7 +210,7 @@ function travel(from: Pt, to: Pt, t: number, side: number): Pt {
   let n = { x: -u.y, y: u.x };
   if (Math.abs(n.y) < 1e-9 ? Math.sign(n.x) !== side : n.y < 0) n = { x: -n.x, y: -n.y };
   const c = { x: (from.x + to.x) / 2 + n.x * CURSOR.bow * d, y: (from.y + to.y) / 2 + n.y * CURSOR.bow * d };
-  const s = t <= 0 ? 0 : MOVE(t);
+  const s = eased(t);
   const a = (1 - s) * (1 - s), b = 2 * s * (1 - s), e = s * s;
   // τ⁴(1 − τ) normalised to peak 1 at τ = 0.8: late enough to show past the decelerating curve, 0 again at τ = 1.
   const tau = (t - OVERSHOOT_FROM) / (1 - OVERSHOOT_FROM);
@@ -240,7 +257,7 @@ export function cursorPose(
     const s = stops[k]!;
     if (f <= s.start) break;
     const from = k === 0 ? entryOf(first, ctx) : stops[k - 1]!;
-    at = f >= s.arrive ? s : travel(from, s, (f - s.start) / (s.arrive - s.start), side);
+    at = f >= s.arrive ? s : travel(from, s, shareOf(s, f), side);
   }
   const restStart = restStartOf(stops);
   if (f >= restStart + CURSOR.restFrames) at = rest;
