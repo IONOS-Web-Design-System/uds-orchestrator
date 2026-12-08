@@ -66,6 +66,10 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   | mail, CRM, tickets | a plain `AppWindow` (no `layout`) → `MailPanes` | as a mailbox |
   | another named IONOS product | a plain `AppWindow` (no `layout`) → `AppDashboard` | as a dashboard |
 
+  A hybrid's window is one of the first four, its photo `SiteHero`'s or `BookingSplit`'s `photo`, a
+  `ShopGrid` product's or a `PortfolioGallery` tile's; a hybrid on mail or another named IONOS
+  product: floating elements, the photo the context card.
+
   Headings and key labels are words (a name, a headline, two or three items, in the brief's
   language), the rest bars.
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
@@ -104,12 +108,17 @@ clicks the control unless the row says more:
 | search with suggestions | find an address, product, contact | `KitInput` + `MenuList`; a click into it, one on a suggestion |
 | expand a section | FAQ, details, a settings group | `AccordionRows` |
 
-Overlaps: acting on an existing file (share, move, download, archive) → dropdown menu; moving or
+Overlaps: acting on an existing item (share, move, download, archive) → dropdown menu; moving or
 uploading one into place → drag & drop; 2–4 visible values → option chips, a field with a list →
 select box; free text → type, a found item → search with suggestions.
 
-A `MenuList` opens inside the focused card: an absolute layer under its field or button
-(`left`/`right` 20), above it when the card's bottom is nearer, never past the card's edge.
+List-type interactions (select box, dropdown menu, search with suggestions, pick from a list, tick
+boxes, expand a section): in the 300 × 150 card the control replaces the head row (no title, or its
+own one-line title: a dropdown's item row with its `MoreButton`), starting at y 20; in 335 × 206 the
+head row stays. Caps: 3 menu options or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2
+when the picked row opens), 2 in 300 × 150. A `MenuList` is a popover over the card's content
+(`position: absolute`, `left`/`right` 20, `top` 4 below its field; it may cover the pill, never leave
+the card); with too little room below, `from="bottom"` and `bottom` 4 above the field.
 
 ## 4. The composition
 
@@ -181,9 +190,11 @@ The cursor: a brand interaction (or a focused AI button) has exactly one, `Momen
 template's arrow); an AI block, a chat and the prompt layout have none. One cursor, one interaction
 (its row's clicks):
 
-- `points`: each target's centre in the focused card's px (the block starts at y 68; a `down` point may
-  lie outside the card), `at` the clip share it arrives (the first ~0.3, the action by ~0.5), `act`:
-  `click`, or `down` then `up` (a drag); none: a hover pass.
+- `points`: each target's centre in the focused card's px from the props block's metrics (a row's top
+  plus half its height; the block starts at y 68 under a head row, y 20 without; a `down` point may lie
+  outside the card), `at` the clip share it arrives (the first ~0.3, the action by ~0.5; a suggestion
+  ≥ 8 frames after its typed text ends), `act`: `click`, or `down` then `up` (a drag); none: a hover
+  pass, which sets no state.
 - The template moves it; on a still it rests and every point is done.
 - Your controls read `useMomentCursor(points)` (`./uds/ionos/MomentCursor`, the same `points`), one
   phase per point (`travel` 0–1 into it, `since` frames after its `done`): the new state from `done`
@@ -229,8 +240,7 @@ heading or the body sentence.
 - A hybrid (`[HYBRID EMBED CONTRACT]`, whatever its `Style:`): the photo is the offered asset file,
   `staticFile('<slug>.<format>')`, its focal subject in view, never redrawn, keyed or masked,
   contained in its slot. Every embed style (inline-asset too) means this placement here: in the main
-  frame the layout's photo (`SiteHero`'s `photo`, a `ShopGrid` product's or a `PortfolioGallery`
-  tile's: a hybrid's window is one of these three) or, in floating elements, the context card
+  frame the layout's photo (section 3's hybrid line) or, in floating elements, the context card
   (`<Img>`, `objectFit: 'cover'`, radius 16, filling the box).
   Never full-bleed or the canvas, never inside the focused card.
 - A client's site (the CLIENT SITE line): a catalog site that line names fills the browser window,

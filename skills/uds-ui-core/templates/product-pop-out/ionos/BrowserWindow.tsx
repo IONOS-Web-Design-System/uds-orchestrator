@@ -16,8 +16,9 @@ export function BrowserWindow({ url, width, height, children }: {
   url: string; width: number; height: number; children?: ReactNode;
 }) {
   const inset = useWindowInset();
+  const outer = useBleedInset(); // both hooks on every render (no conditional hook call), as in AppWindow
   // The body provides what it applies; a window with no padding inside a padded card resets the inherited value to 0.
-  const reset = inset > 0 || useBleedInset() !== 0;
+  const reset = inset > 0 || outer !== 0;
   return (
     <div style={{
       width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',

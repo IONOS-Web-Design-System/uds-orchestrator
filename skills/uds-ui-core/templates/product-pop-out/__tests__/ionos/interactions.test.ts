@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   AccordionRows, DropZone, FileChip, ListRows, MenuList, MoreButton, OptionChips, SelectField, Slider,
-  INTERACTION_CONTENT_W,
+  INTERACTION_CONTENT_W, INTERACTION_METRICS,
 } from '../../ionos/interactions';
 import { SkeletonBar } from '../../ionos/parts';
 import { BUTTON_BLUE } from '../../ionos/tokens';
@@ -111,9 +111,9 @@ describe('continuous states', () => {
     expect(() => AccordionRows({ rows: [{ title: 'a', body: 'b' }], openIndex: 9, open: 5 })).not.toThrow();
     expect(style(MoreButton({ hover: 5, press: 5 }) as StyledEl).transform).toBe('scale(0.92)');
   });
-  it('accordion: open row title turns blue by open', () => {
+  it('accordion: open row title turns the brand\'s button blue by open (never the AI token)', () => {
     const rows = [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }];
-    expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 1 }), 'b')).color).toBe('rgba(9, 91, 177, 1)');
+    expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 1 }), 'b')).color).toBe('rgba(20, 116, 196, 1)'); // BUTTON_BLUE
     expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 1 }), 'a')).color).toBe('rgba(0, 27, 65, 1)');
     expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 0 }), 'b')).color).toBe('rgba(0, 27, 65, 1)');
   });
@@ -153,4 +153,118 @@ describe('long German copy clips inside the card content width', () => {
   it('MenuList', () => check(MenuList({ options: [LONG_DE], open: 1 })));
   it('SelectField', () => check(SelectField({ value: LONG_DE, open: 0 })));
   it('ListRows', () => check(ListRows({ rows: [{ title: LONG_DE, line: 'x' }] })));
+});
+
+// Fix wave W3 (final review I3): the pieces' row heights never depend on inherited CSS (the workspace's Tailwind preflight
+// sets `line-height: 1.5`): every text line has an explicit px line height and every row an explicit height, and the
+// numbers codegen aims the cursor with are one exported constant (agent-svc's props block lists them).
+const M = INTERACTION_METRICS;
+const ALL = () => [
+  OptionChips({ options: ['a', 'b'], hover: 0, selected: 1 }),
+  MenuList({ options: ['a', { label: 'b', icon: '<svg/>', note: 'n' }], hover: 0, selected: 1, open: 1 }),
+  SelectField({ value: 'v', open: 1, focused: true }),
+  MoreButton({ hover: 1, press: 0 }),
+  DropZone({ label: 'L', file: 'f', over: 1, progress: 0.5 }),
+  FileChip({ name: 'f' }),
+  ListRows({ rows: [{ title: 't', line: 'l', meta: 'm', initials: 'AB' }, { title: 'u', line: 'k' }], hover: 0, selected: 1, open: 1 }),
+  Slider({ value: 0.5, valueLabel: '50' }),
+  AccordionRows({ rows: [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }], openIndex: 1, open: 1 }),
+];
+/** The element whose own style a piece's row has: the nearest styled ancestor of the text with `height`. */
+const rowWith = (root: unknown, text: string, key = 'height') => rowOf(root, text, key);
+
+describe('pinned metrics (fix wave W3)', () => {
+  it('INTERACTION_METRICS holds the numbers the props block publishes', () => {
+    expect(M).toEqual({
+      chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
+      listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkboxRow: 20, checkboxGap: 8,
+      dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
+    });
+  });
+  it('every text line has an explicit px line height (nothing inherits the workspace\'s 1.5)', () => {
+    for (const el of ALL()) {
+      for (const n of walk(el)) {
+        const s = style(n);
+        if (s.fontSize === undefined && typeof n.props.children !== 'string') continue;
+        expect(String(s.lineHeight), JSON.stringify(s)).toMatch(/^\d+px$/);
+      }
+    }
+  });
+  it('rows have the metric heights', () => {
+    const chips = OptionChips({ options: ['a', 'b'] }) as StyledEl;
+    expect(style(rowWith(chips, 'a')).height).toBe(M.chip);
+    expect(style(chips).gap).toBe(M.chipGap);
+    const menu = MenuList({ options: ['a', 'b', 'c'], open: 1 }) as StyledEl;
+    expect(style(menu).padding).toBe(M.menuPad);
+    for (const o of ['a', 'b', 'c']) expect(style(rowWith(menu, o)).height).toBe(M.option);
+    expect(style(SelectField({ value: 'v', open: 0 }) as StyledEl).height).toBe(M.field);
+    const more = style(MoreButton({ hover: 0, press: 0 }) as StyledEl);
+    expect([more.width, more.height]).toEqual([M.more.w, M.more.h]);
+    expect(style(DropZone({ label: 'L', over: 0, progress: 0 }) as StyledEl).height).toBe(M.dropZone);
+    expect(style(FileChip({ name: 'f' }) as StyledEl).height).toBe(M.fileChip);
+    const list = ListRows({ rows: [{ title: 'a', line: 'x' }, { title: 'b', line: 'y', initials: 'AB' }], selected: 1, open: 1 }) as StyledEl;
+    for (const t of ['a', 'b']) expect(style(rowWith(list, t)).height).toBe(M.listRow);
+    const reveal = walk(list).find((n) => style(n).maxHeight !== undefined)!;
+    expect(style(reveal).maxHeight).toBe(M.listOpen);
+    expect(style(reveal).boxSizing).toBe('border-box');
+    const acc = AccordionRows({ rows: [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }], openIndex: 1, open: 1 }) as StyledEl;
+    for (const t of ['a', 'b']) {
+      const head = style(rowWith(acc, t));
+      expect(head.height).toBe(M.accordionRow - 1); // + the row's 1 px rule
+    }
+    const row = walk(acc).find((n) => style(n).borderBottom !== undefined)!;
+    expect(style(row).borderBottom).toMatch(/^1px /);
+    expect(style(rowOf(acc, 'y', 'maxHeight')).maxHeight).toBe(M.accordionOpen);
+    const slider = Slider({ value: 0.5, valueLabel: '50' }) as StyledEl;
+    expect(style(slider).height).toBe(M.slider.h);
+    expect(style(slider).paddingInline).toBe(M.slider.trackX);
+    expect(style(slider).gap).toBe(12);
+    // the label is a fixed width, so the track runs from x 10 to width − 82 whatever the label says
+    expect(style(holding(slider, '50')).width).toBe(M.slider.trackRight - M.slider.trackX - 12);
+  });
+});
+
+// Fix wave W2 (final review I2): the rule's caps fit the two focused cards with these metrics; nothing is clipped.
+// 335 × 206: the head row stays, the block starts at y 68. 300 × 150: a list-type interaction starts at y 20 (no head
+// row). A menu opens 4 below its field. Ends are checked against the card's edge (popovers) or its content bottom.
+describe('the caps fit the cards (fix wave W2)', () => {
+  const menu = (n: number) => 2 * M.menuPad + n * M.option;
+  const card = { big: { top: 68, content: 186, edge: 206 }, small: { top: 20, content: 130, edge: 150 } } as const;
+  it('a menu or suggestion list of 3 below a field, an input or a dropdown\'s item row', () => {
+    for (const c of [card.big, card.small]) {
+      expect(c.top + M.field + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
+      expect(c.top + M.input + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
+      expect(c.top + M.more.h + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
+    }
+  });
+  it('rows: 3 in the 335 card (2 when the picked one opens), 2 in the 300 card', () => {
+    expect(card.big.top + 3 * M.listRow).toBeLessThanOrEqual(card.big.content);
+    expect(card.big.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.big.content);
+    expect(card.big.top + 3 * M.listRow + M.listOpen).toBeGreaterThan(card.big.content); // why the opened case is 2
+    expect(card.small.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.small.content);
+    expect(card.big.top + 3 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.big.content);
+    expect(card.small.top + 2 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.small.content);
+    expect(card.big.top + 3 * M.checkboxRow + 2 * M.checkboxGap).toBeLessThanOrEqual(card.big.content);
+    expect(card.small.top + 2 * M.checkboxRow + M.checkboxGap).toBeLessThanOrEqual(card.small.content);
+  });
+  it('a drop zone and a slider fit under the 300 card\'s head row', () => {
+    expect(68 + M.dropZone).toBeLessThanOrEqual(card.small.content);
+    expect(68 + M.slider.h).toBeLessThanOrEqual(card.small.content);
+  });
+});
+
+describe('MenuList opens from its field\'s side (fix wave W2)', () => {
+  it('from omitted is from="top", markup for markup', () => {
+    for (const open of [0, 0.5, 1]) {
+      const opts = { options: ['a', { label: 'b', note: 'n' }], hover: 0, selected: 1, open };
+      expect(renderToStaticMarkup(createElement(MenuList, opts))).toBe(renderToStaticMarkup(createElement(MenuList, { ...opts, from: 'top' })));
+    }
+  });
+  it('from="bottom" grows upward from its bottom edge', () => {
+    const at = (open: number) => style(MenuList({ options: ['a'], open, from: 'bottom' }) as StyledEl);
+    expect(at(0).transform).toBe('translateY(4px) scaleY(0.92)');
+    expect(at(0).transformOrigin).toBe('bottom');
+    expect(at(1).transform).toBe('translateY(0px) scaleY(1)');
+    expect(at(0).opacity).toBe(0);
+  });
 });

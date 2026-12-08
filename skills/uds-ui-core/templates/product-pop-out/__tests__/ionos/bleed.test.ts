@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -45,10 +46,12 @@ describe('Bleed resets through nested windows', () => {
       expect(h).not.toContain('margin-top');
     }
   });
-  it('a non-sheet AppWindow under the 12 px inset gives Bleed 0', () => {
+  it('a non-sheet AppWindow under the 12 px inset gives Bleed 0, even inside a padded card', () => {
+    // Fix wave W10 (ledger 8): the outer BleedInset 20 (a FocusCard's) is what the window must reset; without it the
+    // default 0 would pass this test with no reset at all.
     for (const p of [{ layout: 'list' }, { layout: 'chat' }, { footer: createElement('i') }]) {
-      const h = renderToStaticMarkup(createElement(WindowInset.Provider, { value: 12 },
-        createElement(AppWindow, { productName: 'x', width: 300, height: 200, ...p } as never, b())));
+      const h = renderToStaticMarkup(createElement(BleedInset.Provider, { value: 20 }, createElement(WindowInset.Provider, { value: 12 },
+        createElement(AppWindow, { productName: 'x', width: 300, height: 200, ...p } as never, b()))));
       expect(h).not.toContain('margin-left:-');
     }
   });
@@ -56,6 +59,16 @@ describe('Bleed resets through nested windows', () => {
     const h = renderToStaticMarkup(createElement(WindowInset.Provider, { value: 12 },
       createElement(BrowserWindow, { url: 'x', width: 300, height: 200 }, b(true))));
     expect(h).toContain('margin-top:-12px');
+  });
+});
+
+describe('the windows call their hooks unconditionally (fix wave W10, ledger 7)', () => {
+  it('no useBleedInset() / useWindowInset() behind ||, && or ?', () => {
+    for (const f of ['BrowserWindow', 'AppWindow']) {
+      const src = readFileSync(new URL(`../../ionos/${f}.tsx`, import.meta.url), 'utf8');
+      expect(src, f).toContain('useBleedInset()');
+      expect(src, f).not.toMatch(/(\|\||&&|\?)\s*use(Bleed|Window)Inset\(/);
+    }
   });
 });
 

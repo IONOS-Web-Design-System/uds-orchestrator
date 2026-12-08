@@ -159,8 +159,9 @@ by `MomentCursor.tsx` as the board's last child, above every card; the motion is
 `momentCursorMotion.ts` (`CURSOR`). It enters from the lower right (lower left near the board's right edge), from
 outside the focused card (pushed ≥ 24 px past its edge along the same line), fading in,
 on a quadratic curve bowed 12 % toward the entry side on the move curve, overshoots ≤ 2 px and settles on its arrival
-frame, hovers 6 frames, presses 1 → 0.86 → 1 (4 + 7 frames), holds 0.9 through a drag, then drifts 26/18 px off the
-control and rests; its sprite stays inside the board. Arrivals are fitted into the clip: when the rest would end after
+frame, hovers 6 frames, presses 1 → 0.86 → 1 (4 + 7 frames), holds 0.9 through a drag (travelling straight while held:
+no bow, no overshoot, so the tip stays on the slider's knob or the carried chip, which follow the chord), then drifts
+26/18 px off the control and rests; its sprite stays inside the board. Arrivals are fitted into the clip: when the rest would end after
 the Hold (70 %) they compress proportionally (travels still ≥ 8 frames, no arrival before the card has landed at
 25 %), else by the last frame, and a clip too short for
 even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point (entering with the focused card,
@@ -198,8 +199,8 @@ fixed box that clips longer copy.
 | `useMomentCursor` (`MomentCursor.tsx`) | `points` (MomentLayout's `cursor.points`), `still?` → one `{ hover, press, done, travel, since }` per point (`travel` 0–1 into it, `since` frames after `done`); `MomentCursor` itself is drawn by MomentLayout only | spec 2026-12-08 §3.1 |
 | `momentCursorMotion.ts` | pure frame math, no React: `CURSOR`, `cursorPose`, `cursorPhases`, `cursorTimeline`, `cursorCarry`, types `CursorPoint` (`{ x, y, at, act? }`), `CursorPhase` | spec 2026-12-08 §3.1 |
 | `Bleed` | `top?`, `children`: full-width content cancelling a padded `FocusCard`'s (20) or window body's (12) inset, a plain block elsewhere; `top` only as the first child | spec 2026-12-08 §3.2 |
-| `interactions.tsx` | `OptionChips` (`options`, `hover?`, `selected?`), `MenuList` (`options`, `hover?`, `selected?`, `open`), `SelectField` (`value`, `open`, `focused?`), `MoreButton` (`hover`, `press`), `DropZone` (`label`, `file?`, `over`, `progress`), `FileChip` (`name`), `ListRows` (`rows`, `hover?`, `selected?`, `open?`), `Slider` (`value`, `valueLabel`), `AccordionRows` (`rows`, `openIndex`, `open`) | approved preview v2 `lx-*` (spec 2026-12-08 §3.3) |
-| `siteLayouts.tsx` | in a `BrowserWindow`: `SiteHero` (`name`, `headline`, `cta?`, `photo?`, `links?`), `ShopGrid` (`name`, `chips?`, `products`), `BookingSplit` (`services`, `month`, `slots`, `selectedSlot?`, `cta?`), `PortfolioGallery` (`name`, `tagline?`, `photos?`); in a plain `AppWindow`: `AppDashboard` (`title`, `figures`), `MailPanes` (`folders?`, `rows`, `selected?`, `subject`) | approved preview v2 §4 (spec 2026-12-08 §3.4) |
+| `interactions.tsx` | `OptionChips` (`options`, `hover?`, `selected?`), `MenuList` (`options`, `hover?`, `selected?`, `open`, `from?`: `'top'` below its field, the default, or `'bottom'` opened upward), `SelectField` (`value`, `open`, `focused?`), `MoreButton` (`hover`, `press`), `DropZone` (`label`, `file?`, `over`, `progress`), `FileChip` (`name`), `ListRows` (`rows`, `hover?`, `selected?`, `open?`), `Slider` (`value`, `valueLabel`), `AccordionRows` (`rows`, `openIndex`, `open`); `INTERACTION_METRICS`: the pinned row heights and offsets (every row an explicit height, every text line an explicit px line height; the kit's `input` and `checkboxRow` measured with the workspace CSS) that agent-svc's props block lists for the cursor's points | approved preview v2 `lx-*` (spec 2026-12-08 §3.3) |
+| `siteLayouts.tsx` | in a `BrowserWindow`: `SiteHero` (`name`, `headline`, `cta?`, `photo?`, `links?`), `ShopGrid` (`name`, `chips?`, `products`), `BookingSplit` (`services`, `month`, `slots`, `selectedSlot?`, `cta?`, `photo?`: a hybrid's photo as a full-bleed header strip, ~¼ of the body), `PortfolioGallery` (`name`, `tagline?`, `photos?`); in a plain `AppWindow`: `AppDashboard` (`title`, `figures`), `MailPanes` (`folders?`, `rows`, `selected?`, `subject`) | approved preview v2 §4 (spec 2026-12-08 §3.4) |
 
 ## Rolling back the IONOS large format: skills first
 
@@ -208,8 +209,13 @@ the rule's frontmatter carries two keys only agent-svc 287ffae (2026-12-07) and 
 (the rule matches only when this run's templates are ready) and `replaces: [...]` (while it matches, its 18 listed
 product-frame and embed rules are not inlined). An older agent-svc ignores both keys, so the rule fails OPEN there: it
 is inlined beside all 18 frame rules and today's product-frame MUST lines, two contradicting instructions in one
-prompt, measured at 201,541 chars for an IONOS large AI render (against ~148k with the keys, ~190k without the rule).
-So the order is fixed both ways: deploy agent-svc, then the moderator, then sync the skills; roll back the skills (this
-rule and `MomentLayout.tsx`) FIRST, and only then agent-svc below 287ffae or the moderator. The moderator cannot see
-agent-svc's template latch, so with templates latched off it still asks for the large sentence while agent-svc writes
-today's texts (a rare incident state; the skills rollback clears it too).
+prompt, measured at 201,541 chars for an IONOS large AI render with round 1's rule (round 2's is ~7 KB longer), against
+~157k with the keys (157,498 chars for an IONOS large AI 1280×960 render, the rule at 20,436 bytes, 2026-12-08) and
+~190k without the rule. So the order is fixed both ways: deploy agent-svc, then the moderator, then sync the skills; roll
+back the skills (this rule and `MomentLayout.tsx`) FIRST, and only then agent-svc below 287ffae or the moderator. The
+moderator cannot see agent-svc's template latch, so with templates latched off it still asks for the large sentence
+while agent-svc writes today's texts (a rare incident state; the skills rollback clears it too).
+Round 2 couples the repos once more: agent-svc's props block names modules and constants only round-2 skills ship
+(`./uds/ionos/interactions` with `INTERACTION_METRICS`, `./uds/ionos/siteLayouts`, `useMomentCursor`), and its
+own-cursor gate fails round 1's static-cursor rule. So roll the skills back to pre-large (remove the rule and
+`MomentLayout.tsx`), never to a round-1 head.

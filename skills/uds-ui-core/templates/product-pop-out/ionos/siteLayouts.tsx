@@ -10,7 +10,7 @@ import { Img } from 'remotion';
 import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
 import {
-  BORDER_BASE, BUTTON_BLUE, FONT_FAMILY, INK, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST, AI_START,
+  BORDER_BASE, BUTTON_BLUE, FONT_FAMILY, INK, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
   RADIUS_BUTTON, TEXT_SUBTLE, TEXT_MUTED,
 } from './tokens';
 
@@ -28,6 +28,10 @@ const GRADIENTS = [
   'linear-gradient(135deg, #D6EEE6 0%, #9ACBB9 100%)',
 ];
 const name = (size = 7): CSSProperties => ({ fontSize: size, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' });
+/** Fix wave W8: a name in a row with other elements shrinks and ellipsises instead of running under them. */
+const ELLIPSIS: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+/** The brand's accent for a selected item and a price (fix wave W10: these layouts are brand content, never the AI token). */
+const BRAND_BLUE = BUTTON_BLUE;
 const label = (size = 5): CSSProperties => ({ fontSize: size, fontWeight: 400, lineHeight: 1.2, color: TEXT_SUBTLE });
 
 /** A photo (`Img`, cover) or, with none, a neutral gradient block that fills its parent. */
@@ -57,7 +61,7 @@ export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
   return (
     <div style={ROOT_OPEN}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
-        <span style={name(7)}>{siteName}</span>
+        <span style={{ ...name(7), ...ELLIPSIS }}>{siteName}</span>
         <div style={{ flex: 1 }} />
         {Array.from({ length: Math.max(0, Math.min(links, 5)) }, (_, i) => <SkeletonBar key={i} width={14} tone="grey" />)}
         {cta ? <span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
@@ -93,7 +97,7 @@ export function ShopGrid({ name: shopName, chips, products }:
   return (
     <div style={ROOT}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-        <span style={name(7)}>{shopName}</span>
+        <span style={{ ...name(7), ...ELLIPSIS }}>{shopName}</span>
         <div style={{ flex: 1, height: 9, borderRadius: 3, backgroundColor: SURFACE_SUBTLE, display: 'flex', alignItems: 'center', padding: '0 4px', gap: 3 }}>
           <Disc size={4} fill={SKELETON} /><Line w={24} h={3} />
         </div>
@@ -112,7 +116,7 @@ export function ShopGrid({ name: shopName, chips, products }:
               {p ? (
                 <>
                   <div style={{ ...label(5), color: INK, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                  <div style={{ ...label(5), color: AI_START, fontWeight: 600, marginTop: 1 }}>{p.price}</div>
+                  <div style={{ ...label(5), color: BRAND_BLUE, fontWeight: 600, marginTop: 1 }}>{p.price}</div>
                 </>
               ) : (
                 <><Line w="70%" h={3} /><div style={{ height: 3 }} /><Line w="40%" h={3} tone={SURFACE_SUBTLEST} /></>
@@ -126,16 +130,19 @@ export function ShopGrid({ name: shopName, chips, products }:
 }
 
 /** A third of services (the first selected, with its words; the others bars), two thirds of calendar (digits, weekday
- *  bars), time slots and the call to action. */
-export function BookingSplit({ services, month, slots, selectedSlot, cta }:
-  { services: Array<{ name: string; meta?: string }>; month: string; slots: string[]; selectedSlot?: number; cta?: string }) {
+ *  bars), time slots and the call to action. Fix wave W4: a `photo` (a hybrid's) is a full-bleed header strip across
+ *  the top of the window body (about a quarter of it), the two columns below with two calendar weeks; without one the
+ *  markup is unchanged. */
+export function BookingSplit({ services, month, slots, selectedSlot, cta, photo }:
+  { services: Array<{ name: string; meta?: string }>; month: string; slots: string[]; selectedSlot?: number; cta?: string; photo?: string }) {
   const first = services[0];
-  const DAYS = Array.from({ length: 21 }, (_, i) => i + 11);
-  return (
-    <div style={{ ...ROOT, flexDirection: 'row', gap: 8 }}>
+  // under a photo strip two weeks, so the slots and the CTA keep their room
+  const DAYS = Array.from({ length: photo ? 14 : 21 }, (_, i) => i + 11);
+  const columns = (
+    <div style={{ ...ROOT, flexDirection: 'row', gap: 8, ...(photo ? { height: 'auto', flex: 1 } : {}) }}>
       <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, overflow: 'hidden' }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ minHeight: 21, boxSizing: 'border-box', backgroundColor: SURFACE_BASE, boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
+          <div key={i} style={{ minHeight: 21, boxSizing: 'border-box', backgroundColor: SURFACE_BASE, boxShadow: i === 0 ? `inset 2px 0 0 ${BRAND_BLUE}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
             {i === 0 && first ? (
               <>
                 <div style={{ ...label(5), color: INK, fontWeight: 600 }}>{first.name}</div>
@@ -153,18 +160,31 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
           {Array.from({ length: 7 }, (_, i) => <Line key={`w${i}`} w={7} h={3} />)}
           {DAYS.map((d, i) => (
             i === 4
-              ? <div key={d} style={{ ...label(5), width: 9, height: 9, borderRadius: '50%', backgroundColor: AI_START, color: SURFACE_BASE, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>{d}</div>
+              ? <div key={d} style={{ ...label(5), width: 9, height: 9, borderRadius: '50%', backgroundColor: BRAND_BLUE, color: SURFACE_BASE, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>{d}</div>
               : <div key={d} style={{ ...label(5), color: i % 7 === 6 || i === 3 ? TEXT_MUTED : INK, lineHeight: '9px' }}>{d}</div>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
           {slots.slice(0, 4).map((t, i) => {
             const on = i === selectedSlot;
-            return <span key={i} style={{ ...label(5), border: `1px solid ${on ? AI_START : BORDER_BASE}`, color: on ? AI_START : INK, ...(on ? { fontWeight: 600 } : {}), borderRadius: 3, padding: '1px 4px', whiteSpace: 'nowrap' }}>{t}</span>;
+            return <span key={i} style={{ ...label(5), border: `1px solid ${on ? BRAND_BLUE : BORDER_BASE}`, color: on ? BRAND_BLUE : INK, ...(on ? { fontWeight: 600 } : {}), borderRadius: 3, padding: '1px 4px', whiteSpace: 'nowrap' }}>{t}</span>;
           })}
         </div>
         {cta ? <div style={{ marginTop: 'auto' }}><span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, fontWeight: 600, borderRadius: RADIUS_BUTTON, padding: '2px 7px', whiteSpace: 'nowrap', display: 'inline-block' }}>{cta}</span></div> : null}
       </div>
+    </div>
+  );
+  if (!photo) return columns;
+  // The strip opens the body (first child all the way up), so `Bleed top` reaches the body's top edge; nothing between
+  // it and the body clips or pads (ROOT_OPEN). 18 % of the content box + the 12 px it bleeds up ≈ a quarter of the body.
+  return (
+    <div style={{ ...ROOT_OPEN, gap: 6 }}>
+      <div style={{ height: '18%', flexShrink: 0, display: 'flex' }}>
+        <Bleed top>
+          <div style={{ height: '100%' }}><Photo src={photo} /></div>
+        </Bleed>
+      </div>
+      {columns}
     </div>
   );
 }
@@ -201,10 +221,10 @@ export function AppDashboard({ title, figures }: { title: string; figures: Array
   return (
     <div style={{ ...ROOT, flexDirection: 'row', gap: 8 }}>
       <div style={{ width: 16, flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, paddingTop: 6 }}>
-        {[0, 1, 2, 3].map((i) => <div key={i} style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: i === 0 ? AI_START : SKELETON }} />)}
+        {[0, 1, 2, 3].map((i) => <div key={i} style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: i === 0 ? BRAND_BLUE : SKELETON }} />)}
       </div>
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <div style={name(7)}>{title}</div>
+        <div style={{ ...name(7), ...ELLIPSIS }}>{title}</div>
         <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
           {figures.slice(0, 3).map((f, i) => (
             <div key={i} style={{ flex: 1, minWidth: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: '3px 4px' }}>
@@ -214,7 +234,7 @@ export function AppDashboard({ title, figures }: { title: string; figures: Array
           ))}
         </div>
         <div style={{ flex: 1, minHeight: 0, border: `1px solid ${BORDER_BASE}`, borderRadius: 4, padding: 5, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
-          {bars.map((v, i) => <div key={i} style={{ flex: 1, height: `${v}%`, borderRadius: 2, backgroundColor: i === 5 ? AI_START : SURFACE_SUBTLEST }} />)}
+          {bars.map((v, i) => <div key={i} style={{ flex: 1, height: `${v}%`, borderRadius: 2, backgroundColor: i === 5 ? BRAND_BLUE : SURFACE_SUBTLEST }} />)}
         </div>
       </div>
     </div>
@@ -228,19 +248,19 @@ export function MailPanes({ folders, rows, selected, subject }:
     <div style={{ ...ROOT, flexDirection: 'row', gap: 6 }}>
       <div style={{ width: 38, flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: '5px 4px', display: 'flex', flexDirection: 'column', gap: 5, overflow: 'hidden' }}>
         {folders && folders.length > 0
-          ? folders.slice(0, 4).map((f, i) => <div key={i} style={{ ...label(5), color: i === 0 ? AI_START : TEXT_SUBTLE, ...(i === 0 ? { fontWeight: 600 } : {}), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f}</div>)
-          : [0, 1, 2, 3].map((i) => <Line key={i} w={i === 0 ? '80%' : '60%'} h={3} tone={i === 0 ? AI_START : SKELETON} />)}
+          ? folders.slice(0, 4).map((f, i) => <div key={i} style={{ ...label(5), color: i === 0 ? BRAND_BLUE : TEXT_SUBTLE, ...(i === 0 ? { fontWeight: 600 } : {}), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f}</div>)
+          : [0, 1, 2, 3].map((i) => <Line key={i} w={i === 0 ? '80%' : '60%'} h={3} tone={i === 0 ? BRAND_BLUE : SKELETON} />)}
       </div>
       <div style={{ width: 70, flexShrink: 0, borderRight: `1px solid ${BORDER_BASE}`, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {rows.slice(0, 5).map((r, i) => (
-          <div key={i} style={{ padding: '4px 4px', borderBottom: `1px solid ${SURFACE_SUBTLE}`, backgroundColor: i === selected ? '#EAF2FC' : 'transparent', boxShadow: i === selected ? `inset 2px 0 0 ${AI_START}` : undefined }}>
+          <div key={i} style={{ padding: '4px 4px', borderBottom: `1px solid ${SURFACE_SUBTLE}`, backgroundColor: i === selected ? '#EAF2FC' : 'transparent', boxShadow: i === selected ? `inset 2px 0 0 ${BRAND_BLUE}` : undefined }}>
             <div style={{ ...label(5), color: INK, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
             <div style={{ marginTop: 2 }}><Line w={`${80 - i * 8}%`} h={3} /></div>
           </div>
         ))}
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <div style={name(6)}>{subject}</div>
+        <div style={{ ...name(6), ...ELLIPSIS }}>{subject}</div>
         <div style={{ height: 2 }} />
         <Line w="95%" h={3} /><Line w="88%" h={3} /><Line w="70%" h={3} />
         <div style={{ height: 3 }} />

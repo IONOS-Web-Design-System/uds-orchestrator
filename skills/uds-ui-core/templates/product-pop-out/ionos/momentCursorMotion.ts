@@ -3,7 +3,8 @@
  * cursor from a few points in the focused card's board px; the composition never animates a cursor itself.
  * It enters from outside the card (lower right; lower left near the board's right edge) fading in, travels on a gentle
  * quadratic curve on the shared move curve (accelerate, decelerate), overshoots ≤ 2 px and settles on its arrival frame,
- * hovers, presses (1 → 0.86 in 4 frames, back in 7), holds the pressed scale through a drag, and after the last action
+ * hovers, presses (1 → 0.86 in 4 frames, back in 7), holds the pressed scale through a drag (travelling straight while
+ * held, so the tip stays on the knob or the carried chip), and after the last action
  * drifts off the control and rests there, by the Hold (70 %) when the clip allows, always by its last frame. A still is
  * that rest: every point done.
  */
@@ -202,10 +203,16 @@ const restOf = (p: Pt, c: Ctx) => inBoard({
 
 /** A point of the travel from → to at time share t: a quadratic Bézier bowed `bow × distance` toward the entry side
  *  (below the chord; on a vertical chord, toward the side the cursor entered from), on the move curve, plus a damped
- *  overshoot along the travel direction in the last quarter that is back to 0 at t = 1. */
-function travel(from: Pt, to: Pt, t: number, side: number): Pt {
+ *  overshoot along the travel direction in the last quarter that is back to 0 at t = 1. A `held` travel (a `down` is
+ *  held: a slider's knob, a carried chip) runs straight on the chord, same curve, no bow and no overshoot, so the tip
+ *  stays on the knob that follows the chord at the point's `travel`. */
+function travel(from: Pt, to: Pt, t: number, side: number, held = false): Pt {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
   if (d < 1e-9 || t >= 1) return to;
+  if (held) {
+    const s = eased(t);
+    return { x: from.x + (to.x - from.x) * s, y: from.y + (to.y - from.y) * s };
+  }
   const u = { x: (to.x - from.x) / d, y: (to.y - from.y) / d };
   let n = { x: -u.y, y: u.x };
   if (Math.abs(n.y) < 1e-9 ? Math.sign(n.x) !== side : n.y < 0) n = { x: -n.x, y: -n.y };
@@ -253,11 +260,14 @@ export function cursorPose(
   const opacity = ramp(f, first.start, first.start + CURSOR.fadeIn, ENTER);
   const scale = scaleAt(stops, f);
   let at: Pt = entryOf(first, ctx);
+  let held = false; // a `down` is held during the travel into stop k
   for (let k = 0; k < stops.length; k++) {
     const s = stops[k]!;
     if (f <= s.start) break;
     const from = k === 0 ? entryOf(first, ctx) : stops[k - 1]!;
-    at = f >= s.arrive ? s : travel(from, s, shareOf(s, f), side);
+    at = f >= s.arrive ? s : travel(from, s, shareOf(s, f), side, held);
+    if (s.act === 'down') held = true;
+    if (s.act === 'up') held = false;
   }
   const restStart = restStartOf(stops);
   if (f >= restStart + CURSOR.restFrames) at = rest;

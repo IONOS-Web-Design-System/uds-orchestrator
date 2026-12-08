@@ -1,0 +1,102 @@
+import { existsSync, readFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import { fileURLToPath } from 'url';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+
+// Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
+// them, agent-svc and the moderator quote their names), so they must typecheck against the shipped templates under the
+// render workspace's compiler options (agent-svc `template/remotion-starter/tsconfig.json`: strict, Bundler,
+// isolatedModules). Each example is wrapped the way codegen writes a composition: the imports its names need, the
+// composition's own `HeadRow`/`IconRow` typed strictly, `texts: Record<string, string>`, the lines before
+// `<MomentLayout` as the body and the JSX as the return. The files are virtual, placed beside the templates, so the real
+// modules resolve; nothing is written to disk.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const TEMPLATES = resolve(HERE, '../..'); // product-pop-out
+const IONOS = join(TEMPLATES, 'ionos');
+const RULE = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/large-format.md');
+const VIRTUAL_DIR = join(TEMPLATES, '__rule_examples__');
+
+/** The workspace's compiler options (the render workspace tsconfig). */
+const OPTIONS: ts.CompilerOptions = {
+  target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+  lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], jsx: ts.JsxEmit.ReactJSX, strict: true,
+  esModuleInterop: true, forceConsistentCasingInFileNames: true, resolveJsonModule: true, skipLibCheck: true,
+  isolatedModules: true, noEmit: true,
+};
+const REMOTION = ['Easing', 'interpolate', 'staticFile', 'useCurrentFrame', 'useVideoConfig'];
+/** Exported names of a module group (`export function X` / `export const X`). */
+const exportsOf = (file: string) =>
+  [...readFileSync(join(IONOS, `${file}.tsx`), 'utf8').matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]!);
+
+export function ruleExamples(rule: string): string[] {
+  return [...rule.matchAll(/```tsx\n([\s\S]*?)```/g)].map((m) => m[1]!);
+}
+
+/** One example as a composition file: imports for every template name it uses, the composition's own rows, a body. */
+export function wrapExample(block: string, i: number): string {
+  const lines = block.split('\n');
+  const at = lines.findIndex((l) => l.startsWith('<MomentLayout'));
+  if (at < 0) throw new Error(`example ${i + 1} has no <MomentLayout`);
+  const body = lines.slice(0, at).filter((l) => !l.startsWith('import ') && !l.startsWith('//'));
+  const jsx = lines.slice(at).join('\n').trimEnd();
+  const used = (n: string) => new RegExp(`\\b${n}\\b`).test(block);
+  const own = (n: string) => existsSync(join(IONOS, `${n}.tsx`)) && exportsOf(n).includes(n);
+  const named: Record<string, string> = {};
+  for (const group of ['siteLayouts', 'interactions', 'parts']) for (const n of exportsOf(group)) named[n] = group;
+  named.useMomentCursor = 'MomentCursor';
+  const pieces = [...new Set([...block.matchAll(/\b[A-Z]\w+\b/g)].map((m) => m[0]))].filter((n) => !named[n] && own(n));
+  const imports = [
+    `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
+    ...pieces.map((n) => `import { ${n} } from '../ionos/${n}';`),
+    ...Object.entries(named).filter(([n]) => used(n)).map(([n, f]) => `import { ${n} } from '../ionos/${f}';`),
+    `import type { ReactNode } from 'react';`,
+  ];
+  return `${imports.join('\n')}
+function HeadRow({ name, line, pill }: { name: string; line: string; pill?: ReactNode }) { return <div>{name}{line}{pill}</div>; }
+function IconRow() { return <div />; }
+export function Example${i + 1}({ texts, transparent }: { texts: Record<string, string>; transparent?: boolean }) {
+${body.join('\n')}
+  return (
+${jsx}
+  );
+}
+`;
+}
+
+/** tsc's diagnostics for the given virtual files (real files resolve from disk). */
+export function typecheck(files: Record<string, string>): string[] {
+  const host = ts.createCompilerHost(OPTIONS);
+  const getSourceFile = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, lang, ...rest) =>
+    name in files ? ts.createSourceFile(name, files[name]!, lang, true, ts.ScriptKind.TSX) : getSourceFile(name, lang, ...rest);
+  const fileExists = host.fileExists.bind(host);
+  host.fileExists = (name) => name in files || fileExists(name);
+  const readFile = host.readFile.bind(host);
+  host.readFile = (name) => files[name] ?? readFile(name);
+  const program = ts.createProgram(Object.keys(files), OPTIONS, host);
+  return ts.getPreEmitDiagnostics(program)
+    .filter((d) => !d.file || d.file.fileName in files) // the templates' own errors are templates' typecheck's job
+    .map((d) => `${d.file ? `${d.file.fileName.slice(VIRTUAL_DIR.length + 1)}: ` : ''}${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
+}
+
+describe('the large rule\'s TSX examples typecheck against the templates (fix wave W10, ledger 18)', () => {
+  const blocks = ruleExamples(readFileSync(RULE, 'utf8'));
+  const files = Object.fromEntries(blocks.map((b, i) => [join(VIRTUAL_DIR, `Example${i + 1}.tsx`), wrapExample(b, i)]));
+
+  it('the rule has its two examples (the AI board and the brand press)', () => {
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    expect(blocks.some((b) => b.includes('useMomentCursor(points)'))).toBe(true);
+  });
+
+  it('every example typechecks under the workspace options', () => {
+    expect(typecheck(files)).toEqual([]);
+  }, 120_000);
+
+  it('the check is not vacuous: a wrong cursor action or an unknown prop fails', () => {
+    const [name, src] = Object.entries(files).find(([, s]) => s.includes("act: 'click'"))!;
+    expect(typecheck({ [name]: src.replace("act: 'click'", "act: 'tap'") }).join('\n')).toMatch(/\btap\b/);
+    const [name1, src1] = Object.entries(files)[0]!;
+    expect(typecheck({ [name1]: src1.replace('<MomentLayout ', '<MomentLayout bogus ') }).join('\n')).toMatch(/bogus/);
+  }, 120_000);
+});

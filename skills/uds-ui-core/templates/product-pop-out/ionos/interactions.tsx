@@ -11,6 +11,28 @@ import { ACCENT, BUTTON_BLUE, FONT_FAMILY, INK, IONOS_FLOAT_SHADOW, SURFACE_BASE
  */
 export const INTERACTION_CONTENT_W = 295;
 
+/**
+ * Fix wave W3 (final review I3): the board px codegen aims the cursor with (a target's centre = its row's top + half its
+ * height), pinned here and listed in agent-svc's props block. Every row below has this explicit height and every text
+ * line an explicit px line height (size + 4), so nothing depends on the workspace's inherited `line-height: 1.5`.
+ * - `chip` (gap `chipGap`): OptionChips; `field`: SelectField; `option` rows under `menuPad` padding: MenuList, opened
+ *   `menuGap` below (or above) its field; `more`: MoreButton; `dropZone`, `fileChip`.
+ * - `listRow`: ListRows (the picked row opens `listOpen` below it); `accordionRow`: AccordionRows (31 + its 1 px rule; the
+ *   open body `accordionOpen`).
+ * - `slider`: `h` high, its track at y `trackY`, from x `trackX` to width − `trackRight` (knob x = trackX + value ×
+ *   (width − trackX − trackRight)).
+ * - Kit rows, measured with the workspace CSS (UDS react 0.41 / core 0.39, IONOS comfortable, 2026-12-08), not set here:
+ *   `input` = a `KitInput` without a label; `checkboxRow` = a `KitCheckbox`, stacked `checkboxGap` apart.
+ */
+export const INTERACTION_METRICS = {
+  chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
+  listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkboxRow: 20, checkboxGap: 8,
+  dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
+} as const;
+const M = INTERACTION_METRICS;
+/** The Slider's value label: a fixed width, so the track's end never depends on the label's words. */
+const SLIDER_LABEL_W = M.slider.trackRight - M.slider.trackX - 12;
+
 const HOVER_FILL = '#F1F5FA';
 const SELECTED_FILL = '#EAF2FC';
 const HOVER_EDGE = '#8FB3DC';
@@ -27,7 +49,9 @@ const clip = (extra: Record<string, unknown> = {}) => ({
 }) as const;
 /** Overpass weights stop at 600 (weights.test.ts). */
 const WEIGHT = { 400: { fontWeight: 400 }, 500: { fontWeight: 500 }, 600: { fontWeight: 600 } } as const;
-const text = (size: number, weight: 400 | 500 | 600, color: string = INK) => ({ fontFamily: FONT_FAMILY, fontSize: size, ...WEIGHT[weight], color });
+/** One text line: its line height pinned (size + 4 px), never the workspace's inherited 1.5. */
+const text = (size: number, weight: 400 | 500 | 600, color: string = INK) =>
+  ({ fontFamily: FONT_FAMILY, fontSize: size, lineHeight: `${size + 4}px`, ...WEIGHT[weight], color });
 const rowFill = (i: number, hover: number, selected: number) =>
   (i === selected ? { backgroundColor: SELECTED_FILL, boxShadow: SELECTED_BAR } : i === hover ? { backgroundColor: HOVER_FILL } : { backgroundColor: 'transparent' });
 
@@ -41,13 +65,14 @@ const chevron = (open: number) => (
 /** `lx-slot`: option chips in a row; hover pale blue, selected BUTTON_BLUE with white text. */
 export function OptionChips({ options, hover = -1, selected = -1 }: { options: string[]; hover?: number; selected?: number }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: INTERACTION_CONTENT_W }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: M.chipGap, maxWidth: INTERACTION_CONTENT_W }}>
       {options.map((o, i) => {
         const sel = i === selected;
         const hov = i === hover && !sel;
         return (
           <div key={i} style={{
-            boxSizing: 'border-box', padding: '7px 14px', borderRadius: 8, minWidth: 0, maxWidth: INTERACTION_CONTENT_W, overflow: 'hidden',
+            boxSizing: 'border-box', height: M.chip, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '0 14px', borderRadius: 8, minWidth: 0, maxWidth: INTERACTION_CONTENT_W, overflow: 'hidden',
             border: `1.5px solid ${sel ? BUTTON_BLUE : hov ? HOVER_EDGE : EDGE}`,
             backgroundColor: sel ? BUTTON_BLUE : hov ? HOVER_FILL : SURFACE_BASE,
           }}>
@@ -60,19 +85,22 @@ export function OptionChips({ options, hover = -1, selected = -1 }: { options: s
 }
 
 type MenuOption = string | { label: string; icon?: string; note?: string };
-/** `lx-menu`: the dropdown list. `open` 0..1 = opacity, a 4 px drop, scaleY .92 -> 1 from the top. The caller places it. */
-export function MenuList({ options, hover = -1, selected = -1, open }: { options: MenuOption[]; hover?: number; selected?: number; open: number }) {
+/** `lx-menu`: the dropdown list. `open` 0..1 = opacity, a 4 px slide and scaleY .92 -> 1 from the edge at its field:
+ *  `from` 'top' (below the field, the default) or 'bottom' (opened upward, above it). The caller places it. */
+export function MenuList({ options, hover = -1, selected = -1, open, from = 'top' }: {
+  options: MenuOption[]; hover?: number; selected?: number; open: number; from?: 'top' | 'bottom';
+}) {
   const o = clamp01(open);
   return (
     <div style={{
-      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, padding: 4, borderRadius: 10, backgroundColor: SURFACE_BASE,
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, padding: M.menuPad, borderRadius: 10, backgroundColor: SURFACE_BASE,
       boxShadow: '0 10px 24px rgba(0,10,40,0.22), 0 0 0 1px #E4E9EF',
-      opacity: o, transform: `translateY(${-4 * (1 - o)}px) scaleY(${0.92 + 0.08 * o})`, transformOrigin: 'top',
+      opacity: o, transform: `translateY(${(from === 'bottom' ? 4 : -4) * (1 - o)}px) scaleY(${0.92 + 0.08 * o})`, transformOrigin: from,
     }}>
       {options.map((opt, i) => {
         const item = typeof opt === 'string' ? { label: opt } : opt;
         return (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 7, ...rowFill(i, hover, selected) }}>
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, boxSizing: 'border-box', height: M.option, padding: '0 10px', borderRadius: 7, ...rowFill(i, hover, selected) }}>
             {item.icon ? <FlatIcon svg={item.icon} size={14} colour={i === selected ? BUTTON_BLUE : CHEVRON} /> : null}
             <div style={{ ...text(12, 500, i === selected ? BUTTON_BLUE : INK), ...clip({ flex: 1 }) }}>{item.label}</div>
             {item.note ? <div style={{ ...text(11, 400, CHEVRON), ...clip({ flexShrink: 0, maxWidth: 90 }) }}>{item.note}</div> : null}
@@ -87,8 +115,8 @@ export function MenuList({ options, hover = -1, selected = -1, open }: { options
 export function SelectField({ value, open, focused = false }: { value: string; open: number; focused?: boolean }) {
   return (
     <div style={{
-      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-      padding: '8px 12px', borderRadius: 10, backgroundColor: SURFACE_BASE, border: `1.5px solid ${focused ? BUTTON_BLUE : EDGE}`,
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, height: M.field, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+      padding: '0 12px', borderRadius: 10, backgroundColor: SURFACE_BASE, border: `1.5px solid ${focused ? BUTTON_BLUE : EDGE}`,
     }}>
       <div style={{ ...text(13, 600), ...clip({ flex: 1 }) }}>{value}</div>
       {chevron(clamp01(open))}
@@ -106,7 +134,7 @@ export function MoreButton({ hover, press }: { hover: number; press: number }) {
     : interpolateColors(h, [0, 1], ['rgba(228,233,239,0)', '#E4E9EF']);
   return (
     <div style={{
-      width: 24, height: 22, borderRadius: 6, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+      width: M.more.w, height: M.more.h, borderRadius: 6, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
       backgroundColor: bg, transform: `scale(${1 - 0.08 * p})`,
     }}>
       {[0, 1, 2].map((i) => <div key={i} style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: TEXT_SUBTLE }} />)}
@@ -121,7 +149,7 @@ export function DropZone({ label, file, over, progress }: { label: string; file?
   const edge = interpolateColors(ov, [0, 1], [DASH_EDGE, BUTTON_BLUE]);
   return (
     <div style={{
-      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, minHeight: 64, padding: 12, borderRadius: 10, position: 'relative',
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, height: M.dropZone, padding: 12, borderRadius: 10, position: 'relative',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
       borderWidth: 1.5, borderStyle: 'dashed', borderColor: edge, backgroundColor: interpolateColors(ov, [0, 1], [SURFACE_SUBTLE, SELECTED_FILL]),
     }}>
@@ -138,7 +166,7 @@ export function DropZone({ label, file, over, progress }: { label: string; file?
 export function FileChip({ name }: { name: string }) {
   return (
     <div style={{
-      display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, backgroundColor: SURFACE_BASE,
+      display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', height: M.fileChip, padding: '0 10px', borderRadius: 8, backgroundColor: SURFACE_BASE,
       border: `1px solid ${EDGE}`, boxShadow: IONOS_FLOAT_SHADOW, maxWidth: INTERACTION_CONTENT_W,
     }}>
       <div style={{ ...text(11, 600), ...clip() }}>{name}</div>
@@ -155,7 +183,7 @@ export function ListRows({ rows, hover = -1, selected = -1, open = 0 }: {
     <div style={{ width: '100%', maxWidth: INTERACTION_CONTENT_W }}>
       {rows.map((r, i) => (
         <div key={i}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px', borderRadius: 8, ...rowFill(i, hover, selected) }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, boxSizing: 'border-box', height: M.listRow, padding: '0 8px', borderRadius: 8, ...rowFill(i, hover, selected) }}>
             {r.initials ? (
               <div style={{ ...text(11, 600, ACCENT), width: 28, height: 28, borderRadius: 999, backgroundColor: SURFACE_SUBTLE, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.initials}</div>
             ) : null}
@@ -166,9 +194,11 @@ export function ListRows({ rows, hover = -1, selected = -1, open = 0 }: {
             {r.meta ? <div style={{ ...text(11, 400, CHEVRON), ...clip({ flexShrink: 0, maxWidth: 70 }) }}>{r.meta}</div> : null}
           </div>
           {i === selected ? (
-            <div style={{ overflow: 'hidden', maxHeight: 40 * o, opacity: o, padding: o > 0 ? '6px 8px 0' : 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <SkeletonBar width="90%" tone="grey" />
-              <SkeletonBar width="60%" tone="grey" />
+            <div style={{ overflow: 'hidden', boxSizing: 'border-box', maxHeight: M.listOpen * o, opacity: o }}>
+              <div style={{ padding: '6px 8px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <SkeletonBar width="90%" tone="grey" />
+                <SkeletonBar width="60%" tone="grey" />
+              </div>
             </div>
           ) : null}
         </div>
@@ -181,7 +211,7 @@ export function ListRows({ rows, hover = -1, selected = -1, open = 0 }: {
 export function Slider({ value, valueLabel }: { value: number; valueLabel: string }) {
   const pct = `${clamp01(value) * 100}%`;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: INTERACTION_CONTENT_W, boxSizing: 'border-box', paddingInline: 10 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: INTERACTION_CONTENT_W, height: M.slider.h, boxSizing: 'border-box', paddingInline: M.slider.trackX }}>
       <div style={{ position: 'relative', flex: 1, height: 6, borderRadius: 3, backgroundColor: TRACK }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: pct, height: 6, borderRadius: 3, backgroundColor: BUTTON_BLUE }} />
         <div style={{
@@ -189,7 +219,7 @@ export function Slider({ value, valueLabel }: { value: number; valueLabel: strin
           backgroundColor: SURFACE_BASE, border: `2px solid ${BUTTON_BLUE}`, boxShadow: '0 2px 5px rgba(0,0,0,0.25)',
         }} />
       </div>
-      <div style={{ ...text(12, 600), ...clip({ flexShrink: 0, maxWidth: 60 }) }}>{valueLabel}</div>
+      <div style={{ ...text(12, 600), ...clip({ flexShrink: 0, width: SLIDER_LABEL_W, textAlign: 'right' }) }}>{valueLabel}</div>
     </div>
   );
 }
@@ -202,14 +232,14 @@ export function AccordionRows({ rows, openIndex, open }: { rows: Array<{ title: 
       {rows.map((r, i) => {
         const k = i === openIndex ? o : 0;
         return (
-          <div key={i} style={{ borderBottom: '1px solid #EEF1F5', padding: '9px 0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <div style={{ ...text(12, 600, interpolateColors(k, [0, 1], [INK, '#095BB1'])), ...clip({ flex: 1 }) }}>{r.title}</div>
+          <div key={i} style={{ borderBottom: '1px solid #EEF1F5' }}>
+            <div style={{ height: M.accordionRow - 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ ...text(12, 600, interpolateColors(k, [0, 1], [INK, BUTTON_BLUE])), ...clip({ flex: 1 }) }}>{r.title}</div>
               {chevron(k)}
             </div>
             {r.body ? (
-              <div style={{ overflow: 'hidden', maxHeight: 60 * k, opacity: k, paddingTop: k > 0 ? 6 : 0 }}>
-                <div style={{ ...text(11, 400, TEXT_SUBTLE), ...clip() }}>{r.body}</div>
+              <div style={{ overflow: 'hidden', maxHeight: M.accordionOpen * k, opacity: k }}>
+                <div style={{ ...text(11, 400, TEXT_SUBTLE), ...clip({ paddingBottom: M.accordionOpen - 15 }) }}>{r.body}</div>
               </div>
             ) : null}
           </div>

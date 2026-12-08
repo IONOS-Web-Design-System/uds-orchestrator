@@ -110,6 +110,34 @@ describe('cursorPose', () => {
     expect(ph(down!.press!)[0]!.done).toBe(true);
   });
 
+  // Fix wave W1: the knob (or a carried chip) follows `travel` along the straight chord, so the tip must too while a
+  // `down` is held: no bow, no overshoot, the same easing. The frame-layout card's slider (fourThree board).
+  test('a held drag travels straight: the tip stays on a 160 px track; a click keeps its bow and overshoot', () => {
+    const frame = { focus: { x: 160, y: 144, w: 335, h: 206 }, board: { w: 540, h: 405 } };
+    const DOWN = { x: 60, y: 82 }, UP = { x: 220, y: 82 };
+    const SLIDER: CursorPoint[] = [{ ...DOWN, at: 0.3, act: 'down' }, { ...UP, at: 0.5, act: 'up' }];
+    const [, up] = cursorTimeline(SLIDER, D);
+    let moved = 0;
+    for (let f = up!.start; f <= up!.arrive; f += 0.05) {
+      const p = cursorPose(SLIDER, f, D, frame);
+      expect(Math.abs(p.y - DOWN.y), `@${f}`).toBeLessThanOrEqual(0.5);
+      // never past the up point (no overshoot), and exactly where the knob is: the chord at the up point's travel
+      expect(p.x, `@${f}`).toBeLessThanOrEqual(UP.x + 1e-9);
+      const travel = cursorPhases(SLIDER, f, D)[1]!.travel;
+      expect(Math.abs(p.x - (DOWN.x + travel * (UP.x - DOWN.x))), `@${f}`).toBeLessThan(1e-9);
+      moved = Math.max(moved, p.x - DOWN.x);
+    }
+    expect(moved).toBeCloseTo(UP.x - DOWN.x, 9);
+    // a click after the drag (not held): bowed and overshooting as before
+    const THEN: CursorPoint[] = [...SLIDER, { x: 120, y: 140, at: 0.62, act: 'click' }];
+    const [, u, c] = cursorTimeline(THEN, D);
+    const mid = cursorPose(THEN, (c!.start + c!.arrive) / 2, D, frame);
+    expect(offLine(mid, u!, c!)).toBeGreaterThanOrEqual(0.05 * dist(u!, c!));
+    let most = -Infinity;
+    for (let f = c!.start; f <= c!.arrive; f += 0.05) most = Math.max(most, past(cursorPose(THEN, f, D, frame), u!, c!));
+    expect(most).toBeGreaterThan(0.5);
+  });
+
   test('rests off the control', () => {
     const end = A + CURSOR.hoverFrames + CURSOR.pressDown + CURSOR.pressUp; // the last press ends
     const rest = { x: 50 + CURSOR.rest.x, y: 60 + CURSOR.rest.y };

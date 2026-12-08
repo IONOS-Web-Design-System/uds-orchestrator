@@ -152,7 +152,9 @@ describe('round 2', () => {
   });
   it('BookingSplit columns are compact top-aligned groups with a fixed gap, not space-between', () => {
     const html = inBrowser(h(BookingSplit, { services: [{ name: 'S' }], month: 'M', slots: ['1'], cta: 'C' }));
-    const own = html.slice(html.indexOf('padding:12px')); // the layout's own markup, not the window chrome
+    const anchor = html.indexOf('padding:12px'); // the layout's own markup starts in the window body
+    expect(anchor).toBeGreaterThan(-1); // else the slice below is the whole page and the checks go vacuous
+    const own = html.slice(anchor);
     expect(own).not.toContain('justify-content:space-between');
     expect(own).not.toMatch(/min-height:0;background-color:#FFFFFF[^"]*flex:1/);
     expect(own).not.toContain('flex:1;min-height:0;background-color'); // service cards are natural height
@@ -161,5 +163,73 @@ describe('round 2', () => {
   });
   it('the muted day colour comes from tokens', () => {
     expect(readFileSync(new URL('../../ionos/siteLayouts.tsx', import.meta.url), 'utf8')).not.toContain('#B8C4D3');
+  });
+});
+
+// Fix wave W4 (final review I4): a hybrid on a booking brief keeps its photo — BookingSplit's `photo` is a full-bleed
+// header strip across the top of the window body (Bleed top), about a quarter of the body, the two columns below it.
+describe('BookingSplit photo (fix wave W4)', () => {
+  const booking = (photo?: string) => h(BookingSplit, {
+    services: [{ name: 'Schnitt', meta: '45 Min' }], month: 'Mai 2026', slots: ['10:00', '14:30'], selectedSlot: 0, cta: 'Buchen', photo });
+  it('no photo: the markup is the two columns as before (no img, no Bleed)', () => {
+    const html = inBrowser(booking());
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('margin-left:-12px');
+  });
+  it('a photo: an Img (cover) in a Bleed top, first in the body, nothing between it and the body clips or pads', () => {
+    const html = inBrowser(booking('salon.jpg'));
+    expect(html).toContain('src="salon.jpg"');
+    expect(html).toContain('object-fit:cover');
+    const tree = parse(html);
+    const bleed = flat(tree).find((n) => n.style.includes('margin-left:-12px'))!;
+    expect(bleed).toBeDefined();
+    expect(bleed.style).toContain('margin-right:-12px');
+    expect(bleed.style).toContain('margin-top:-12px');
+    expect(flat(bleed).some((n) => n.raw.includes('src="salon.jpg"'))).toBe(true);
+    openToBody(bleed);
+    // the strip opens the body: every ancestor up to the body is a first child
+    for (let a: N | undefined = bleed; a && !/padding:12px/.test(a.parent?.style ?? ''); a = a.parent) {
+      expect(a.parent!.kids[0], 'the strip is the first child up to the body').toBe(a);
+    }
+    // about a quarter of the body: the strip's wrapper takes 18 % of the content box (+ the 12 px it bleeds up)
+    expect(bleed.parent!.style).toContain('height:18%');
+    // the columns below it, every word still a prop; two calendar weeks, so the slots and the CTA stay in view
+    only(html, ['Schnitt', '45 Min', 'Mai 2026', '10:00', '14:30', 'Buchen'], ['x', ...Array.from({ length: 14 }, (_, i) => String(i + 11))]);
+    expect(html).toContain('>24<');
+    expect(html).not.toContain('>25<');
+    expect(inBrowser(booking())).toContain('>31<'); // without a photo: three weeks, as before
+  });
+});
+
+// Fix wave W8 (final review M7): a long name in a row with other elements ellipsises instead of running under them.
+describe('long names ellipsise in their row (fix wave W8)', () => {
+  const LONG = 'Fahrradmanufaktur Müller und Söhne Gesellschaft mit beschränkter Haftung';
+  /** The element whose text the name is. */
+  const holder = (html: string) => flat(parse(html)).find((n) => n.raw !== '' && html.includes(`${n.raw}${LONG}<`))!;
+  const cases: Array<[string, string]> = [
+    ['SiteHero nav name', inBrowser(h(SiteHero, { name: LONG, headline: 'H', cta: 'C' }))],
+    ['ShopGrid name', inBrowser(h(ShopGrid, { name: LONG, products: [] }))],
+    ['AppDashboard title', inApp(h(AppDashboard, { title: LONG, figures: [] }))],
+    ['MailPanes subject', inApp(h(MailPanes, { rows: [{ title: 'a' }], subject: LONG }))],
+  ];
+  it.each(cases)('%s', (_name, html) => {
+    const n = holder(html);
+    expect(n).toBeDefined();
+    for (const d of ['min-width:0', 'overflow:hidden', 'text-overflow:ellipsis', 'white-space:nowrap']) expect(n.style).toContain(d);
+  });
+});
+
+// Fix wave W10 (ledger 10): the layouts are brand content — no AI token (#095BB1 / AI_START) as a selected accent.
+describe('no AI token in the brand layouts (fix wave W10)', () => {
+  it('the source imports no AI token and no layout draws its hue', () => {
+    const src = readFileSync(new URL('../../ionos/siteLayouts.tsx', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/\bAI_(START|END)\b/);
+    const html = inBrowser(h(BookingSplit, { services: [{ name: 'S' }], month: 'M', slots: ['1', '2'], selectedSlot: 1, cta: 'C' }))
+      + inApp(h(AppDashboard, { title: 'T', figures: [{ label: 'a', value: 'b' }] }))
+      + inApp(h(MailPanes, { folders: ['F'], rows: [{ title: 'a' }, { title: 'b' }], selected: 1, subject: 'S' }))
+      + inApp(h(MailPanes, { rows: [{ title: 'a' }], subject: 'S' }))
+      + inBrowser(h(ShopGrid, { name: 'N', products: [{ name: 'a', price: '1' }] }));
+    expect(html).not.toMatch(/#095BB1/i);
+    expect(html).toContain('#1474C4'); // BUTTON_BLUE carries the selected accents
   });
 });
