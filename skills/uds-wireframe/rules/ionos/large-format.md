@@ -24,8 +24,8 @@ Heading and Context give emphasis only.
 
 Layout test:
 
-- **Main frame**: the moment happens on a named site or shop (a browser window) or inside a named
-  IONOS product (its app window).
+- **Main frame**: the moment happens on a named site or shop (a browser window) or on a named IONOS
+  product's own screen (an editor, a dashboard, settings: its app window).
 - **Phone frame**: the copy puts it on a phone or in a mobile app and a phone `[mockup]` is listed
   or offered; else main frame.
 - **Prompt**: an AI prompt feature: the user describes what they want and AI builds it (a site, a
@@ -35,8 +35,11 @@ Layout test:
 - **A claim with no action** (included, secure, stays in Germany) → floating elements: the focused
   card is the object the claim is about (a domain, a mailbox, a server), the claim its `StatusPill`,
   verbatim; a listed `certificate-*` icon may stand in the card when the copy names that certificate.
-  No AI marker, no result card, no invented moment. There is no other layout on these canvases.
-- A prompt feature wins over a named site; a stated outcome over a named site or product.
+  No AI marker, no result card, no invented moment.
+- Precedence: (1) a prompt feature is prompt, even when the copy states the result ("… ist fertig"):
+  the window shows it, no result card; (2) any other stated outcome is floating elements, even on a
+  named site or product; (3) a named IONOS product whose moment is an abstract source is floating
+  elements.
 
 ## 3. The slots
 
@@ -45,17 +48,17 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
-| floating elements → `layout="floating"` | `SubContentCard tone="light"`: its default bars, or a small icon + bars | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) when the body states an outcome |
+| floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) when the body states an outcome |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), condensed | `FocusCard`, 335 × 206 | — |
-| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, `productName`, `layout` "chat", "list" or "dashboard"; none listed: main frame | `FocusCard`, 300 × 150 | — |
-| prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request; MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
+| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
+| prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
-- Condensed window: the site's or product's name (12px, 600), one photo or block (radius 8, about
-  half the width), 3–4 `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`). No sidebar,
-  navigation, menu or content rows.
-- `FocusCard` (`ai`, `width={b.w}`, `height={b.h}`, padding 20, gap 12) is a fixed box that clips:
-  fit the content to it (fewer rows), never a taller card. Inside, in this order:
-  - a head row, 36px high: a 36px `var(--surface-subtlest)` disc with the initials or a filled icon,
+- Condensed window: a `BrowserWindow` opens with the site's name (12px, 600; an `AppWindow` draws its
+  `productName` in its bar already), then one photo or block (radius 8, about half the width) and 3–4
+  `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`). No sidebar, navigation, menu or content rows.
+- `FocusCard` (padding 20, gap 12) is a fixed box that clips: fit the content to it (fewer rows),
+  never a taller card. Inside, in this order:
+  - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
   - then one block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
@@ -73,36 +76,42 @@ The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, ho
 `<MomentLayout>` alone: no background, box, scale or position of your own.
 
 ```tsx
-import { staticFile } from 'remotion';
-import { MomentLayout } from './uds/ionos/MomentLayout';
-import { FocusCard } from './uds/ionos/FocusCard';
-// …SubContentCard, InlineAiThinking, StatusPill, ResultCard from './uds/ionos/<Name>'
+import { Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+// MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'
+const frame = useCurrentFrame();
+const { durationInFrames: d } = useVideoConfig();
+const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
+  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 <MomentLayout layout="floating" transparent={transparent}
-  context={(b) => <SubContentCard tone="light" width={b.w} />}
+  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
   focus={(b) => (
     <FocusCard ai width={b.w} height={b.h}>
-      <HeadRow name={texts.contact} line={texts.address}
-        pill={<StatusPill tone="success" size="s" label={texts.status} />} />
+      <HeadRow name={texts.contact ?? ''} line={texts.address ?? ''} pill={
+        <div style={{ opacity: fade, transform: `translateY(${6 * (1 - fade)}px)` }}>
+          <StatusPill tone="success" size="s" label={texts.status ?? ''} />
+        </div>} />
       <InlineAiThinking focused={false} compact width={b.w - 40} />
     </FocusCard>
   )}
-  result={(b) => <ResultCard title={texts.resultTitle} subtitle={texts.resultSubtitle} maxWidth={b.w} />}
+  result={(b) => <ResultCard title={texts.resultTitle ?? ''} subtitle={texts.resultSubtitle} maxWidth={b.w} />}
   marker="badge" badgeSrc={staticFile('ai-badge-l-aus.png')} />
 ```
 
-`HeadRow`: your own component (section 3's head row). Every visible word comes from
+`HeadRow`, `IconRow`: your own components (section 3's rows). Every visible word comes from
 `texts.*`, sample content too, so a market re-render translates it. A still: `still` on
 `MomentLayout`, and `shimmer={0}` on `InlineAiThinking` and an AI `ChatBubble`.
 
 ## 5. Motion
 
-`MomentLayout` runs every entrance (context 0–15 %, the focused card lands 10–25 %, the ai-badge
-18–28 %, the result card 60–70 %; prompt: the pill types, then the site builds) and the Hold from
-70 %; here it replaces the shared motion rule's beats. Inside the focused card only the moment moves,
-on the pieces' own clocks: `InlineAiThinking` writes on (25–45 %), an AI `ChatBubble` thinks, then
-streams its reply (45–60 %); pass no `shimmer` or `start`. A `StatusPill` that is the moment's
-outcome fades in through a wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot) at
-45–60 %, a claim's at 25–40 %; a button presses (`press` 0 → 1 → 0) at ~40 %. Nothing else
+`MomentLayout` runs every entrance (the focused card lands 10–25 %, the result card 60–70 %; prompt:
+the pill types, then the site builds) and the Hold from 70 %; here it replaces the shared motion
+rule's beats. Inside the focused card only the moment moves, on the pieces' own clocks:
+`InlineAiThinking` writes on (25–45 %), an AI `ChatBubble` thinks, then streams its reply (45–60 %);
+pass no `shimmer` or `start`. A `StatusPill` that is the moment's outcome fades in through a
+wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot) at 45–60 %, a claim's at
+25–40 %; a button presses (`press` 0 → 1 → 0) at ~40 %, the listed `cursor.png` static at the press
+point (its tip at the control's lower right), never travelling; no cursor without a press. A
+looping render: `loop` on `MomentLayout` (it fades the board out at the end). Nothing else
 animates: no entrance, loop, transform or CSS animation of your own.
 
 ## 6. Labels
@@ -112,15 +121,14 @@ Claims, counts, statuses and outcome phrases are only the copy's own words, verb
 natural break), a site or product the copy names. Inside the focused card plausible sample content
 may fill what the copy implies: a contact's name and address, a short chat exchange, a file name,
 a site's name, the prompt's request (the copy's example when it quotes one). Never a price, a
-count or claim the copy does not state, the heading or the body sentence. At most one `StatusPill`
-and one result card.
+count or claim the copy does not state, the heading or the body sentence.
 
 ## 7. AI and the one marker
 
 - AI feature: exactly one marker. Floating, frame, phone: `marker="badge"` with
-  `badgeSrc={staticFile('ai-badge-l-aus.png')}` (on the focused card's corner) and `FocusCard ai`
-  (the AI glow). Prompt: the pill's send button is the marker, `marker="none"`. A focused AI button
-  (`concept="ai"`) as the moment: `marker="none"`.
+  `badgeSrc={staticFile('ai-badge-l-aus.png')}` and `FocusCard ai` (the AI glow). Prompt: the pill's
+  send button is the marker, `marker="none"`. A focused AI button (`concept="ai"`) as the moment:
+  `marker="none"`.
 - The AI gradient only on the focused AI action and AI-generated content (thinking lines, the AI
   bubble); no sparkle icons.
 - `ai-badge-l-aus.png` not listed among the Brand elements: `marker="none"`, never a drawn badge.
@@ -164,5 +172,5 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 
 Examples (the boards):
 
-- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "Paul Lindner" mail card (a sample sender and address) with the "Erledigt" pill, an AI block and the ai-badge over a light inbox card with the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe" (a count only if the body states it); the moment: the AI block writes on, then the count lands below it (AI); labels: Erledigt, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
+- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "Paul Lindner" mail card with the "Erledigt" pill, an AI block and the ai-badge over a light inbox card with the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"; the moment: the AI block writes on, then the count lands below it (AI); labels: Erledigt, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
 - **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "Café am Markt" chat card with the visitor's bubble "Habt ihr heute offen?", the AI reply "Ja, heute bis 18 Uhr geöffnet." and the ai-badge over the browser window cafe-am-markt.de with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.
