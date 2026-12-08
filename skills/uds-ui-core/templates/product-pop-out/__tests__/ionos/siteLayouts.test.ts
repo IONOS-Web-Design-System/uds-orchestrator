@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { describe, it, expect, vi } from 'vitest';
 import { createElement as h, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -139,5 +140,24 @@ describe('a Bleed reaches the window edges', () => {
       const html = inBrowser(h(SiteHero, { name: 'N', headline: 'H', photo }));
       expect(html).toContain('rgba(0,20,50,0.55)');
     }
+  });
+});
+
+describe('round 2', () => {
+  it('PortfolioGallery tiles never use the dark hero gradient; SiteHero does', () => {
+    const hero = inBrowser(h(SiteHero, { name: 'N', headline: 'H' }));
+    expect(hero).toContain('#6F8FB3');
+    const gal = inBrowser(h(PortfolioGallery, { name: 'N' }));
+    expect(gal).not.toContain('#6F8FB3');
+    expect(gal).not.toContain('#2E4360');
+  });
+  it('BookingSplit columns are compact top-aligned groups with a fixed gap, not space-between', () => {
+    const html = inBrowser(h(BookingSplit, { services: [{ name: 'S' }], month: 'M', slots: ['1'], cta: 'C' }));
+    expect(html).not.toContain('justify-content:space-between');
+    expect(html).toContain('gap:7px');
+    expect(html).toContain('gap:6px');
+  });
+  it('the muted day colour comes from tokens', () => {
+    expect(readFileSync(new URL('../../ionos/siteLayouts.tsx', import.meta.url), 'utf8')).not.toContain('#B8C4D3');
   });
 });

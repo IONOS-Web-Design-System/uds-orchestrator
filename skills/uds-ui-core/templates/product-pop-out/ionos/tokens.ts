@@ -88,3 +88,6 @@ export const RADIUS_RESULT = 8;
 /** `elevation/md`: #000 α0.10 0/4 blur 6 spread -1 + 0/2 blur 4 spread -2 (the result card) */
 export const IONOS_MD_SHADOW =
   '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)';
+
+/** `ionos/cool-grey-300`: muted day numbers (outside the booked range) in a calendar. */
+export const TEXT_MUTED = '#B8C4D3';

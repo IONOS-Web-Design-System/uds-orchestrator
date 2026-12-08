@@ -11,7 +11,7 @@ import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
 import {
   BORDER_BASE, BUTTON_BLUE, FONT_FAMILY, INK, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST, AI_START,
-  RADIUS_BUTTON, TEXT_SUBTLE,
+  RADIUS_BUTTON, TEXT_SUBTLE, TEXT_MUTED,
 } from './tokens';
 
 const ROOT: CSSProperties = {
@@ -20,19 +20,20 @@ const ROOT: CSSProperties = {
 };
 /** Layouts with a `Bleed`: no clip and no padding between the Bleed and the window body (the body clips). */
 const ROOT_OPEN: CSSProperties = { ...ROOT, overflow: 'visible' };
+/** SiteHero only: photo-like, dark enough for white text. */
+const HERO_GRADIENT = 'linear-gradient(135deg, #6F8FB3 0%, #2E4360 100%)';
 const GRADIENTS = [
   'linear-gradient(135deg, #DBEDF8 0%, #9CC3E6 100%)',
   'linear-gradient(135deg, #E3E9F0 0%, #A9B7C9 100%)',
   'linear-gradient(135deg, #D6EEE6 0%, #9ACBB9 100%)',
-  'linear-gradient(135deg, #6F8FB3 0%, #2E4360 100%)', // photo-like, dark enough for white text
 ];
 const name = (size = 7): CSSProperties => ({ fontSize: size, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' });
 const label = (size = 5): CSSProperties => ({ fontSize: size, fontWeight: 400, lineHeight: 1.2, color: TEXT_SUBTLE });
 
 /** A photo (`Img`, cover) or, with none, a neutral gradient block that fills its parent. */
-function Photo({ src, tone = 0, scrim, children }: { src?: string; tone?: number; scrim?: boolean; children?: ReactNode }) {
+function Photo({ src, tone = 0, scrim, dark, children }: { src?: string; tone?: number; scrim?: boolean; dark?: boolean; children?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: GRADIENTS[tone] ?? GRADIENTS[tone % 3] }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: dark ? HERO_GRADIENT : GRADIENTS[tone % 3] }}>
       {src ? <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
       {scrim ? <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,20,50,0.55) 0%, rgba(0,20,50,0) 70%)' }} /> : null}
       {children}
@@ -64,7 +65,7 @@ export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
         <Bleed top={false}>
           <div style={{ height: '100%' }}>
-          <Photo src={photo} tone={3} scrim>
+          <Photo src={photo} dark scrim>
             <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: SURFACE_BASE }}>
               <div style={{ ...name(9), whiteSpace: 'normal', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{headline}</div>
               <div style={{ marginTop: 4 }}><Line w={60} h={3} tone="rgba(255,255,255,0.7)" /></div>
@@ -132,9 +133,9 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
   const DAYS = Array.from({ length: 21 }, (_, i) => i + 11);
   return (
     <div style={{ ...ROOT, flexDirection: 'row', gap: 8 }}>
-      <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 0, overflow: 'hidden' }}>
+      <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, overflow: 'hidden' }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ backgroundColor: i === 0 ? SURFACE_BASE : 'transparent', boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
+          <div key={i} style={{ flex: 1, minHeight: 0, backgroundColor: i === 0 ? SURFACE_BASE : 'transparent', boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
             {i === 0 && first ? (
               <>
                 <div style={{ ...label(5), color: INK, fontWeight: 600 }}>{first.name}</div>
@@ -146,14 +147,14 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
           </div>
         ))}
       </div>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
         <div style={{ ...name(6), color: INK }}>{month}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 4, columnGap: 2, justifyItems: 'center', alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 6, columnGap: 2, justifyItems: 'center', alignItems: 'center' }}>
           {Array.from({ length: 7 }, (_, i) => <Line key={`w${i}`} w={7} h={3} />)}
           {DAYS.map((d, i) => (
             i === 4
               ? <div key={d} style={{ ...label(5), width: 9, height: 9, borderRadius: '50%', backgroundColor: AI_START, color: SURFACE_BASE, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>{d}</div>
-              : <div key={d} style={{ ...label(5), color: i % 7 === 6 || i === 3 ? '#B8C4D3' : INK, lineHeight: '9px' }}>{d}</div>
+              : <div key={d} style={{ ...label(5), color: i % 7 === 6 || i === 3 ? TEXT_MUTED : INK, lineHeight: '9px' }}>{d}</div>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
@@ -162,7 +163,7 @@ export function BookingSplit({ services, month, slots, selectedSlot, cta }:
             return <span key={i} style={{ ...label(5), border: `1px solid ${on ? AI_START : BORDER_BASE}`, color: on ? AI_START : INK, ...(on ? { fontWeight: 600 } : {}), borderRadius: 3, padding: '1px 4px', whiteSpace: 'nowrap' }}>{t}</span>;
           })}
         </div>
-        {cta ? <div><span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, fontWeight: 600, borderRadius: RADIUS_BUTTON, padding: '2px 7px', whiteSpace: 'nowrap', display: 'inline-block' }}>{cta}</span></div> : null}
+        {cta ? <div style={{ marginTop: 'auto' }}><span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, fontWeight: 600, borderRadius: RADIUS_BUTTON, padding: '2px 7px', whiteSpace: 'nowrap', display: 'inline-block' }}>{cta}</span></div> : null}
       </div>
     </div>
   );
