@@ -90,7 +90,7 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 13,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 20,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
@@ -703,7 +703,9 @@ const IONOS_LARGE_FRONTMATTER =
 // the context row, the cursor and the loop clause; duplicated phrasing trimmed first).
 // 13,000 -> 13,500 (T12 fix wave ruling F6: slotted examples, the pill / result-title / chat caps, the window inset;
 // duplicated phrasing trimmed first).
-const IONOS_LARGE_MAX_BYTES = 13500;
+// 13,500 -> 20,000 (round 2, Task 5: the natural cursor, the interaction table, the six site layouts, margins and a
+// brand-press example; measured 19,159 bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 20000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 const IONOS_LARGE_SENTENCE =

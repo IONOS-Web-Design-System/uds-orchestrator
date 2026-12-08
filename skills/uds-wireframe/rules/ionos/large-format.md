@@ -10,16 +10,17 @@ replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rule
 ## 1. When it applies
 
 IONOS low-fidelity illustrations with a side > 512px (not the stage, a device screen or a Figma
-reconstruction), plain or with a hybrid photo. No product frame, sidebar or skeleton page: the
-brief's key moment on a few IONOS pieces, as on the designer boards.
+reconstruction), plain or with a hybrid photo. No product frame or skeleton page: the brief's key
+moment on a few IONOS pieces, as on the designer boards.
 `MomentLayout` owns the arrangement per canvas shape, the canvas (navy #0B2A63, or nothing when
-transparent) and the z-order; you pick the layout and fill its slots.
+transparent), the z-order and the cursor; you pick the layout and fill its slots.
 
 ## 2. How the copy becomes the moment
 
 Read the host's copy (`Context:`, `# heading`, body), shown beside the asset. Body: the verb → the
-**moment**; what is acted on or produced → the **focus**, the one card in front; where it happens or
-comes from → the **context** behind it; a finished outcome the body states → the **result**.
+**moment** (a brand moment: the one interaction of section 3 it names); what is acted on or
+produced → the **focus**, the one card in front; where it happens or comes from → the **context**
+behind it; a finished outcome the body states → the **result**.
 Heading and Context give emphasis only.
 
 Layout test:
@@ -49,27 +50,63 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
 | floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
-| main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), condensed | `FocusCard`, 335 × 206 | — |
+| main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), holding one site layout | `FocusCard`, 335 × 206 | — |
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150, filled by its block (no head row over empty space) | — |
-| prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
+| prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
-- Condensed window: a `BrowserWindow` opens with the site's name (12px, 600; an `AppWindow` draws its
-  `productName` in its bar already), then one photo or block (radius 8, about half the width) and 3–4
-  `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`), with no padding of your own (the window insets its
-  content). No sidebar, navigation, menu or content rows.
+- The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the kind of site or app
+  the brief is about; no wrapper, padding or rows of your own (the window insets it):
+
+  | The brief is about | Window → layout | The sentence's context |
+  |---|---|---|
+  | a website, local business, café, agency | `BrowserWindow` → `SiteHero` | as a website |
+  | a shop, product catalogue | `BrowserWindow` → `ShopGrid` | as a shop |
+  | appointments, tables, courses | `BrowserWindow` → `BookingSplit` | as a booking page |
+  | a portfolio, maker | `BrowserWindow` → `PortfolioGallery` | as a portfolio |
+  | mail, CRM, tickets | `AppWindow` → `MailPanes` | as a mailbox |
+  | any other named IONOS product (figures, settings) | `AppWindow` → `AppDashboard` | as a dashboard |
+
+  Headings and key labels are words (the site's or product's name, a headline, two or three items, in
+  the brief's language), the rest bars. Navigation and sidebars exist only inside these layouts.
+- Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only full-width content
+  (a hero, banner, map) runs edge to edge, in `<Bleed>` (`./uds/ionos/Bleed`; `top` as the first child).
 - `FocusCard` (padding 20, gap 12) is a fixed box that clips: fit the content to it (fewer rows),
   never a taller card. Inside, in this order:
+  - optionally a full-width banner in `<Bleed top>` (never the hybrid's photo), then fewer rows;
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
-  - then one block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
+  - then ONE block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
     `ChatBubble`s (`maxWidth={b.w - 40}`, 43px a line; `from="self"` the person, `from="ai"` the
-    AI's reply, last), or an `IllustrationButton size="m"` when the moment is a press, or one kit
-    control (`KitSwitch`, `KitCheckbox`, `KitProgress`… from `./kit`) when no IONOS piece shows the
-    moment: the kit's own component, never hand-built.
+    AI's reply, last), or a brand moment's ONE interaction (below), or a `KitProgress` (`./kit`) for a
+    progress with no action; never hand-built.
   - 300 × 150 holds the head row + one block (or two one-line bubbles); 335 × 206 the head row + two
-    one-line bubbles. A claim card: the object's head row (no pill; a listed `certificate-*` icon the
-    copy names takes the disc's place), then the claim as `StatusPill size="l" tone="success"`.
+    one-line bubbles or a taller block. A claim card: the object's head row (no pill; a listed
+    `certificate-*` icon the copy names takes the disc's place), then the claim as
+    `StatusPill size="l" tone="success"`.
+
+The interaction is the one the copy's action names (an action none fits: a press); pieces from
+`./uds/ionos/interactions`, `Kit*` from `./kit`, `IllustrationButton` from its own file. The cursor
+clicks the control unless the row says more (section 5):
+
+| Interaction | The copy's action | Pieces |
+|---|---|---|
+| press | start, export, send, book, publish | `IllustrationButton size="m"` |
+| switch on | activate, enable, turn on | `KitSwitch` |
+| choose an option | pick a slot, plan, size | `OptionChips` (a hover pass first) |
+| drag & drop | upload, move, sort, attach | `DropZone`; `FileChip` as `carry`, `down` at it, `up` on the zone |
+| pick from a list | open a mail, order, contact | `ListRows` |
+| type | search, enter a domain, fill a form | `KitInput` (`value`, `caret`); no press after the click |
+| drag a control | set storage, budget, quantity | `Slider`; `down` on the handle, `up` at the value |
+| select box | choose a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
+| dropdown menu | share, download, move, archive an item | `MoreButton` + `MenuList`; a click opens, one picks |
+| switch tabs | view by day, week, month | `KitTabs` |
+| tick boxes | add-ons, packages, permissions | `KitCheckbox` rows; a click each (≤ 2) |
+| search with suggestions | find an address, product, contact | `KitInput` + `MenuList`; a click into it, one on a suggestion |
+| expand a section | FAQ, details, a settings group | `AccordionRows` |
+
+A `MenuList` opens inside the focused card: an absolute layer under its field or button
+(`left`/`right` 20), above it when the card's bottom is nearer, never past the card's edge.
 
 ## 4. The composition
 
@@ -100,7 +137,29 @@ const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
 
 `HeadRow`, `IconRow`: your own components (section 3's rows). Every visible word comes from
 `texts.*`, sample content too, so a market re-render translates it. A still: `still` on
-`MomentLayout`, and `shimmer={0}` on `InlineAiThinking` and an AI `ChatBubble`.
+`MomentLayout` and `useMomentCursor(points, true)`, and `shimmer={0}` on `InlineAiThinking` and an AI
+`ChatBubble`.
+
+A brand press in the main frame: the button reads its point's phase; `MomentLayout` moves the cursor.
+
+```tsx
+// BrowserWindow, IllustrationButton: './uds/ionos/<Name>'; SiteHero: './uds/ionos/siteLayouts'; useMomentCursor: './uds/ionos/MomentCursor'
+const points = [{ x: 167, y: 86, at: 0.4, act: 'click' }] as const; // the button's centre, card px
+const [btn] = useMomentCursor(points);
+<MomentLayout layout="frame" transparent={transparent}
+  context={(b) => (
+    <BrowserWindow url={texts.domain ?? ''} width={b.w} height={b.h}>
+      <SiteHero name={texts.site ?? ''} headline={texts.headline ?? ''} />
+    </BrowserWindow>
+  )}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      <IllustrationButton size="m" label={texts.verb ?? ''} press={btn?.press} />
+    </FocusCard>
+  )}
+  marker="none" cursor={{ points, src: staticFile('cursor.png') }} />
+```
 
 ## 5. Motion
 
@@ -110,10 +169,25 @@ rule's beats. Inside the focused card only the moment moves, on the pieces' own 
 `InlineAiThinking` writes on (25–45 %), an AI `ChatBubble` thinks, then streams its reply (45–60 %);
 pass no `shimmer` or `start`. A `StatusPill` that is the moment's outcome fades in through a
 wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot) at 45–60 %, a claim's at
-25–40 %; a button presses (`press` 0 → 1 → 0) at ~40 %, the listed `cursor.png` static at the press
-point (its tip at the control's lower right), never travelling; no cursor without a press. A
-looping render: `loop` on `MomentLayout` (it fades the board out at the end). Nothing else
-animates: no entrance, loop, transform or CSS animation of your own.
+25–40 %. A looping render: `loop` on `MomentLayout` (it fades the board out at the end).
+
+The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
+`cursor={{ points, src: staticFile('cursor.png') }}` (`src` only when `cursor.png` is listed, else the
+template's arrow); an AI block, a chat and the prompt layout have none. One cursor, one action:
+
+- `points`: each target's centre in the focused card's px (padding 20, head row 36, gap 12: the block
+  starts at y 68; a `down` point may lie outside the card), `at` the clip share it arrives (the first
+  ~0.3, the action by ~0.5), `act`: `click`, or `down` then `up` (a drag); none: a hover pass. Typing:
+  after the click the `value` types on (35–50 %), `caret` on. `carry`: the dragged `FileChip`.
+- The template moves it (in from outside the card on a curve, hover, press, drag, off the label to
+  rest by the Hold; a still: the rest, every point done).
+- Your controls read `useMomentCursor(points)` (`./uds/ionos/MomentCursor`, the same `points`), one
+  phase per point: the new state from `done` (on, checked, picked, open, the active tab; a menu closes
+  on its pick), hover where `hover > 0.5`, a button's `press` from `press`. What follows the action runs
+  on the clip: a slider's `value` from its `down` to its `up` `at`, a drop's `progress` and the outcome
+  pill at 45–60 %.
+
+Nothing else animates: no entrance, loop, transform, cursor or CSS animation of your own.
 
 ## 6. Labels
 
@@ -122,11 +196,14 @@ Claims, counts, statuses and outcome phrases are only the copy's own words, verb
 natural break), a site or product the copy names. A pill only when the copy states that status word
 or phrase; never a participle made from its verb ("leitet weiter" is no "Weitergeleitet"), else no
 pill. The result title is the count phrase alone (count, noun, participle as written; no prefix like
-"Heute:"), ≤ 26 characters, else the shortest verbatim count phrase. Inside the focused card
-plausible sample content may fill what the copy implies: a contact's name and address, a chat (at
-most two bubbles, each ≤ 40 characters, one line; a longer reply is cut to its first clause), a file
-name, a site's name, the prompt's request (the copy's example when it quotes one). Never a price, a
-count or claim the copy does not state, the heading or the body sentence.
+"Heute:"), ≤ 26 characters, else the shortest verbatim count phrase. A button's label is the copy's
+verb as written (its own form: no synonym, participle or status), quoted in the sentence. In the
+focused card and the window plausible sample content may fill what the copy implies: a contact's
+name and address, a chat (at most two bubbles, each ≤ 40 characters, one line; a longer reply is cut
+to its first clause), a file name, a site's name, headline and items, option values, rows and menu
+items, the prompt's request (the copy's example when it quotes one); a subline or option value is
+never a status. Never, in the focused card, a price, count or claim the copy does not state, the
+heading or the body sentence.
 
 ## 7. AI and the one marker
 
@@ -143,20 +220,26 @@ count or claim the copy does not state, the heading or the body sentence.
 ## 8. Hybrids, client sites, transparent
 
 - A hybrid (`[HYBRID EMBED CONTRACT]`, whatever its `Style:`): the photo is the offered asset file,
-  `<Img src={staticFile('<slug>.<format>')}>` with `objectFit: 'cover'`, its focal subject in view,
-  never redrawn, keyed or masked, contained in its slot. Every embed style (inline-asset too) means
-  this placement here: the main frame window's photo (radius 8) or, in floating elements, the context
-  card (radius 16, filling the box). Never full-bleed or the canvas, never inside the focused card.
-- A client's site (the CLIENT SITE line): the browser window's content follows that line; the
-  window, the focused card and the pieces stay IONOS.
+  `staticFile('<slug>.<format>')`, its focal subject in view, never redrawn, keyed or masked,
+  contained in its slot. Every embed style (inline-asset too) means this placement here: in the main
+  frame the layout's photo (`SiteHero`'s `photo`, a `ShopGrid` product's or a `PortfolioGallery`
+  tile's: a hybrid's window is one of these three) or, in floating elements, the context card
+  (`<Img>`, `objectFit: 'cover'`, radius 16, filling the box).
+  Never full-bleed or the canvas, never inside the focused card.
+- A client's site (the CLIENT SITE line): a catalog site that line names fills the browser window,
+  else the layout of the site's kind with the client's words; the window, the focused card and the
+  pieces stay IONOS.
 - Transparent (`transparent`, or the "Transparent background." cue): pass `transparent` to
   `MomentLayout` (it paints nothing); the pieces keep their own shadows; add no background.
 
 ## 9. Anti-patterns
 
-- A product window with a sidebar, navigation or skeleton page; the old frame beside these pieces.
-- `KitSkeleton`; a hand-built focused card, window, prompt pill or badge; a `PromptWindow` of your
-  own (the prompt layout draws it).
+- The old product frame or a skeleton page beside these pieces; navigation and sidebars only inside
+  the six layouts.
+- `KitSkeleton`; a hand-built focused card, window, layout, control, menu, prompt pill or badge; a
+  `PromptWindow` of your own (the prompt layout draws it).
+- A cursor of your own (drawn, animated, `cursor.png` as an `Img`); two cursors or actions; a menu
+  past the card's edge.
 - Two AI markers; a marker, glow or AI gradient on a non-AI feature.
 - A second focused card, pill or result card; an invented outcome.
 
@@ -171,12 +254,16 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 - Layout: the section 2 test. Codegen maps it: floating elements → `layout="floating"`, main
   frame → `layout="frame"`, phone frame → `layout="phone"`, prompt → `layout="prompt"`.
 - `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the pill and its
-  request). `<context>`: the light card, the browser window and its domain, the product's app
-  window, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
-- `labels`: section 6's verbatim words; sample content is not a label.
+  request). `<context>`: the light card, the browser window and its domain as its layout (as a
+  website, a shop, a booking page or a portfolio), the product's app window as a dashboard or a
+  mailbox, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
+- `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
+  control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
+  the select box, switches on "<the setting>".
+- `labels`: section 6's verbatim words (a button's verb too); sample content is not a label.
 
 Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names are invented fresh for each brief,
 never taken from an example.
 
 - **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block writes on, then the count lands below it (AI); labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
-- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.
+- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> as a website with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.
