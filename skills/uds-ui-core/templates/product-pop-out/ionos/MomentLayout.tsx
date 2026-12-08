@@ -183,7 +183,7 @@ export function MomentLayout({
         {/* The cursor is the board's last child (above every card, inside the loop's fade); it acts on the focused card. */}
         {!isPrompt && a.focus && focus && cursor ? (
           <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
-            focus={{ x: a.focus.x, y: a.focus.y }} board={a.board} still={still} />
+            focus={a.focus} board={a.board} enter={e.focus} still={still} />
         ) : null}
       </div>
     </div>

@@ -20,7 +20,7 @@ vi.mock('remotion', async (importOriginal) => ({
 }));
 
 import { Img } from 'remotion';
-import { MomentLayout } from '../../ionos/MomentLayout';
+import { MomentLayout, momentEntrance } from '../../ionos/MomentLayout';
 import { MomentCursor, useMomentCursor } from '../../ionos/MomentCursor';
 import {
   CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint,
@@ -48,7 +48,7 @@ const drawn = (root: StyledEl) => {
 };
 const ctxOf = (layout: MomentKind) => {
   const a = momentPlacement(layout, clock.width, clock.height).arrangement;
-  return { focus: { x: a.focus!.x, y: a.focus!.y }, board: a.board };
+  return { focus: { x: a.focus!.x, y: a.focus!.y, w: a.focus!.w, h: a.focus!.h }, board: a.board };
 };
 
 beforeEach(() => Object.assign(clock, { frame: 0, durationInFrames: 240, fps: 30, width: 1280, height: 960 }));
@@ -142,9 +142,15 @@ describe('MomentLayout with a cursor', () => {
       expect(kids(parts[0]!)[0]).toBe(chip); // under the sprite
       return { s: style(parts[0]!), sprite: style(parts[1]!) };
     };
-    for (const f of [0, down!.press! - 1]) {
-      expect(carried(f).s).toMatchObject({ position: 'absolute', left: ctx.focus.x + 40 - 8, top: ctx.focus.y + 60 - 6, opacity: 1 });
+    // Fix round 1 (I1): before pickup it enters with the focused card (hidden on frame 0, rising with it), then waits
+    for (const f of [0, 20, 30, 45, 60, down!.press! - 1]) {
+      const e = momentEntrance('floating', f, 240).focus;
+      expect(carried(f).s, `@${f}`).toMatchObject({
+        position: 'absolute', left: ctx.focus.x + 40 - 8, top: ctx.focus.y + 60 - 6 + e.translateY, opacity: e.opacity,
+      });
     }
+    expect(carried(0).s).toMatchObject({ opacity: 0, top: ctx.focus.y + 60 - 6 + 24 });
+    expect(carried(60).s).toMatchObject({ opacity: 1, top: ctx.focus.y + 60 - 6 });
     for (const f of [down!.press!, up!.start + 5, up!.arrive, up!.press! - 1]) {
       const { s, sprite } = carried(f);
       expect(s, `@${f}`).toMatchObject({ left: (sprite.left as number) - 8, top: (sprite.top as number) - 6, opacity: 1 });
@@ -190,6 +196,35 @@ describe('MomentLayout with a cursor', () => {
     }
     const ctx = ctxOf('floating');
     expect(MomentCursor({ points: [], focus: ctx.focus, board: ctx.board })).toBeNull();
+  });
+
+  test('loop: the carry is hidden on frame 0 and fades out with the board on the last frame', () => {
+    const HELD: CursorPoint[] = [{ x: 40, y: 60, at: 0.3, act: 'down' }]; // never dropped: carried to the end
+    const chip = createElement('b', { id: 'chip' });
+    for (const f of [0, 239]) {
+      clock.frame = f;
+      const root = tree(full('floating', { loop: true, cursor: { points: HELD, carry: chip } }));
+      const [carry] = drawn(root);
+      expect(kids(carry!)[0]).toBe(chip);
+      // every piece's effective opacity is the board's times its own: 0 on both frames of the loop's seam
+      expect((style(board(root)).opacity as number) * (style(carry!).opacity as number), `@${f}`).toBe(0);
+    }
+  });
+
+  // Fix round 1 (spec §3.1 "enters from outside the card"): MomentLayout hands MomentCursor the focused card's size.
+  test('a control near the card\'s top-left: the cursor appears outside the card', () => {
+    const pts: CursorPoint[] = [{ x: 40, y: 30, at: 0.35, act: 'click' }];
+    const ctx = ctxOf('floating');
+    let seen = false;
+    for (let f = 0; f < 240 && !seen; f++) {
+      clock.frame = f;
+      const sprite = style(drawn(tree(full('floating', { cursor: { points: pts } })))[0]!);
+      if ((sprite.opacity as number) === 0) continue;
+      seen = true;
+      const x = (sprite.left as number) - ctx.focus.x, y = (sprite.top as number) - ctx.focus.y;
+      expect(x > ctx.focus.w || y > ctx.focus.h || x < 0 || y < 0, `@${f} (${x}, ${y})`).toBe(true);
+    }
+    expect(seen).toBe(true);
   });
 
   test('loop: the cursor fades out with the board', () => {

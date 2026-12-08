@@ -29,6 +29,12 @@ export const CURSOR_SIZE = 24;
 /** MomentLayout's Hold (`MOMENT_REST_FROM`): from 70 % of the clip every piece is at rest, the cursor too when the clip
  *  allows (a test pins the two together; importing MomentLayout here would close an import cycle). */
 const HOLD_FROM = 0.7;
+/** MomentLayout's focus entrance ends at 25 % (`MOMENT_TIMING.focus`): no arrival comes before the card has landed
+ *  while the clip allows (pinned by a test, like HOLD_FROM). */
+const LANDED_AT = 0.25;
+/** Given the focused card's size, the entry sits at least this far past the card's edge (board px): the cursor comes in
+ *  from outside the card. */
+const CARD_CLEARANCE = 24;
 /** The shared motion rule's move curve (controller ruling 2026-12-08: it keeps every one-frame step of an 8-frame
  *  travel under a quarter of its distance). */
 const MOVE = Easing.bezier(0.45, 0, 0.55, 1);
@@ -47,7 +53,8 @@ const CARRY_OFFSET = { x: -8, y: -6 } as const;
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 type Pt = { x: number; y: number };
-type Ctx = { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean };
+/** `focus` = the focused card's top-left on the board, and its size when known (MomentLayout passes it). */
+type Ctx = { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean };
 /** One point on the cursor's schedule, in arrival order: `i` = its index in the caller's list; frames are absolute. */
 export type CursorStop = CursorPoint & { i: number; start: number; arrive: number; press: number | null; free: number };
 
@@ -85,19 +92,21 @@ const realTime = (frame: number) => frame;
  * The schedule, fitted into the clip. Points sort by `at` (stable) and arrive at `round(k·at·D)`; the travel into a
  * point runs from max(previous free frame, arrival − travelFrames) and lasts at least minTravelFrames (later arrivals
  * shift). A point with an action presses `hoverFrames` after it arrives and frees the cursor when the press ends; one
- * without frees it on arrival. k = 1 unless the rest drift would end after the Hold (`MOMENT_REST_FROM`, 70 % of the
- * clip): then the arrivals compress proportionally (the largest k that fits) so it ends by the Hold, or, when even the
- * earliest arrivals cannot, by the last frame. When not even that fits (many points in a short clip) the whole
- * cursor plays faster so its rest drift ends on the last frame: no press, `done` or rest ever falls after it.
+ * without frees it on arrival. No arrival comes before the focused card has landed (25 % of the clip). k = 1 unless
+ * the rest drift would end after the Hold (`MOMENT_REST_FROM`, 70 % of the clip): then the arrivals compress
+ * proportionally (the largest k that fits) so it ends by the Hold, or, when even the earliest arrivals cannot, by the
+ * last frame, and only when that fails too may an arrival come before the landing. When not even that fits (many
+ * points in a short clip) the whole cursor plays faster so its rest drift ends on the last frame: no press, `done` or
+ * rest ever falls after it.
  */
 function plan(points: readonly CursorPoint[], durationInFrames: number): Plan {
   if (points.length === 0) return { stops: [], clock: realTime, scale: 1 };
   const order = points.map((p, i) => ({ ...p, i })).sort((a, b) => a.at - b.at || a.i - b.i);
-  const build = (k: number): CursorStop[] => {
+  const build = (k: number, floor: number): CursorStop[] => {
     const stops: CursorStop[] = [];
     for (const p of order) {
       const prevFree = stops.length ? stops[stops.length - 1]!.free : 0;
-      let arrive = Math.round(k * Math.min(1, Math.max(0, p.at)) * durationInFrames);
+      let arrive = Math.max(floor, Math.round(k * Math.min(1, Math.max(0, p.at)) * durationInFrames));
       const start = Math.max(prevFree, arrive - CURSOR.travelFrames);
       arrive = Math.max(arrive, start + CURSOR.minTravelFrames);
       const press = p.act ? arrive + CURSOR.hoverFrames : null;
@@ -106,19 +115,20 @@ function plan(points: readonly CursorPoint[], durationInFrames: number): Plan {
     return stops;
   };
   const last = durationInFrames - 1;
-  const fits = (k: number, limit: number) => endOf(build(k)) <= limit;
-  for (const limit of [HOLD_FROM * durationInFrames, last]) {
-    if (fits(1, limit)) return { stops: build(1), clock: realTime, scale: 1 };
-    if (!fits(0, limit)) continue;
+  const landed = Math.ceil(LANDED_AT * durationInFrames);
+  const fits = (k: number, floor: number, limit: number) => endOf(build(k, floor)) <= limit;
+  for (const [floor, limit] of [[landed, HOLD_FROM * durationInFrames], [landed, last], [0, last]] as const) {
+    if (fits(1, floor, limit)) return { stops: build(1, floor), clock: realTime, scale: 1 };
+    if (!fits(0, floor, limit)) continue;
     // The end frame never decreases as k grows: bisect for the largest k that still fits.
     let lo = 0, hi = 1;
     for (let n = 0; n < 40; n++) {
       const mid = (lo + hi) / 2;
-      if (fits(mid, limit)) lo = mid; else hi = mid;
+      if (fits(mid, floor, limit)) lo = mid; else hi = mid;
     }
-    return { stops: build(lo), clock: realTime, scale: 1 };
+    return { stops: build(lo, floor), clock: realTime, scale: 1 };
   }
-  const stops = build(0);
+  const stops = build(0, 0);
   const end = endOf(stops);
   // (frame · end) / last is exactly `end` on the last frame; a one-frame clip shows the end.
   return last > 0
@@ -154,7 +164,19 @@ const inBoard = (p: Pt, c: Ctx): Pt => ({
 });
 /** +1: the cursor enters from the lower right; −1: from the lower left (the point is near the board's right edge). */
 const entrySide = (p: Pt, c: Ctx) => (c.focus.x + p.x + CURSOR.entry.x > c.board.w - EDGE ? -1 : 1);
-const entryOf = (p: Pt, c: Ctx) => inBoard({ x: p.x + entrySide(p, c) * CURSOR.entry.x, y: p.y + CURSOR.entry.y }, c);
+/** The entry: `CURSOR.entry` from the point (mirrored near the board's right edge), pushed further along the same line
+ *  until it is CARD_CLEARANCE past the card's edge when the card's size is known, then clamped to the board. */
+const entryOf = (p: Pt, c: Ctx) => {
+  const dir = { x: entrySide(p, c) * CURSOR.entry.x, y: CURSOR.entry.y };
+  let reach = 1;
+  if (c.focus.w !== undefined && c.focus.h !== undefined) {
+    // where the line p + t·dir leaves the card box grown by CARD_CLEARANCE (dir points down, to one side)
+    const tx = dir.x > 0 ? (c.focus.w + CARD_CLEARANCE - p.x) / dir.x : (p.x + CARD_CLEARANCE) / -dir.x;
+    const ty = (c.focus.h + CARD_CLEARANCE - p.y) / dir.y;
+    reach = Math.max(1, Math.min(tx, ty));
+  }
+  return inBoard({ x: p.x + reach * dir.x, y: p.y + reach * dir.y }, c);
+};
 /** Off the control to the lower right, mirrored on an axis where the sprite would leave the board. */
 const restOf = (p: Pt, c: Ctx) => inBoard({
   x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
@@ -201,7 +223,7 @@ const heldAtEnd = (stops: readonly CursorStop[]) =>
 
 export function cursorPose(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
+  ctx: { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean },
 ): CursorPose {
   if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
   const { stops, clock } = plan(points, durationInFrames);
@@ -231,11 +253,12 @@ export function cursorPose(
 }
 
 /** The dragged element's top-left relative to the focus card (drag & drop): it waits at the first `down` point
- *  (offset −8, −6 from the tip, the offset it keeps), follows the tip from the down's press, stays where the `up`
- *  drops it and fades over `carryFade` frames. `null` without a `down` point. */
+ *  (offset −8, −6 from the tip, the offset it keeps; the tip's clamp), follows the tip from the down's press, stays
+ *  where the `up` drops it and fades over `carryFade` frames. `null` without a `down` point. Before the card has
+ *  landed MomentCursor multiplies the card's entrance in. */
 export function cursorCarry(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  ctx: { focus: { x: number; y: number }; board: { w: number; h: number }; still?: boolean },
+  ctx: { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean },
 ): { x: number; y: number; opacity: number } | null {
   const { stops, clock } = plan(points, durationInFrames);
   const f = clock(frame);
@@ -243,7 +266,8 @@ export function cursorCarry(
   if (k < 0) return null;
   const down = stops[k]!;
   const up = stops.slice(k + 1).find((s) => s.act === 'up');
-  const off = (p: Pt) => ({ x: p.x + CARRY_OFFSET.x, y: p.y + CARRY_OFFSET.y });
+  // the tip's clamp at the down and up points too, so the carry never jumps on the press frame near the board's edge
+  const off = (p: Pt) => { const q = inBoard(p, ctx); return { x: q.x + CARRY_OFFSET.x, y: q.y + CARRY_OFFSET.y }; };
   if (up && (ctx.still || f >= up.press!)) {
     const fade = ctx.still ? 1 : ramp(f, up.press!, up.press! + CURSOR.carryFade, ENTER);
     return { ...off(up), opacity: 1 - fade };

@@ -23,15 +23,17 @@ export function useMomentCursor(points: readonly CursorPoint[], still = false): 
 /** The template's plain arrow (no `cursor.png` listed): ink with a white outline, its tip on the box's top-left. */
 const ARROW = 'M0 0 L0 18 L5 13.5 L8.5 21 L11.5 19.6 L8 12.3 L14.5 12 Z';
 
-/** Drawn by MomentLayout (board px): the carried element, then the sprite on top. `focus` is the focused card's
- *  top-left, `board` the board's size. */
-export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, board, still = false }: {
+/** Drawn by MomentLayout (board px): the carried element, then the sprite on top. `focus` is the focused card's box
+ *  (its size keeps the entry outside the card), `board` the board's size, `enter` the card's entrance: the carry, which
+ *  waits on the board from frame 0, enters with the card (hidden on frame 0, so a loop's seam stays empty). */
+export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, board, enter, still = false }: {
   points: readonly CursorPoint[];
   src?: string;
   size?: number;
   carry?: ReactNode;
-  focus: { x: number; y: number };
+  focus: { x: number; y: number; w?: number; h?: number };
   board: { w: number; h: number };
+  enter?: { opacity: number; translateY: number };
   still?: boolean;
 }) {
   const frame = useCurrentFrame();
@@ -44,7 +46,10 @@ export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, bo
   return (
     <>
       {held ? (
-        <div style={{ position: 'absolute', left: focus.x + held.x, top: focus.y + held.y, zIndex: 6, opacity: held.opacity }}>
+        <div style={{
+          position: 'absolute', left: focus.x + held.x, top: focus.y + held.y + (enter?.translateY ?? 0), zIndex: 6,
+          opacity: held.opacity * (enter?.opacity ?? 1),
+        }}>
           {carry}
         </div>
       ) : null}

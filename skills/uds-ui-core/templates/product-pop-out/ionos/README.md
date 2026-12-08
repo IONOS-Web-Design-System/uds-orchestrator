@@ -156,13 +156,15 @@ data-color-scheme="light"`: the pieces stay light-scheme pieces on a dark reques
 The natural cursor (round 2, spec 2026-12-08 §3.1): `cursor` (`{ points, src?, size?, carry? }`, points in the focused
 card's board px with the clip fraction `at` the tip arrives and an optional `act`, `click` or `down` then `up`) is drawn
 by `MomentCursor.tsx` as the board's last child, above every card; the motion is pure frame math in
-`momentCursorMotion.ts` (`CURSOR`). It enters from the lower right (lower left near the board's right edge), fading in,
+`momentCursorMotion.ts` (`CURSOR`). It enters from the lower right (lower left near the board's right edge), from
+outside the focused card (pushed ≥ 24 px past its edge along the same line), fading in,
 on a quadratic curve bowed 12 % toward the entry side on the move curve, overshoots ≤ 2 px and settles on its arrival
 frame, hovers 6 frames, presses 1 → 0.86 → 1 (4 + 7 frames), holds 0.9 through a drag, then drifts 26/18 px off the
 control and rests; its sprite stays inside the board. Arrivals are fitted into the clip: when the rest would end after
-the Hold (70 %) they compress proportionally (travels still ≥ 8 frames), else by the last frame, and a clip too short for
-even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point, follows the tip and fades after
-the `up`. A still is the rest pose with every point done. `useMomentCursor(points, still)` gives a composition each
+the Hold (70 %) they compress proportionally (travels still ≥ 8 frames, no arrival before the card has landed at
+25 %), else by the last frame, and a clip too short for
+even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point (entering with the focused card,
+the tip's clamp), follows the tip and fades after the `up`. A still is the rest pose with every point done. `useMomentCursor(points, still)` gives a composition each
 point's `{ hover, press, done }` so its controls flip on the press. Ignored on `prompt` and without a `focus`; without
 the prop the markup is byte for byte round 1's (`__tests__/ionos/fixtures/momentLayout-pre-cursor.json`). The pure
 module is not `momentCursor.ts`: on a case-insensitive filesystem `./MomentCursor` would load it (`.ts` resolves before

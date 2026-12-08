@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint, type CursorStop,
 } from '../../ionos/momentCursorMotion';
-import { MOMENT_REST_FROM } from '../../ionos/MomentLayout';
+import { MOMENT_REST_FROM, MOMENT_TIMING } from '../../ionos/MomentLayout';
 
 // Round 2 §3.1 (spec 2026-12-08): IONOS large draws ONE natural cursor from a few points in the focused card's board px.
 // It enters from outside the card on a curve (the move curve, `Easing.bezier(0.45, 0, 0.55, 1)`, controller ruling
@@ -128,7 +128,7 @@ describe('cursorPose', () => {
       [{ x: 40, y: 40, at: 0.4, act: 'click' }, { x: 160, y: 90, at: 0.401, act: 'click' }, { x: 60, y: 110, at: 0.402 }],
       [{ x: 30, y: 50, at: 0.3, act: 'down' }, { x: 250, y: 100, at: 0.3, act: 'up' }],
       [{ x: 40, y: 40, at: 0.4 }, { x: 52, y: 40, at: 0.4, act: 'click' }], // a short hop
-      [{ x: 60, y: 60, at: 0, act: 'click' }], // arrives at frame 0
+      [{ x: 60, y: 60, at: 0, act: 'click' }], // asks for frame 0 (arrives once the card has landed)
     ];
     for (const pts of cases) {
       const stops = cursorTimeline(pts, D);
@@ -243,7 +243,8 @@ describe('cursorCarry', () => {
   const [down, up] = cursorTimeline(DRAG, D);
 
   test('waits at the down point, follows the tip while held, fades after the drop', () => {
-    for (const f of [0, 30, down!.press! - 1]) expect(cursorCarry(DRAG, f, D, ctx), `@${f}`).toEqual({ x: 32, y: 54, opacity: 1 });
+    // before the card has landed MomentLayout multiplies the card's entrance in (momentLayoutCursor.test.ts)
+    for (const f of [60, 70, down!.press! - 1]) expect(cursorCarry(DRAG, f, D, ctx), `@${f}`).toEqual({ x: 32, y: 54, opacity: 1 });
     for (let f = down!.press!; f < up!.press!; f++) {
       const p = pose(DRAG, f);
       expect(cursorCarry(DRAG, f, D, ctx), `@${f}`).toEqual({ x: p.x - 8, y: p.y - 6, opacity: 1 });
@@ -264,6 +265,75 @@ describe('cursorCarry', () => {
 
   test('nothing to carry without a down point', () => {
     expect(cursorCarry(CLICK, 100, D, ctx)).toBeNull();
+  });
+
+  // Fix round 1 (Minor 3): before pickup and after the drop the carry takes the tip's clamp, so it never jumps on the
+  // press frame when the down or up point sits inside the clamp margin (the sprite's 24 px at the board's edge).
+  test('the same clamp as the tip: no jump at pickup or drop near the board edge', () => {
+    const EDGE: CursorPoint[] = [{ x: 430, y: 60, at: 0.3, act: 'down' }, { x: 200, y: 310, at: 0.45, act: 'up' }];
+    expect(ctx.focus.x + 430 + CURSOR_SIZE).toBeGreaterThan(ctx.board.w); // the tip is clamped there
+    expect(ctx.focus.y + 310 + CURSOR_SIZE).toBeGreaterThan(ctx.board.h);
+    const [dn, u] = cursorTimeline(EDGE, D);
+    const tipPlus = (f: number) => { const p = pose(EDGE, f); return { x: p.x - 8, y: p.y - 6 }; };
+    for (const f of [dn!.press! - 1, dn!.press!, dn!.press! + 1]) {
+      expect(cursorCarry(EDGE, f, D, ctx), `@${f}`).toEqual({ ...tipPlus(dn!.press!), opacity: 1 });
+    }
+    expect(cursorCarry(EDGE, u!.press! - 1, D, ctx)).toEqual({ ...tipPlus(u!.press! - 1), opacity: 1 });
+    expect(cursorCarry(EDGE, u!.press!, D, ctx)).toMatchObject(tipPlus(u!.press! - 1));
+    expect(cursorCarry(EDGE, 0, D, { ...ctx, still: true })).toMatchObject(tipPlus(u!.press! - 1));
+  });
+});
+
+// Fix round 1 (controller ruling, spec §3.1 "enters from outside the card"): given the focused card's size, the entry
+// is pushed along the entry direction until it is ≥ 24 board px past the card's edge (still mirrored near the board's
+// right edge, still clamped to the board).
+describe('enters from outside the card', () => {
+  const card = { focus: { x: 100, y: 80, w: 300, h: 150 }, board: { w: 540, h: 405 } };
+  const inCard = (p: { x: number; y: number }, c: typeof card) => p.x >= 0 && p.x <= c.focus.w && p.y >= 0 && p.y <= c.focus.h;
+  const clear = (p: { x: number; y: number }, c: typeof card) =>
+    p.x >= c.focus.w + 24 - 1e-9 || p.x <= -24 + 1e-9 || p.y >= c.focus.h + 24 - 1e-9 || p.y <= -24 + 1e-9;
+  const firstVisible = (pts: readonly CursorPoint[], c: typeof card) => {
+    for (let f = 0; f < D; f++) { const p = cursorPose(pts, f, D, c); if (p.opacity > 0) return p; }
+    throw new Error('never visible');
+  };
+
+  test('a point at (40,30) on a 300×150 card enters from outside the card box at its first visible frame', () => {
+    const pts: CursorPoint[] = [{ x: 40, y: 30, at: 0.35, act: 'click' }];
+    expect(inCard({ x: 40 + CURSOR.entry.x, y: 30 + CURSOR.entry.y }, card)).toBe(true); // the plain entry would be inside
+    const [s] = cursorTimeline(pts, D);
+    const entry = cursorPose(pts, s!.start, D, card);
+    expect(clear(entry, card), JSON.stringify(entry)).toBe(true);
+    // along the entry direction: still to the lower right of the point, on its line
+    expect((entry.x - 40) / (entry.y - 30)).toBeCloseTo(CURSOR.entry.x / CURSOR.entry.y, 9);
+    expect(inCard(firstVisible(pts, card), card)).toBe(false);
+  });
+
+  test('mirrored near the right edge, clamped to the board, the sprite always inside it', () => {
+    const cases: [CursorPoint[], typeof card][] = [
+      [[{ x: 290, y: 30, at: 0.35, act: 'click' }], card], // lower left
+      [[{ x: 30, y: 20, at: 0.35, act: 'click' }], { focus: { x: 247, y: 40, w: 335, h: 206 }, board: { w: 618, h: 285 } }], // little room below
+    ];
+    for (const [pts, c] of cases) {
+      const [s] = cursorTimeline(pts, D);
+      const entry = cursorPose(pts, s!.start, D, c);
+      expect(inCard(entry, c), JSON.stringify(entry)).toBe(false);
+      expect(inCard(firstVisible(pts, c), c)).toBe(false);
+      for (let f = 0; f < D; f++) {
+        const p = cursorPose(pts, f, D, c);
+        expect(c.focus.x + p.x).toBeGreaterThanOrEqual(0);
+        expect(c.focus.y + p.y).toBeGreaterThanOrEqual(0);
+        expect(c.focus.x + p.x + CURSOR_SIZE).toBeLessThanOrEqual(c.board.w + 1e-9);
+        expect(c.focus.y + p.y + CURSOR_SIZE).toBeLessThanOrEqual(c.board.h + 1e-9);
+      }
+    }
+    const [left] = cursorTimeline(cases[0]![0], D);
+    expect(cursorPose(cases[0]![0], left!.start, D, card).x).toBeLessThan(290); // from the lower left
+  });
+
+  test('a point already clear of the card keeps the plain entry', () => {
+    const pts: CursorPoint[] = [{ x: 220, y: 120, at: 0.35, act: 'click' }];
+    const [s] = cursorTimeline(pts, D);
+    expect(cursorPose(pts, s!.start, D, card)).toMatchObject({ x: 220 + CURSOR.entry.x, y: 120 + CURSOR.entry.y });
   });
 });
 
@@ -288,6 +358,8 @@ describe('fitted into the clip', () => {
   });
   /** The fewest frames one click needs: the shortest travel, the hover, the press, the rest drift (35). */
   const ONE = CURSOR.minTravelFrames + CURSOR.hoverFrames + CURSOR.pressDown + CURSOR.pressUp;
+  /** The earliest first arrival that keeps the card's landing (fix round 1): the focus entrance's end, ≥ one travel. */
+  const LANDED = (d: number) => Math.max(Math.ceil(MOMENT_TIMING.focus[1] * d), CURSOR.minTravelFrames);
   const still = (pts: readonly CursorPoint[], d: number) => cursorPose(pts, 0, d, { ...ctx, still: true });
   /** Every one-frame step inside a travel is at most a quarter of its distance. */
   const noTeleport = (pts: readonly CursorPoint[], d: number) => {
@@ -314,7 +386,7 @@ describe('fitted into the clip', () => {
       expect(press!.frame).toBeLessThan(d - 1);
       expect(cursorPose(pts, d - 1, d, ctx), `D=${d}`).toEqual(still(pts, d));
       expect(cursorPhases(pts, d - 1, d)).toEqual(cursorPhases(pts, 0, d, true));
-      if (earliest <= MOMENT_REST_FROM * d) {
+      if (LANDED(d) + ONE - CURSOR.minTravelFrames + CURSOR.restFrames <= MOMENT_REST_FROM * d) {
         const hold = MOMENT_REST_FROM * d;
         expect(stops[0]!.arrive - stops[0]!.start, `D=${d}`).toBeGreaterThanOrEqual(CURSOR.minTravelFrames);
         expect(endOf(stops), `D=${d}: rests by the Hold`).toBeLessThanOrEqual(hold);
@@ -335,7 +407,7 @@ describe('fitted into the clip', () => {
         expect(s.free, `D=${d} #${k}`).toBeLessThan(d - 1);
         if (k > 0) expect(s.arrive).toBeGreaterThan(stops[k - 1]!.arrive);
       }
-      const earliest = 3 * ONE + CURSOR.restFrames; // 85: fits the Hold from D ≈ 122
+      const earliest = LANDED(d) - CURSOR.minTravelFrames + 3 * ONE + CURSOR.restFrames; // from the card's landing
       expect(endOf(stops), `D=${d}`).toBeLessThanOrEqual(earliest <= MOMENT_REST_FROM * d ? MOMENT_REST_FROM * d : d - 1);
       for (const [i, p] of deepest(pts, d).entries()) expect(p, `D=${d} point ${i}`).toMatchObject({ press: 1 });
       for (let i = 0; i < 3; i++) {
@@ -377,5 +449,34 @@ describe('fitted into the clip', () => {
         if (c) expect(c).toEqual(cursorCarry(pts, 0, d, { ...ctx, still: true }));
       }
     }
+  });
+});
+
+// Fix round 1 (controller ruling, Minor 1): no arrival comes before the focused card has landed (MomentLayout's focus
+// entrance ends at 25 % of the clip), whether the caller asked for it or the compression would pull it there.
+describe('arrivals wait for the card to land', () => {
+  test('a point at 0.2 plus a click at 0.95 keeps the first arrival ≥ 0.25·D (D = 240)', () => {
+    const pts: CursorPoint[] = [{ x: 40, y: 40, at: 0.2 }, { x: 200, y: 80, at: 0.95, act: 'click' }];
+    const [first, click] = cursorTimeline(pts, D);
+    expect(first!.arrive).toBeGreaterThanOrEqual(MOMENT_TIMING.focus[1] * D);
+    expect(first!.arrive).toBe(Math.ceil(MOMENT_TIMING.focus[1] * D)); // 60
+    expect(click!.free + CURSOR.restFrames).toBeLessThanOrEqual(MOMENT_REST_FROM * D); // still rests by the Hold
+    expect(click!.arrive - click!.start).toBeGreaterThanOrEqual(CURSOR.minTravelFrames);
+  });
+
+  test('every arrival, asked or compressed, is at or after the landing whenever the clip allows', () => {
+    const sets: CursorPoint[][] = [
+      [{ x: 40, y: 40, at: 0, act: 'click' }],
+      [{ x: 40, y: 40, at: 0.1 }, { x: 120, y: 60, at: 0.12, act: 'click' }],
+      [0.6, 0.8, 0.95].map((at, k) => ({ x: 40 + 90 * k, y: 60, at, act: 'click' as const })),
+    ];
+    for (const pts of sets) {
+      for (const d of [150, 240, 300, 450]) {
+        for (const s of cursorTimeline(pts, d)) expect(s.arrive, `${JSON.stringify(pts)} D=${d}`).toBeGreaterThanOrEqual(MOMENT_TIMING.focus[1] * d);
+      }
+    }
+    // the floor never overrides the last frame: a short clip still rests on it
+    const pts = sets[2]!;
+    expect(cursorPose(pts, 89, 90, ctx)).toEqual(cursorPose(pts, 0, 90, { ...ctx, still: true }));
   });
 });
