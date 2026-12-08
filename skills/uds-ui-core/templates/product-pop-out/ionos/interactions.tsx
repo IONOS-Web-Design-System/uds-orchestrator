@@ -1,0 +1,215 @@
+import { interpolateColors } from 'remotion';
+import { FlatIcon } from '../promptWindow.icons';
+import { SkeletonBar } from './parts';
+import { ACCENT, BUTTON_BLUE, FONT_FAMILY, INK, IONOS_FLOAT_SHADOW, SURFACE_BASE, SURFACE_SUBTLE, TEXT_INVERT, TEXT_SUBTLE } from './tokens';
+
+/**
+ * Round 2 §3.3 interaction pieces: presentational and controlled. Remotion has no CSS animation, so every state is a
+ * prop the caller computes from the frame (`useMomentCursor`: `phase.hover > 0.5` -> hover index, `phase.done` ->
+ * selected). Indices are -1 for none; `open`, `progress`, `over`, `value`, `press` are 0..1. Every visible word is a
+ * prop. Sizes and colours follow the approved preview (`lx-*`), in board px, for a FocusCard's content (<= 295 wide).
+ */
+export const INTERACTION_CONTENT_W = 295;
+
+const HOVER_FILL = '#F1F5FA';
+const SELECTED_FILL = '#EAF2FC';
+const HOVER_EDGE = '#8FB3DC';
+const EDGE = '#D7DDE5';
+const DASH_EDGE = '#B8C4D3';
+const TRACK = '#E4E9EF';
+const CHEVRON = '#5B6B80';
+const SELECTED_BAR = `inset 3px 0 0 ${BUTTON_BLUE}`;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** A single-line label that ellipsises inside the card's content width. */
+const clip = (extra: Record<string, unknown> = {}) => ({
+  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, maxWidth: INTERACTION_CONTENT_W, ...extra,
+}) as const;
+/** Overpass weights stop at 600 (weights.test.ts). */
+const WEIGHT = { 400: { fontWeight: 400 }, 500: { fontWeight: 500 }, 600: { fontWeight: 600 } } as const;
+const text = (size: number, weight: 400 | 500 | 600, color: string = INK) => ({ fontFamily: FONT_FAMILY, fontSize: size, ...WEIGHT[weight], color });
+const rowFill = (i: number, hover: number, selected: number) =>
+  (i === selected ? { backgroundColor: SELECTED_FILL, boxShadow: SELECTED_BAR } : i === hover ? { backgroundColor: HOVER_FILL } : { backgroundColor: 'transparent' });
+
+/** A drawn chevron (no glyph character), turned `open` * 180 degrees. */
+const chevron = (open: number) => (
+  <div style={{ width: 14, height: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `rotate(${open * 180}deg)` }}>
+    <div style={{ width: 6, height: 6, borderRight: `1.5px solid ${CHEVRON}`, borderBottom: `1.5px solid ${CHEVRON}`, transform: 'translateY(-2px) rotate(45deg)' }} />
+  </div>
+);
+
+/** `lx-slot`: option chips in a row; hover pale blue, selected BUTTON_BLUE with white text. */
+export function OptionChips({ options, hover = -1, selected = -1 }: { options: string[]; hover?: number; selected?: number }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: INTERACTION_CONTENT_W }}>
+      {options.map((o, i) => {
+        const sel = i === selected;
+        const hov = i === hover && !sel;
+        return (
+          <div key={i} style={{
+            boxSizing: 'border-box', padding: '7px 14px', borderRadius: 8, minWidth: 0, maxWidth: INTERACTION_CONTENT_W, overflow: 'hidden',
+            border: `1.5px solid ${sel ? BUTTON_BLUE : hov ? HOVER_EDGE : EDGE}`,
+            backgroundColor: sel ? BUTTON_BLUE : hov ? HOVER_FILL : SURFACE_BASE,
+          }}>
+            <div style={{ ...text(12, 600, sel ? TEXT_INVERT : TEXT_SUBTLE), ...clip({ textAlign: 'center' }) }}>{o}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+type MenuOption = string | { label: string; icon?: string; note?: string };
+/** `lx-menu`: the dropdown list. `open` 0..1 = opacity, a 4 px drop, scaleY .92 -> 1 from the top. The caller places it. */
+export function MenuList({ options, hover = -1, selected = -1, open }: { options: MenuOption[]; hover?: number; selected?: number; open: number }) {
+  const o = clamp01(open);
+  return (
+    <div style={{
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, padding: 4, borderRadius: 10, backgroundColor: SURFACE_BASE,
+      boxShadow: '0 10px 24px rgba(0,10,40,0.22), 0 0 0 1px #E4E9EF',
+      opacity: o, transform: `translateY(${-4 * (1 - o)}px) scaleY(${0.92 + 0.08 * o})`, transformOrigin: 'top',
+    }}>
+      {options.map((opt, i) => {
+        const item = typeof opt === 'string' ? { label: opt } : opt;
+        return (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 7, ...rowFill(i, hover, selected) }}>
+            {item.icon ? <FlatIcon svg={item.icon} size={14} colour={i === selected ? BUTTON_BLUE : CHEVRON} /> : null}
+            <div style={{ ...text(12, 500, i === selected ? BUTTON_BLUE : INK), ...clip({ flex: 1 }) }}>{item.label}</div>
+            {item.note ? <div style={{ ...text(11, 400, CHEVRON), ...clip({ flexShrink: 0, maxWidth: 90 }) }}>{item.note}</div> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** `lx-field`: a closed select. The border turns blue when focused; the chevron turns 180 degrees with `open`. */
+export function SelectField({ value, open, focused = false }: { value: string; open: number; focused?: boolean }) {
+  return (
+    <div style={{
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+      padding: '8px 12px', borderRadius: 10, backgroundColor: SURFACE_BASE, border: `1.5px solid ${focused ? BUTTON_BLUE : EDGE}`,
+    }}>
+      <div style={{ ...text(13, 600), ...clip({ flex: 1 }) }}>{value}</div>
+      {chevron(clamp01(open))}
+    </div>
+  );
+}
+
+/** `lx-hoverbtn2`: a round "more" button (three drawn dots): darker on hover, pressed to .94 with `press`. */
+export function MoreButton({ hover, press }: { hover: number; press: number }) {
+  const bg = interpolateColors(clamp01(Math.max(hover * 0.5, press)), [0, 0.5, 1], [BUTTON_BLUE, '#0F63A8', '#0B528C']);
+  return (
+    <div style={{
+      width: 32, height: 32, borderRadius: 999, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
+      backgroundColor: bg, transform: `scale(${1 - 0.06 * clamp01(press)})`,
+    }}>
+      {[0, 1, 2].map((i) => <div key={i} style={{ width: 4, height: 4, borderRadius: 999, backgroundColor: TEXT_INVERT }} />)}
+    </div>
+  );
+}
+
+/** `lx-zone`: a dashed drop target. `over` highlights it; `progress` fills the bar and swaps the label for the file. */
+export function DropZone({ label, file, over, progress }: { label: string; file?: string; over: number; progress: number }) {
+  const ov = clamp01(over);
+  const p = clamp01(progress);
+  const edge = interpolateColors(ov, [0, 1], [DASH_EDGE, BUTTON_BLUE]);
+  return (
+    <div style={{
+      boxSizing: 'border-box', width: '100%', maxWidth: INTERACTION_CONTENT_W, minHeight: 64, padding: 12, borderRadius: 10, position: 'relative',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
+      borderWidth: 1.5, borderStyle: 'dashed', borderColor: edge, backgroundColor: interpolateColors(ov, [0, 1], [SURFACE_SUBTLE, SELECTED_FILL]),
+    }}>
+      <div style={{ ...text(12, 600, TEXT_SUBTLE), ...clip({ opacity: p > 0 ? 0 : 1 }) }}>{label}</div>
+      {file ? <div style={{ ...text(12, 600), ...clip({ opacity: p > 0 ? 1 : 0, position: 'absolute', top: 12 }) }}>{file}</div> : null}
+      <div style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: TRACK, opacity: p > 0 ? 1 : 0, overflow: 'hidden' }}>
+        <div style={{ width: `${p * 100}%`, height: 6, borderRadius: 3, backgroundColor: BUTTON_BLUE }} />
+      </div>
+    </div>
+  );
+}
+
+/** `lx-chip`: the file being dragged to a drop zone. */
+export function FileChip({ name }: { name: string }) {
+  return (
+    <div style={{
+      display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', padding: '6px 10px', borderRadius: 8, backgroundColor: SURFACE_BASE,
+      border: `1px solid ${EDGE}`, boxShadow: IONOS_FLOAT_SHADOW, maxWidth: INTERACTION_CONTENT_W,
+    }}>
+      <div style={{ ...text(11, 600), ...clip() }}>{name}</div>
+    </div>
+  );
+}
+
+/** `lx-rowl`: list rows. Selected = accent bar; `open` 0..1 reveals two skeleton bars under the selected row. */
+export function ListRows({ rows, hover = -1, selected = -1, open = 0 }: {
+  rows: Array<{ title: string; line: string; meta?: string; initials?: string }>; hover?: number; selected?: number; open?: number;
+}) {
+  const o = clamp01(open);
+  return (
+    <div style={{ width: '100%', maxWidth: INTERACTION_CONTENT_W }}>
+      {rows.map((r, i) => (
+        <div key={i}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px', borderRadius: 8, ...rowFill(i, hover, selected) }}>
+            {r.initials ? (
+              <div style={{ ...text(11, 600, ACCENT), width: 28, height: 28, borderRadius: 999, backgroundColor: SURFACE_SUBTLE, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.initials}</div>
+            ) : null}
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ ...text(13, 600), ...clip() }}>{r.title}</div>
+              <div style={{ ...text(11, 400, CHEVRON), ...clip() }}>{r.line}</div>
+            </div>
+            {r.meta ? <div style={{ ...text(11, 400, CHEVRON), ...clip({ flexShrink: 0, maxWidth: 70 }) }}>{r.meta}</div> : null}
+          </div>
+          {i === selected ? (
+            <div style={{ overflow: 'hidden', maxHeight: 40 * o, opacity: o, padding: o > 0 ? '6px 8px 0' : 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <SkeletonBar width="90%" tone="grey" />
+              <SkeletonBar width="60%" tone="grey" />
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** `lx-sltrack`: a slider, `value` 0..1; the label shows the value as the caller words it. */
+export function Slider({ value, valueLabel }: { value: number; valueLabel: string }) {
+  const pct = `${clamp01(value) * 100}%`;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: INTERACTION_CONTENT_W, boxSizing: 'border-box', paddingInline: 10 }}>
+      <div style={{ position: 'relative', flex: 1, height: 6, borderRadius: 3, backgroundColor: TRACK }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, width: pct, height: 6, borderRadius: 3, backgroundColor: BUTTON_BLUE }} />
+        <div style={{
+          position: 'absolute', top: -7, left: pct, width: 20, height: 20, marginLeft: -10, boxSizing: 'border-box', borderRadius: 999,
+          backgroundColor: SURFACE_BASE, border: `2px solid ${BUTTON_BLUE}`, boxShadow: '0 2px 5px rgba(0,0,0,0.25)',
+        }} />
+      </div>
+      <div style={{ ...text(12, 600), ...clip({ flexShrink: 0, maxWidth: 60 }) }}>{valueLabel}</div>
+    </div>
+  );
+}
+
+/** `lx-acc`: accordion rows; the row at `openIndex` turns its chevron and reveals its body by `open` 0..1. */
+export function AccordionRows({ rows, openIndex, open }: { rows: Array<{ title: string; body?: string }>; openIndex: number; open: number }) {
+  const o = clamp01(open);
+  return (
+    <div style={{ width: '100%', maxWidth: INTERACTION_CONTENT_W }}>
+      {rows.map((r, i) => {
+        const k = i === openIndex ? o : 0;
+        return (
+          <div key={i} style={{ borderBottom: '1px solid #EEF1F5', padding: '9px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ ...text(12, 600), ...clip({ flex: 1 }) }}>{r.title}</div>
+              {chevron(k)}
+            </div>
+            {r.body ? (
+              <div style={{ overflow: 'hidden', maxHeight: 60 * k, opacity: k, paddingTop: k > 0 ? 6 : 0 }}>
+                <div style={{ ...text(11, 400, TEXT_SUBTLE), ...clip() }}>{r.body}</div>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
