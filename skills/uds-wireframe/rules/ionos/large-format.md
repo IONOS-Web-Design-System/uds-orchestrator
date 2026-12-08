@@ -168,8 +168,10 @@ the pill types, then the site builds) and the Hold from 70 %; here it replaces t
 rule's beats. Inside the focused card only the moment moves, on the pieces' own clocks:
 `InlineAiThinking` writes on (25–45 %), an AI `ChatBubble` thinks, then streams its reply (45–60 %);
 pass no `shimmer` or `start`. A `StatusPill` that is the moment's outcome fades in through a
-wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot) at 45–60 %, a claim's at
-25–40 %. A looping render: `loop` on `MomentLayout` (it fades the board out at the end).
+wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot): an AI moment's at 45–60 %, a
+claim's at 25–40 %, a brand interaction's (and any value or check its action makes appear) over ~8
+frames from the action point's `since` (section 5's cursor), never before the action. A looping
+render: `loop` on `MomentLayout` (it fades the board out at the end).
 
 The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
 `cursor={{ points, src: staticFile('cursor.png') }}` (`src` only when `cursor.png` is listed, else the
