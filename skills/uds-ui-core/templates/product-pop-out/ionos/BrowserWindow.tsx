@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   BROWSER_DOT, BROWSER_URL_TEXT, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, SURFACE_SUBTLE,
 } from './tokens';
-import { BleedInset, useWindowInset } from './windowInset';
+import { BleedInset, useBleedInset, useWindowInset } from './windowInset';
 
 /** Sheet §browser-window `770:9491`. Bar and dots are fixed px; the caller owns width and height. Inside MomentLayout's
  *  context slot the body insets its content (`windowInset.ts`); elsewhere it is the sheet's flush body, unchanged. */
@@ -16,6 +16,8 @@ export function BrowserWindow({ url, width, height, children }: {
   url: string; width: number; height: number; children?: ReactNode;
 }) {
   const inset = useWindowInset();
+  // The body provides what it applies; a window with no padding inside a padded card resets the inherited value to 0.
+  const reset = inset > 0 || useBleedInset() !== 0;
   return (
     <div style={{
       width, height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
@@ -39,7 +41,7 @@ export function BrowserWindow({ url, width, height, children }: {
       <div style={{
         height: Math.max(0, height - BAR_HEIGHT), flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
         ...(inset > 0 ? { boxSizing: 'border-box', padding: inset } : {}),
-      }}>{inset > 0 ? <BleedInset.Provider value={inset}>{children}</BleedInset.Provider> : children}</div>
+      }}>{reset ? <BleedInset.Provider value={inset}>{children}</BleedInset.Provider> : children}</div>
     </div>
   );
 }

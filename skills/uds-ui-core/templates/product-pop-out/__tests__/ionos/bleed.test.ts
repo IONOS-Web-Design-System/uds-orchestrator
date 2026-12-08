@@ -36,6 +36,29 @@ describe('Bleed', () => {
   });
 });
 
+describe('Bleed resets through nested windows', () => {
+  it('a window inside a FocusCard hands a nested Bleed 0', () => {
+    for (const W of [BrowserWindow, AppWindow] as const) {
+      const h = renderToStaticMarkup(createElement(FocusCard, { ai: false, width: 400, height: 300 },
+        createElement(W as never, { url: 'x', productName: 'x', width: 300, height: 200 }, b(true))));
+      expect(h.split('margin-left').length - 1, W.name).toBe(0);
+      expect(h).not.toContain('margin-top');
+    }
+  });
+  it('a non-sheet AppWindow under the 12 px inset gives Bleed 0', () => {
+    for (const p of [{ layout: 'list' }, { layout: 'chat' }, { footer: createElement('i') }]) {
+      const h = renderToStaticMarkup(createElement(WindowInset.Provider, { value: 12 },
+        createElement(AppWindow, { productName: 'x', width: 300, height: 200, ...p } as never, b())));
+      expect(h).not.toContain('margin-left:-');
+    }
+  });
+  it('Bleed top in a window under the inset gets margin-top -12', () => {
+    const h = renderToStaticMarkup(createElement(WindowInset.Provider, { value: 12 },
+      createElement(BrowserWindow, { url: 'x', width: 300, height: 200 }, b(true))));
+    expect(h).toContain('margin-top:-12px');
+  });
+});
+
 describe('SkeletonBar percent width', () => {
   it('renders a percentage width', () => {
     expect(renderToStaticMarkup(createElement(SkeletonBar, { width: '78%', tone: 'grey' }))).toContain('width:78%');

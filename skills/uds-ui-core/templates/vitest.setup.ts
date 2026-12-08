@@ -11,5 +11,6 @@ const internals = (React as unknown as Record<string, { H?: unknown } | undefine
   .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
 vi.mock('./product-pop-out/ionos/windowInset', async (importOriginal) => {
   const real = await importOriginal<typeof import('./product-pop-out/ionos/windowInset')>();
-  return { ...real, useWindowInset: () => (internals?.H ? real.useWindowInset() : 0) };
+  return { ...real, useWindowInset: () => (internals?.H ? real.useWindowInset() : 0),
+    useBleedInset: () => (internals?.H ? real.useBleedInset() : 0) };
 });

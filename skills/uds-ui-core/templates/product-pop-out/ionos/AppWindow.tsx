@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
-import { BleedInset, useWindowInset } from './windowInset';
+import { BleedInset, useBleedInset, useWindowInset } from './windowInset';
 import {
   ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
   TEXT_DISABLED,
@@ -183,6 +183,12 @@ export function AppWindow({ productName, width, height, device = false, layout, 
 }) {
   // MomentLayout's context slot: the sheet's plain window insets its body (T12 F7); 0 everywhere else.
   const inset = useWindowInset();
+  const outer = useBleedInset();
+  // The body provides `BleedInset` = the inset it applies (the sheet's plain body: `inset`; every other body: none, 0)
+  // whenever that is > 0 or an enclosing card/window handed down a non-zero value; else the tree is untouched.
+  const sheetBody = !device && (layout === undefined || layout === 'fill') && footer === undefined;
+  const provide = (el: ReactElement) => (inset > 0 || outer !== 0
+    ? <BleedInset.Provider value={sheetBody ? inset : 0}>{el}</BleedInset.Provider> : el);
   const bar = (m: BarMetrics, top: number) => (
     <div style={{
       height: top + m.height, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'baseline',
@@ -243,7 +249,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
       borderRadius: RADIUS_WINDOW, backgroundColor: SURFACE_BASE, boxShadow: IONOS_FLOAT_SHADOW, overflow: 'hidden' } as const;
     // The sheet's window, element for element as before R21 (two children: bar and body); a chat or a footer flows.
     if ((layout === undefined || layout === 'fill') && footer === undefined) {
-      return (
+      return provide(
         <div style={frame}>
           {bar(SHEET_BAR, 0)}
           <div style={{
@@ -251,11 +257,11 @@ export function AppWindow({ productName, width, height, device = false, layout, 
             backgroundColor: SURFACE_BASE,
             // T12 F7: inside MomentLayout's context slot the sheet's body insets its content (windowInset.ts).
             ...(inset > 0 ? { boxSizing: 'border-box', padding: inset } : {}),
-          }}>{inset > 0 ? <BleedInset.Provider value={inset}>{children}</BleedInset.Provider> : children}</div>
+          }}>{children}</div>
         </div>
       );
     }
-    return (
+    return provide(
       <div style={frame}>
         {bar(SHEET_BAR, 0)}
         {body(0, undefined, { width: w0, height: Math.max(0, height - SHEET_BAR.height), tablet: false, low: true })}
@@ -276,7 +282,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
     // pixels, R11's safe areas (`DEVICE_PHONE_SAFE_TOP` / `_BOTTOM` of the slot's short side) on a phone.
     const top = corners ? short * DEVICE_PHONE_SAFE_TOP : 0;
     const bottom = corners ? short * DEVICE_PHONE_SAFE_BOTTOM : 0;
-    return (
+    return provide(
       <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
         {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
             positioned and comes later, so it paints above). Only the bezel above it ever covers it. */}
@@ -320,7 +326,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
     const anchor = Math.max(0, line - (top + barM.height) - CHAT_VISIBLE_MARGIN + CHAT.padY);
     cut = { anchor, fillers: Math.ceil(anchor / (FILLER.height + CHAT.gap)) + 1 };
   }
-  return (
+  return provide(
     <div style={{ position: 'relative', width, height, boxSizing: 'border-box' }}>
       {/* The bleed: the screen's surface, `b` larger on every side and concentric with it, behind the screen (which is
           positioned and comes later, so it paints above). Only the bezel above it ever covers it. Its blue strip is

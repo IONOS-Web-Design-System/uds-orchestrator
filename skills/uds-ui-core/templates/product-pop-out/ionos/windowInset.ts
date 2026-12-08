@@ -17,3 +17,5 @@ export const useWindowInset = (): number => useContext(WindowInset);
  * body the inset it applies (12 under MomentLayout, 0 elsewhere). `Bleed` reads it to run full-width content edge to edge.
  */
 export const BleedInset = createContext(0);
+/** The padding of the card or window this is called from (see `BleedInset`). */
+export const useBleedInset = (): number => useContext(BleedInset);
