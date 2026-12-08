@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  AccordionRows, DropZone, FileChip, ListRows, MenuList, MoreButton, OptionChips, SelectField, Slider,
+  AccordionRows, CheckRows, DropZone, FileChip, ListRows, MenuList, MoreButton, OptionChips, SelectField, Slider,
   INTERACTION_CONTENT_W, INTERACTION_METRICS,
 } from '../../ionos/interactions';
 import { SkeletonBar } from '../../ionos/parts';
@@ -169,6 +169,7 @@ const ALL = () => [
   ListRows({ rows: [{ title: 't', line: 'l', meta: 'm', initials: 'AB' }, { title: 'u', line: 'k' }], hover: 0, selected: 1, open: 1 }),
   Slider({ value: 0.5, valueLabel: '50' }),
   AccordionRows({ rows: [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }], openIndex: 1, open: 1 }),
+  CheckRows({ rows: ['a', 'b', 'c'], checked: [true, false], hover: 1 }),
 ];
 /** The element whose own style a piece's row has: the nearest styled ancestor of the text with `height`. */
 const rowWith = (root: unknown, text: string, key = 'height') => rowOf(root, text, key);
@@ -177,7 +178,7 @@ describe('pinned metrics (fix wave W3)', () => {
   it('INTERACTION_METRICS holds the numbers the props block publishes', () => {
     expect(M).toEqual({
       chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
-      listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkboxRow: 20, checkboxGap: 8,
+      listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkRow: 20, checkGap: 10, checkBox: 18,
       dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
     });
   });
@@ -244,8 +245,8 @@ describe('the caps fit the cards (fix wave W2)', () => {
     expect(card.small.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.small.content);
     expect(card.big.top + 3 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.big.content);
     expect(card.small.top + 2 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.small.content);
-    expect(card.big.top + 3 * M.checkboxRow + 2 * M.checkboxGap).toBeLessThanOrEqual(card.big.content);
-    expect(card.small.top + 2 * M.checkboxRow + M.checkboxGap).toBeLessThanOrEqual(card.small.content);
+    expect(card.big.top + 3 * M.checkRow + 2 * M.checkGap).toBeLessThanOrEqual(card.big.content);
+    expect(card.small.top + 2 * M.checkRow + M.checkGap).toBeLessThanOrEqual(card.small.content);
   });
   it('a drop zone and a slider fit under the 300 card\'s head row', () => {
     expect(68 + M.dropZone).toBeLessThanOrEqual(card.small.content);
@@ -266,5 +267,62 @@ describe('MenuList opens from its field\'s side (fix wave W2)', () => {
     expect(at(0).transformOrigin).toBe('bottom');
     expect(at(1).transform).toBe('translateY(0px) scaleY(1)');
     expect(at(0).opacity).toBe(0);
+  });
+});
+
+// Coordinator ruling on the fix wave's concern 1: UDS's Checkbox drops KitCheckbox's label (and stretches in a column),
+// so IONOS large ticks boxes with its own piece — `CheckRows`, the approved preview's `.lx-ck` rows: an 18 px box
+// (radius 5, a 1.5 px #B8C4D3 edge; checked = BUTTON_BLUE with a drawn white check) beside its label, one row each.
+describe('CheckRows', () => {
+  const ROWS = ['Domain', 'E-Mail-Postfach', 'SSL-Zertifikat'];
+  const box = (root: unknown, label: string) => {
+    const row = rowOf(root, label, 'height');
+    return walk(row).find((n) => style(n).width === M.checkBox) as StyledEl;
+  };
+  it('every word is a prop; the check is drawn, not a glyph', () => {
+    expect(words(createElement(CheckRows, { rows: ROWS, checked: [true, false, true] }))).toEqual(ROWS);
+  });
+  it('the box: 18 px, radius 5, a 1.5 px edge; checked = BUTTON_BLUE with a white check, unchecked = white', () => {
+    const t = CheckRows({ rows: ROWS, checked: [true, false, true] }) as StyledEl;
+    for (const l of ROWS) {
+      const s = style(box(t, l));
+      expect([s.width, s.height, s.borderRadius, s.boxSizing, s.flexShrink]).toEqual([M.checkBox, M.checkBox, 5, 'border-box', 0]);
+    }
+    expect(style(box(t, 'Domain')).backgroundColor).toBe(BUTTON_BLUE);
+    expect(style(box(t, 'Domain')).border).toBe(`1.5px solid ${BUTTON_BLUE}`);
+    expect(style(box(t, 'E-Mail-Postfach')).backgroundColor).toBe('#FFFFFF');
+    expect(style(box(t, 'E-Mail-Postfach')).border).toBe('1.5px solid #B8C4D3');
+    // the check mark: two white strokes, only in a checked box
+    const mark = (l: string) => walk(box(t, l)).filter((n) => String(style(n).borderRight ?? '').includes('#FFFFFF'));
+    expect(mark('Domain')).toHaveLength(1);
+    expect(mark('SSL-Zertifikat')).toHaveLength(1);
+    expect(mark('E-Mail-Postfach')).toHaveLength(0);
+  });
+  it('hover: the unchecked box under the cursor gets the hover edge and fill; a checked one stays blue', () => {
+    const t = CheckRows({ rows: ROWS, checked: [true, false, false], hover: 1 }) as StyledEl;
+    expect(style(box(t, 'E-Mail-Postfach')).border).toBe('1.5px solid #8FB3DC');
+    expect(style(box(t, 'E-Mail-Postfach')).backgroundColor).toBe('#F1F5FA');
+    expect(style(box(CheckRows({ rows: ROWS, checked: [true], hover: 0 }), 'Domain')).backgroundColor).toBe(BUTTON_BLUE);
+  });
+  it('rows: the metric height, the metric gap, box and label in one row', () => {
+    const t = CheckRows({ rows: ROWS, checked: [] }) as StyledEl;
+    expect(style(t).gap).toBe(M.checkGap);
+    expect(style(t).flexDirection).toBe('column');
+    for (const l of ROWS) {
+      const row = style(rowOf(t, l, 'height'));
+      expect(row.height).toBe(M.checkRow);
+      expect([row.display, row.alignItems]).toEqual(['flex', 'center']);
+    }
+  });
+  it('missing or out-of-range states read as unchecked; nothing throws', () => {
+    expect(() => CheckRows({ rows: ROWS, checked: [], hover: 9 })).not.toThrow();
+    const t = CheckRows({ rows: ROWS, checked: [false] }) as StyledEl;
+    for (const l of ROWS) expect(style(box(t, l)).backgroundColor).toBe('#FFFFFF');
+  });
+  it('a long German label clips inside the card content width', () => {
+    const hits = walk(CheckRows({ rows: [LONG_DE], checked: [true] })).filter((n) => n.props.children === LONG_DE);
+    expect(hits).toHaveLength(1);
+    const s = style(hits[0]!);
+    expect([s.whiteSpace, s.overflow, s.textOverflow]).toEqual(['nowrap', 'hidden', 'ellipsis']);
   });
 });

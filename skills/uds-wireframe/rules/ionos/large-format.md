@@ -104,7 +104,7 @@ clicks the control unless the row says more:
 | select box | a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
 | dropdown menu | share, download, move, archive an item | `MoreButton` + `MenuList`; a click opens, one picks |
 | switch tabs | view by day, week, month | `KitTabs` |
-| tick boxes | add-ons, packages, permissions | `KitCheckbox` rows; a click each (≤ 2) |
+| tick boxes | add-ons, packages, permissions | `CheckRows`; a click each (≤ 2) |
 | search with suggestions | find an address, product, contact | `KitInput` + `MenuList`; a click into it, one on a suggestion |
 | expand a section | FAQ, details, a settings group | `AccordionRows` |
 

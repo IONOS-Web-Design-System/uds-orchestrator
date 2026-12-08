@@ -18,15 +18,15 @@ export const INTERACTION_CONTENT_W = 295;
  * - `chip` (gap `chipGap`): OptionChips; `field`: SelectField; `option` rows under `menuPad` padding: MenuList, opened
  *   `menuGap` below (or above) its field; `more`: MoreButton; `dropZone`, `fileChip`.
  * - `listRow`: ListRows (the picked row opens `listOpen` below it); `accordionRow`: AccordionRows (31 + its 1 px rule; the
- *   open body `accordionOpen`).
+ *   open body `accordionOpen`); `checkRow` (gap `checkGap`, its box `checkBox`): CheckRows.
  * - `slider`: `h` high, its track at y `trackY`, from x `trackX` to width − `trackRight` (knob x = trackX + value ×
  *   (width − trackX − trackRight)).
- * - Kit rows, measured with the workspace CSS (UDS react 0.41 / core 0.39, IONOS comfortable, 2026-12-08), not set here:
- *   `input` = a `KitInput` without a label; `checkboxRow` = a `KitCheckbox`, stacked `checkboxGap` apart.
+ * - `input`: a `KitInput` without a label, measured with the workspace CSS (UDS react 0.41 / core 0.39, IONOS
+ *   comfortable, 2026-12-08), not set here.
  */
 export const INTERACTION_METRICS = {
   chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
-  listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkboxRow: 20, checkboxGap: 8,
+  listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkRow: 20, checkGap: 10, checkBox: 18,
   dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
 } as const;
 const M = INTERACTION_METRICS;
@@ -242,6 +242,33 @@ export function AccordionRows({ rows, openIndex, open }: { rows: Array<{ title: 
                 <div style={{ ...text(11, 400, TEXT_SUBTLE), ...clip({ paddingBottom: M.accordionOpen - 15 }) }}>{r.body}</div>
               </div>
             ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** `lx-ck`: tick boxes, one row each — an 18 px box (radius 5) beside its label. `checked[i]` ticks row i (BUTTON_BLUE,
+ *  a drawn white check; from the row's point's `done`), `hover` the row the cursor rests on. A missing state is
+ *  unchecked. IONOS large's tick boxes (coordinator ruling, fix wave): UDS's Checkbox drops `KitCheckbox`'s label. */
+export function CheckRows({ rows, checked, hover = -1 }: { rows: readonly string[]; checked: readonly boolean[]; hover?: number }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: M.checkGap, width: '100%', maxWidth: INTERACTION_CONTENT_W }}>
+      {rows.map((r, i) => {
+        const on = checked[i] === true;
+        const hov = i === hover && !on;
+        return (
+          <div key={i} style={{ height: M.checkRow, display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <div style={{
+              width: M.checkBox, height: M.checkBox, borderRadius: 5, boxSizing: 'border-box', flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              border: `1.5px solid ${on ? BUTTON_BLUE : hov ? HOVER_EDGE : DASH_EDGE}`,
+              backgroundColor: on ? BUTTON_BLUE : hov ? HOVER_FILL : SURFACE_BASE,
+            }}>
+              {on ? <div style={{ width: 5, height: 9, borderRight: `2px solid ${TEXT_INVERT}`, borderBottom: `2px solid ${TEXT_INVERT}`, transform: 'translateY(-1px) rotate(45deg)' }} /> : null}
+            </div>
+            <div style={{ ...text(12, 600), ...clip({ flex: 1 }) }}>{r}</div>
           </div>
         );
       })}
