@@ -73,7 +73,9 @@ const ROWS: [MomentKind, MomentFamily, number, number, R, R | undefined, R | und
   ['phone', 'landscape', 618, 348, r(110, 24, 147, 300), r(220, 120, 300, 150), undefined, r(500, 100, 40, 40), undefined],
   ['phone', 'fourThree', 540, 405, r(70, 45, 154, 315), r(185, 150, 300, 150), undefined, r(465, 130, 40, 40), undefined],
   ['phone', 'square', 480, 467, r(45, 70, 157, 320), r(145, 190, 300, 150), undefined, r(425, 170, 40, 40), undefined],
-  ['phone', 'tall', 400, 600, r(50, 100, 157, 320), r(60, 330, 300, 150), undefined, r(340, 310, 40, 40), undefined],
+  // T12 fix round 1, U1 (user-approved 2026-12-08): the tall phone 360 high (176 wide) centred at (112, 117), the
+  // focused card overlapping its lower part at (50, 333); e2e lg-mob-tall had a small phone and an empty bottom third
+  ['phone', 'tall', 400, 600, r(112, 117, 176, 360), r(50, 333, 300, 150), undefined, r(330, 313, 40, 40), undefined],
   ['prompt', 'board', 618, 285, r(240, 20, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 285 - 200 - 28 - (360 * 28) / 440, width: 360 }],
   ['prompt', 'landscape', 618, 348, r(230, 56, 335, 230), undefined, undefined, undefined, { left: 60, bottom: 348 - 236 - 28 - (360 * 28) / 440, width: 360 }],
   ['prompt', 'fourThree', 540, 405, r(150, 70, 335, 230), undefined, undefined, undefined, { left: 40, bottom: 405 - 275 - 28 - (330 * 28) / 440, width: 330 }],

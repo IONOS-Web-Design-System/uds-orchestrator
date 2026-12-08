@@ -1,7 +1,8 @@
 /**
  * IONOS large-format MomentLayout geometry (pure data, no React): the approved designer arrangements per
  * layout kind and canvas-shape family, in board px (top-left positions), plus the fit-and-centre placement.
- * phone/board, phone/landscape, phone/tall and prompt/board are extrapolated, not from an approved mockup.
+ * phone/board, phone/landscape, phone/tall and prompt/board are extrapolated, not from an approved mockup (phone/tall:
+ * a 360-high phone centred on the 400×600 board with the card over its lower part, user-approved 2026-12-08).
  */
 
 export type MomentKind = 'floating' | 'frame' | 'phone' | 'prompt';
@@ -88,7 +89,8 @@ export const MOMENT_ARRANGEMENTS: Record<MomentKind, Record<MomentFamily, Moment
     landscape: phone([618, 348], [110, 24], 300, [220, 120]),
     fourThree: phone([540, 405], [70, 45], 315, [185, 150]),
     square: phone([480, 467], [45, 70], 320, [145, 190]),
-    tall: phone([400, 600], [50, 100], 320, [60, 330]),
+    // T12 fix round 1, U1 (user-approved): a 360-high phone centred on the board, the card over its lower part.
+    tall: phone([400, 600], [112, 117], 360, [50, 333]),
   },
   prompt: {
     board: prompt([618, 285], [240, 20], 60, 200, 360),

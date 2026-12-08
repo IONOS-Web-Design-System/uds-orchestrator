@@ -50,7 +50,7 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 |---|---|---|---|
 | floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), condensed | `FocusCard`, 335 × 206 | — |
-| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
+| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150, filled by its block (no head row over empty space) | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
 - Condensed window: a `BrowserWindow` opens with the site's name (12px, 600; an `AppWindow` draws its
@@ -158,7 +158,7 @@ count or claim the copy does not state, the heading or the body sentence.
 - `KitSkeleton`; a hand-built focused card, window, prompt pill or badge; a `PromptWindow` of your
   own (the prompt layout draws it).
 - Two AI markers; a marker, glow or AI gradient on a non-AI feature.
-- A second focused card, pill or result card; an invented count, claim or outcome.
+- A second focused card, pill or result card; an invented outcome.
 
 ## 10. The planner sentence
 
