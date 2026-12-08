@@ -23,6 +23,7 @@ import {
 import { MOMENT_ARRANGEMENTS, PHONE_ASPECT, momentPlacement, type MomentKind, type Rect } from '../../ionos/momentGeometry';
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
+import { WindowInset } from '../../ionos/windowInset';
 import { kids, walk, type StyledEl } from './helpers';
 
 type Props = Parameters<typeof MomentLayout>[0];
@@ -40,9 +41,11 @@ const tree = (p: Props) => MomentLayout(p) as StyledEl;
 const html = (p: Props) => renderToStaticMarkup(createElement(MomentLayout, { ...p, badgeSrc: undefined }));
 /** The board div: the root's only child. */
 const board = (root: StyledEl) => kids(root)[0]!;
-/** The slot wrapper holding the element `<i id>`. */
+/** The slot wrapper holding the element `<i id>` (the context slot's content sits inside the window-inset provider). */
+const holds = (n: StyledEl, id: string): boolean =>
+  kids(n).some((k) => (k.type === 'i' && k.props.id === id) || (k.type === WindowInset.Provider && holds(k, id)));
 const wrapperOf = (root: StyledEl, id: string) =>
-  walk(root).find((n) => kids(n).some((k) => k.type === 'i' && k.props.id === id));
+  walk(root).find((n) => n.type !== WindowInset.Provider && holds(n, id));
 const at = (r: Rect) => ({ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h });
 
 beforeEach(() => Object.assign(clock, { frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 960 }));

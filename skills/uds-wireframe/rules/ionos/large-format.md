@@ -13,7 +13,7 @@ IONOS low-fidelity illustrations with a side > 512px (not the stage, a device sc
 reconstruction), plain or with a hybrid photo. No product frame, sidebar or skeleton page: the
 brief's key moment on a few IONOS pieces, as on the designer boards.
 `MomentLayout` owns the arrangement per canvas shape, the canvas (navy #0B2A63, or nothing when
-transparent), the z-order and every entrance; you pick the layout and fill its slots.
+transparent) and the z-order; you pick the layout and fill its slots.
 
 ## 2. How the copy becomes the moment
 
@@ -48,14 +48,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
-| floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) when the body states an outcome |
+| floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names `with the result card` |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), condensed | `FocusCard`, 335 × 206 | — |
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, condensed | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
 - Condensed window: a `BrowserWindow` opens with the site's name (12px, 600; an `AppWindow` draws its
   `productName` in its bar already), then one photo or block (radius 8, about half the width) and 3–4
-  `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`). No sidebar, navigation, menu or content rows.
+  `SkeletonBar`s (`./uds/ionos/parts`, `tone="grey"`), with no padding of your own (the window insets its
+  content). No sidebar, navigation, menu or content rows.
 - `FocusCard` (padding 20, gap 12) is a fixed box that clips: fit the content to it (fewer rows),
   never a taller card. Inside, in this order:
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
@@ -118,9 +119,13 @@ animates: no entrance, loop, transform or CSS animation of your own.
 
 Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim: the
 `StatusPill` label, the result card's title and subtitle (the body's outcome phrase, split at its
-natural break), a site or product the copy names. Inside the focused card plausible sample content
-may fill what the copy implies: a contact's name and address, a short chat exchange, a file name,
-a site's name, the prompt's request (the copy's example when it quotes one). Never a price, a
+natural break), a site or product the copy names. A pill only when the copy states that status word
+or phrase; never a participle made from its verb ("leitet weiter" is no "Weitergeleitet"), else no
+pill. The result title is the count phrase alone (count, noun, participle as written; no prefix like
+"Heute:"), ≤ 26 characters, else the shortest verbatim count phrase. Inside the focused card
+plausible sample content may fill what the copy implies: a contact's name and address, a chat (at
+most two bubbles, each ≤ 40 characters, one line; a longer reply is cut to its first clause), a file
+name, a site's name, the prompt's request (the copy's example when it quotes one). Never a price, a
 count or claim the copy does not state, the heading or the body sentence.
 
 ## 7. AI and the one marker
@@ -170,7 +175,8 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   window, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `labels`: section 6's verbatim words; sample content is not a label.
 
-Examples (the boards):
+Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names are invented fresh for each brief,
+never taken from an example.
 
-- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "Paul Lindner" mail card with the "Erledigt" pill, an AI block and the ai-badge over a light inbox card with the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"; the moment: the AI block writes on, then the count lands below it (AI); labels: Erledigt, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
-- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "Café am Markt" chat card with the visitor's bubble "Habt ihr heute offen?", the AI reply "Ja, heute bis 18 Uhr geöffnet." and the ai-badge over the browser window cafe-am-markt.de with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.
+- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block writes on, then the count lands below it (AI); labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
+- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.

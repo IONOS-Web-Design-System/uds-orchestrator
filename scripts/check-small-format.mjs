@@ -90,11 +90,13 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 13,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 13,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
  *       moderator's outcome check reads), and it maps each layout name to its `MomentLayout` prop.
+ *       T12 F2: every quoted word in an example is a `<…>` slot, never sample content (the e2e planner copied the
+ *       board's "Paul Lindner" and "Erledigt" into 4 of 5 briefs).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -699,7 +701,9 @@ const IONOS_LARGE_FRONTMATTER =
 // 12,000 -> 12,500 (controller ruling, Task 4 fix round 3: the replaced embed geometry moved into the rule).
 // 12,500 -> 13,000 (ruling R-FW9, final-review fix wave: layout precedence, a typechecking example with the pill's fade,
 // the context row, the cursor and the loop clause; duplicated phrasing trimmed first).
-const IONOS_LARGE_MAX_BYTES = 13000;
+// 13,000 -> 13,500 (T12 fix wave ruling F6: slotted examples, the pill / result-title / chat caps, the window inset;
+// duplicated phrasing trimmed first).
+const IONOS_LARGE_MAX_BYTES = 13500;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 const IONOS_LARGE_SENTENCE =
@@ -757,8 +761,14 @@ if (!existsSync(IONOS_LARGE_RULE)) {
     const piece = l.match(/the result card "[^"]+" \/ "[^"]+"/g)?.length ?? 0;
     if (uses > piece) fail('k', `${rel(IONOS_LARGE_RULE)}: an example says "result card" for something other than the ResultCard piece (${JSON.stringify(l.slice(0, 40))}…)`);
   }
-  if (!(listed[0] ?? '').includes('the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe"')) {
-    fail('k', `${rel(IONOS_LARGE_RULE)}: 765:6226 does not show its result card ("312 Mails beantwortet" / "94 warten auf Ihre Freigabe")`);
+  if (!(listed[0] ?? '').includes('the result card "<the copy\'s count phrase>" / "<its second clause>"')) {
+    fail('k', `${rel(IONOS_LARGE_RULE)}: 765:6226 does not show its result card as slots ("<the copy's count phrase>" / "<its second clause>")`);
+  }
+  // T12 F2: an example's quoted words are slots only, so the planner has nothing literal to copy.
+  for (const l of listed) {
+    for (const q of l.matchAll(/"([^"]*)"/g)) {
+      if (!/^<[^<>]+>$/.test(q[1])) fail('k', `${rel(IONOS_LARGE_RULE)}: example ${JSON.stringify(l.slice(0, 40))}… quotes ${JSON.stringify(q[1])}, not a <…> slot`);
+    }
   }
 }
 

@@ -195,3 +195,49 @@ describe('DeviceApp: the catalog row\'s values, copied', () => {
     expect(true).toBe(true);
   });
 });
+
+// T12 fix wave F9 (e2e: 5 of 5 phone runs lost an attempt to tsc): codegen's first draft passes the row's numbers as an
+// object (`size={{ w: 543, h: 1118 }}`, `screen={{ x: 4.4, y: 2.1, w: 90.8, h: 95.7 }}`, 4 runs) or an array
+// (`size={[543, 1118]}`, `screen={[4.4, 2.1, 90.8, 95.7]}`, 1 run): the printed numbers, the screen in percent. DeviceApp
+// takes those forms too; the printed strings take the unchanged path.
+describe('DeviceApp: size and screen as numbers too (T12 F9)', () => {
+  const [file, size, screen] = ROWS[0]; // the flat phone: 543×1118, 4.4%,2.1%,90.8%,95.7%
+  const json = (e: unknown) => JSON.stringify(e, (k, v) => (k === '_owner' || k === '_store' ? undefined : v));
+  const asString = json(DeviceApp({ file, size, screen, height: 315, productName: 'Fotos', layout: 'list' }));
+
+  it('an object or an array of the printed numbers draws exactly what the printed strings draw', () => {
+    const forms = [
+      { size: { w: 543, h: 1118 }, screen: { x: 4.4, y: 2.1, w: 90.8, h: 95.7 } },
+      { size: { width: 543, height: 1118 }, screen: { x: 4.4, y: 2.1, width: 90.8, height: 95.7 } },
+      { size: [543, 1118] as const, screen: [4.4, 2.1, 90.8, 95.7] as const },
+      { size: [543, 1118] as [number, number], screen: [4.4, 2.1, 90.8, 95.7] as [number, number, number, number] },
+    ];
+    for (const f of forms) {
+      expect(json(DeviceApp({ file, ...f, height: 315, productName: 'Fotos', layout: 'list' })), JSON.stringify(f)).toBe(asString);
+    }
+  });
+
+  it('parses the number forms; a screen of shares (w and h ≤ 1) is read as shares', () => {
+    expect(parseSize({ w: 543, h: 1118 })).toEqual({ width: 543, height: 1118 });
+    expect(parseSize({ width: 5576, height: 4136 })).toEqual({ width: 5576, height: 4136 });
+    expect(parseSize([556, 1122])).toEqual({ width: 556, height: 1122 });
+    const near = (a: Record<string, number>, b: Record<string, number>) => { for (const k of Object.keys(b)) expect(a[k]).toBeCloseTo(b[k]!, 12); };
+    near(parseScreen({ x: 4.4, y: 2.1, w: 90.8, h: 95.7 }), { x: 0.044, y: 0.021, w: 0.908, h: 0.957 });
+    near(parseScreen([7.2, 9.7, 85.7, 80.8]), { x: 0.072, y: 0.097, w: 0.857, h: 0.808 });
+    near(parseScreen({ x: 0.044, y: 0.021, w: 0.908, h: 0.957 }), { x: 0.044, y: 0.021, w: 0.908, h: 0.957 });
+  });
+
+  it('a malformed number form fails with the same messages as a malformed string', () => {
+    expect(() => parseSize({ w: 543 } as never)).toThrow(/size=/);
+    expect(() => parseSize([543] as never)).toThrow(/size=/);
+    expect(() => parseSize({ w: Number.NaN, h: 1 })).toThrow(/size=/);
+    expect(() => parseScreen({ x: 1, y: 2, w: 3 } as never)).toThrow(/screen=/);
+    expect(() => parseScreen([1, 2, 3] as never)).toThrow(/screen=/);
+  });
+
+  it('the printed strings keep the unchanged path (same results as before)', () => {
+    expect(parseSize(size)).toEqual({ width: 543, height: 1118 });
+    expect(parseScreen(screen)).toEqual(parseScreen('4.4%,2.1%,90.8%,95.7%'));
+    expect(() => parseSize('big')).toThrow(/size=/);
+  });
+});

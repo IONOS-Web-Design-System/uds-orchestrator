@@ -10,6 +10,7 @@ import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remot
 import { PromptWindow } from '../PromptWindow';
 import { momentPlacement, type MomentKind, type Rect } from './momentGeometry';
 import { ENTRANCE } from './parts';
+import { MOMENT_WINDOW_INSET, WindowInset } from './windowInset';
 
 /** The boards' navy: the canvas of every opaque IONOS large low render. */
 export const MOMENT_CANVAS = '#0B2A63';
@@ -148,7 +149,10 @@ export function MomentLayout({ layout, context, focus, result, prompt, marker, b
         position: 'absolute', left: offsetX, top: offsetY, width: a.board.w, height: a.board.h,
         transform: `scale(${scale})`, transformOrigin: '0 0', ...(exit === null ? {} : { opacity: exit }),
       }}>
-        <div style={slot(a.context, e.context, 1)}>{context(box(a.context))}</div>
+        {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7). */}
+        <div style={slot(a.context, e.context, 1)}>
+          <WindowInset.Provider value={MOMENT_WINDOW_INSET}>{context(box(a.context))}</WindowInset.Provider>
+        </div>
         {!isPrompt && a.focus && focus ? <div style={slot(a.focus, e.focus, 2)}>{focus(box(a.focus))}</div> : null}
         {/* The result card overlaps the focused card's lower edge and the badge sits on its corner: neither without it. */}
         {!isPrompt && a.result && result && focus ? <div style={slot(a.result, e.result, 3)}>{result(box(a.result))}</div> : null}

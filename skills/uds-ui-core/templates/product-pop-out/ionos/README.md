@@ -153,6 +153,11 @@ at rest. `loop` (a looping render) fades the whole board out from 88 % on the mo
 the last frame is frame 0's empty canvas; a still ignores it, and without it the board sets no opacity. The badge and the
 result card render only with a `focus` (they sit on its corner and lower edge). The board carries `data-brand="ionos"
 data-color-scheme="light"`: the pieces stay light-scheme pieces on a dark request (the canvas is a literal colour).
+Its context slot provides `WindowInset` (`windowInset.ts`, T12 F7): a `BrowserWindow` or plain `AppWindow` there insets
+its body's content by 12 board px (`box-sizing: border-box; padding: 12px` on the body, which keeps its height and clip,
+so bars that run out are cut at the window's bottom edge). Outside the slot the context is 0 and both windows render
+byte for byte as before (`__tests__/ionos/fixtures/windows-pre-t12.json`). The template tests call the windows as plain
+functions; `vitest.setup.ts` answers the hook with the default (0) when there is no React render.
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), a
 fixed box that clips longer copy.
 
@@ -160,7 +165,7 @@ fixed box that clips longer copy.
 |---|---|---|
 | `BrowserWindow` | `url`, `width`, `height`, `children?` | `770:9491` |
 | `AppWindow` | `productName`, `width`, `height`, `device?` (in a mockup's `screen=` slot: `true` = the pre-R21 layout; `'phone' \| 'ipad-11' \| 'ipad-13'` or the slug = the device viewport), `layout?` (`'fill' \| 'chat' \| 'list' \| 'dashboard'`), `input?` (chat placeholder), `footer?`, `visibleHeight?` (a cut chat: the screen's visible slot px), `fidelity?` (`'low'` template scale, the default \| `'high'` the device's points), `children?` | `770:9486` |
-| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, `fidelity?` (`'low'` default), then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
+| `DeviceApp` | `file`, `size`, `screen` (the catalog row's, as printed; or its numbers as an object or array, the screen in percent, T12 F9), `left?`, `top?`, `width?` \| `height?`, `canvasHeight?`, `src?`, `fidelity?` (`'low'` default), then `AppWindow`'s `productName`, `layout?` (`'chat' \| 'list' \| 'dashboard'` fill the screen), `input?`, `footer?`, `children?` | `asset/mockup` + `770:9486` |
 | `AiThinkingCard` | `state` (`'process' \| 'result'`), `title`, `width?` (280), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `lang?` (omit: the market), `children?` | `770:9525` (process), `770:9531` (result) |
 | `SubContentCard` | `tone` (`'dark' \| 'light'`), `width?` (260), `children?` | `770:9520` (dark), `770:9510` (light) |
 | `InlineAiThinking` | `focused`, `width?` (260), `badgeSrc?`, `shimmer?` (omit: animated; `0`: the sheet), `compact?` (opt-in: 62 high, the large-format board's KI-Bereich; default 71) | `770:9557`, focused `770:9554` |
