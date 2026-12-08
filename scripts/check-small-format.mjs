@@ -704,7 +704,7 @@ const IONOS_LARGE_FRONTMATTER =
 // 13,000 -> 13,500 (T12 fix wave ruling F6: slotted examples, the pill / result-title / chat caps, the window inset;
 // duplicated phrasing trimmed first).
 // 13,500 -> 20,000 (round 2, Task 5: the natural cursor, the interaction table, the six site layouts, margins and a
-// brand-press example; measured 19,159 bytes + 500, rounded up to the next 500). The travel/since and outcome-on-since follow-ups: 19,588, fits.
+// brand-press example; measured 19,159 bytes + 500, rounded up to the next 500). The travel/since, outcome-on-since and review-cleanup follow-ups: 19,596, fits.
 const IONOS_LARGE_MAX_BYTES = 20000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';

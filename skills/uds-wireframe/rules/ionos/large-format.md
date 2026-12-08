@@ -54,8 +54,8 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150, filled by its block (no head row over empty space) | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
-- The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the kind of site or app
-  the brief is about; no wrapper, padding or rows of your own (the window insets it):
+- The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the brief's kind of site
+  or app; no wrapper, padding or rows of your own:
 
   | The brief is about | Window → layout | The sentence's context |
   |---|---|---|
@@ -63,16 +63,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   | a shop, product catalogue | `BrowserWindow` → `ShopGrid` | as a shop |
   | appointments, tables, courses | `BrowserWindow` → `BookingSplit` | as a booking page |
   | a portfolio, maker | `BrowserWindow` → `PortfolioGallery` | as a portfolio |
-  | mail, CRM, tickets | `AppWindow` → `MailPanes` | as a mailbox |
-  | any other named IONOS product (figures, settings) | `AppWindow` → `AppDashboard` | as a dashboard |
+  | mail, CRM, tickets | a plain `AppWindow` (no `layout`) → `MailPanes` | as a mailbox |
+  | another named IONOS product | a plain `AppWindow` (no `layout`) → `AppDashboard` | as a dashboard |
 
-  Headings and key labels are words (the site's or product's name, a headline, two or three items, in
-  the brief's language), the rest bars. Navigation and sidebars exist only inside these layouts.
-- Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only full-width content
-  (a hero, banner, map) runs edge to edge, in `<Bleed>` (`./uds/ionos/Bleed`; `top` as the first child).
+  Headings and key labels are words (a name, a headline, two or three items, in the brief's
+  language), the rest bars.
+- Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
+  full-width content runs edge to edge (`Bleed`).
 - `FocusCard` (padding 20, gap 12) is a fixed box that clips: fit the content to it (fewer rows),
   never a taller card. Inside, in this order:
-  - optionally a full-width banner in `<Bleed top>` (never the hybrid's photo), then fewer rows;
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
@@ -85,9 +84,9 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
     `certificate-*` icon the copy names takes the disc's place), then the claim as
     `StatusPill size="l" tone="success"`.
 
-The interaction is the one the copy's action names (an action none fits: a press); pieces from
+The interaction is the one the copy's action names (none fits: a press); pieces from
 `./uds/ionos/interactions`, `Kit*` from `./kit`, `IllustrationButton` from its own file. The cursor
-clicks the control unless the row says more (section 5):
+clicks the control unless the row says more:
 
 | Interaction | The copy's action | Pieces |
 |---|---|---|
@@ -98,12 +97,16 @@ clicks the control unless the row says more (section 5):
 | pick from a list | open a mail, order, contact | `ListRows` |
 | type | search, enter a domain, fill a form | `KitInput` (`value`, `caret`); no press after the click |
 | drag a control | set storage, budget, quantity | `Slider`; `down` on the handle, `up` at the value |
-| select box | choose a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
+| select box | a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
 | dropdown menu | share, download, move, archive an item | `MoreButton` + `MenuList`; a click opens, one picks |
 | switch tabs | view by day, week, month | `KitTabs` |
 | tick boxes | add-ons, packages, permissions | `KitCheckbox` rows; a click each (≤ 2) |
 | search with suggestions | find an address, product, contact | `KitInput` + `MenuList`; a click into it, one on a suggestion |
 | expand a section | FAQ, details, a settings group | `AccordionRows` |
+
+Overlaps: acting on an existing file (share, move, download, archive) → dropdown menu; moving or
+uploading one into place → drag & drop; 2–4 visible values → option chips, a field with a list →
+select box; free text → type, a found item → search with suggestions.
 
 A `MenuList` opens inside the focused card: an absolute layer under its field or button
 (`left`/`right` 20), above it when the card's bottom is nearer, never past the card's edge.
@@ -140,58 +143,58 @@ const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
 `MomentLayout` and `useMomentCursor(points, true)`, and `shimmer={0}` on `InlineAiThinking` and an AI
 `ChatBubble`.
 
-A brand press in the main frame: the button reads its point's phase; `MomentLayout` moves the cursor.
+A brand press: the button and its pill read the point's phase, never a clip share.
 
 ```tsx
-// BrowserWindow, IllustrationButton: './uds/ionos/<Name>'; SiteHero: './uds/ionos/siteLayouts'; useMomentCursor: './uds/ionos/MomentCursor'
-const points = [{ x: 167, y: 86, at: 0.4, act: 'click' }] as const; // the button's centre, card px
+// + BrowserWindow, IllustrationButton: './uds/ionos/<Name>'; SiteHero: './uds/ionos/siteLayouts'; useMomentCursor: './uds/ionos/MomentCursor'
+const points = [{ x: 167, y: 86, at: 0.4, act: 'click' }] as const; // card px
 const [btn] = useMomentCursor(points);
+const shown = Easing.bezier(0.16, 1, 0.3, 1)(Math.min(1, (btn?.since ?? 0) / 8));
 <MomentLayout layout="frame" transparent={transparent}
-  context={(b) => (
-    <BrowserWindow url={texts.domain ?? ''} width={b.w} height={b.h}>
-      <SiteHero name={texts.site ?? ''} headline={texts.headline ?? ''} />
-    </BrowserWindow>
-  )}
+  context={(b) => <BrowserWindow url={texts.domain ?? ''} width={b.w} height={b.h}><SiteHero name={texts.site ?? ''} headline={texts.headline ?? ''} /></BrowserWindow>}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} pill={
+        <div style={{ opacity: shown, transform: `translateY(${6 * (1 - shown)}px)` }}>
+          <StatusPill tone="success" size="s" label={texts.status ?? ''} />
+        </div>} />
       <IllustrationButton size="m" label={texts.verb ?? ''} press={btn?.press} />
     </FocusCard>
   )}
-  marker="none" cursor={{ points, src: staticFile('cursor.png') }} />
+  marker="none" cursor={{ points /* + src: staticFile('cursor.png') when listed */ }} />
 ```
 
 ## 5. Motion
 
 `MomentLayout` runs every entrance (the focused card lands 10–25 %, the result card 60–70 %; prompt:
 the pill types, then the site builds) and the Hold from 70 %; here it replaces the shared motion
-rule's beats. Inside the focused card only the moment moves, on the pieces' own clocks:
-`InlineAiThinking` writes on (25–45 %), an AI `ChatBubble` thinks, then streams its reply (45–60 %);
-pass no `shimmer` or `start`. A `StatusPill` that is the moment's outcome fades in through a
-wrapping `div` (opacity, ≤ 6px rise, entrance curve, no overshoot): an AI moment's at 45–60 %, a
-claim's at 25–40 %, a brand interaction's (and any value or check its action makes appear) over ~8
-frames from the action point's `since` (section 5's cursor), never before the action. A looping
-render: `loop` on `MomentLayout` (it fades the board out at the end).
+rule's beats. Inside the focused card only the moment moves: the AI pieces on their own clocks
+(`InlineAiThinking` writes on 25–45 %, an AI `ChatBubble` thinks, then streams its reply 45–60 %;
+pass no `shimmer` or `start`), the controls on the cursor (below). A `StatusPill` that is the
+moment's outcome fades in through a wrapping `div` (opacity, ≤ 6px rise, entrance curve): an AI
+moment's at 45–60 %, a claim's at 25–40 %, a brand interaction's over ~8 frames from the action
+point's `since`, never before the action (a set value or a check shows at `done`). A
+looping render: `loop` on `MomentLayout` (it fades the board out at the end).
 
 The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
-`cursor={{ points, src: staticFile('cursor.png') }}` (`src` only when `cursor.png` is listed, else the
-template's arrow); an AI block, a chat and the prompt layout have none. One cursor, one action:
+`cursor={{ points }}`, plus `src: staticFile('cursor.png')` only when `cursor.png` is listed (else the
+template's arrow); an AI block, a chat and the prompt layout have none. One cursor, one interaction
+(its row's clicks):
 
-- `points`: each target's centre in the focused card's px (padding 20, head row 36, gap 12: the block
-  starts at y 68; a `down` point may lie outside the card), `at` the clip share it arrives (the first
-  ~0.3, the action by ~0.5), `act`: `click`, or `down` then `up` (a drag); none: a hover pass. Typing:
-  after the click the `value` types on, `caret` on. `carry`: the dragged `FileChip`.
-- The template moves it (in from outside the card on a curve, hover, press, drag, off the label to
-  rest by the Hold; a still: the rest, every point done).
+- `points`: each target's centre in the focused card's px (the block starts at y 68; a `down` point may
+  lie outside the card), `at` the clip share it arrives (the first ~0.3, the action by ~0.5), `act`:
+  `click`, or `down` then `up` (a drag); none: a hover pass.
+- The template moves it; on a still it rests and every point is done.
 - Your controls read `useMomentCursor(points)` (`./uds/ionos/MomentCursor`, the same `points`), one
   phase per point (`travel` 0–1 into it, `since` frames after its `done`): the new state from `done`
   (on, checked, picked, the active tab), hover where `hover > 0.5`, a button's `press` from `press`.
-  Continuous values follow the cursor, never clip shares: a slider's `value` and a drop zone's `over`
+  Continuous values follow the cursor: a slider's `value` and a drop zone's `over`
   from the `up` point's `travel`; typed text (a character per ~2 frames), a drop's `progress` (over
-  ~0.15 of the clip) and a menu's `open` (`Math.min(1, since / 6)`; suggestions once typed) from the
-  `since` of the point that starts them; a menu closes on the chosen option's `done`.
+  ~0.15 of the clip) and the `open` of a menu, an `AccordionRows` or a `ListRows` row
+  (`Math.min(1, since / 6)`; suggestions once typed) from the `since` of the point that starts them; a
+  menu closes on the chosen option's `done`.
 
-Nothing else animates: no entrance, loop, transform, cursor or CSS animation of your own.
+Nothing else animates: no entrance, loop, transform or CSS animation of your own.
 
 ## 6. Labels
 
@@ -204,8 +207,8 @@ pill. The result title is the count phrase alone (count, noun, participle as wri
 verb as written (its own form: no synonym, participle or status), quoted in the sentence. In the
 focused card and the window plausible sample content may fill what the copy implies: a contact's
 name and address, a chat (at most two bubbles, each ≤ 40 characters, one line; a longer reply is cut
-to its first clause), a file name, a site's name, headline and items, option values, rows and menu
-items, the prompt's request (the copy's example when it quotes one); a subline or option value is
+to its first clause), a file name, a site's name, headline and items (a shop's prices, a dashboard's
+figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
 never a status. Never, in the focused card, a price, count or claim the copy does not state, the
 heading or the body sentence.
 
@@ -242,8 +245,7 @@ heading or the body sentence.
   the six layouts.
 - `KitSkeleton`; a hand-built focused card, window, layout, control, menu, prompt pill or badge; a
   `PromptWindow` of your own (the prompt layout draws it).
-- A cursor of your own (drawn, animated, `cursor.png` as an `Img`); two cursors or actions; a menu
-  past the card's edge.
+- A cursor of your own (drawn, animated, `cursor.png` as an `Img`); two cursors or interactions.
 - Two AI markers; a marker, glow or AI gradient on a non-AI feature.
 - A second focused card, pill or result card; an invented outcome.
 
@@ -258,12 +260,11 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 - Layout: the section 2 test. Codegen maps it: floating elements → `layout="floating"`, main
   frame → `layout="frame"`, phone frame → `layout="phone"`, prompt → `layout="prompt"`.
 - `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the pill and its
-  request). `<context>`: the light card, the browser window and its domain as its layout (as a
-  website, a shop, a booking page or a portfolio), the product's app window as a dashboard or a
-  mailbox, or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
+  request). `<context>`: the light card; the browser window and its domain or the product's app
+  window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
-  the select box, switches on "<the setting>".
+  the select box.
 - `labels`: section 6's verbatim words (a button's verb too); sample content is not a label.
 
 Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names are invented fresh for each brief,
