@@ -62,7 +62,8 @@ describe('siteLayouts: every word is a prop', () => {
     const allowed = ['Schnitt', '45 Min', 'Mai 2026', '10:00', '14:30', 'Termin buchen'];
     for (const w of allowed) expect(html).toContain(w);
     expect(html).not.toContain('Farbe'); // the 2nd service is bars, as in the approved layout
-    only(html, allowed, ['x']);
+    only(html, allowed, ['x', ...Array.from({ length: 21 }, (_, i) => String(i + 11))]); // day numbers are digits, not words
+    expect(html.split('>15<').length).toBe(2);
   });
   it('PortfolioGallery', () => {
     const html = inBrowser(h(PortfolioGallery, { name: 'Anna Becker', tagline: 'Fotografie', photos: ['a.jpg', 'b.jpg'] }));
@@ -89,5 +90,54 @@ describe('siteLayouts: every word is a prop', () => {
   it('no font weight above 600', () => {
     const html = inBrowser(h(SiteHero, { name: 'N', headline: 'H', cta: 'C' })) + inApp(h(AppDashboard, { title: 'T', figures: [{ label: 'a', value: 'b' }] }));
     for (const m of html.matchAll(/font-weight:(\d+)/g)) expect(Number(m[1])).toBeLessThanOrEqual(600);
+  });
+});
+
+/** Minimal markup tree: the ancestors of a node, from the root down. */
+type N = { tag: string; style: string; parent?: N; kids: N[]; raw: string };
+function parse(html: string): N {
+  const root: N = { tag: 'root', style: '', kids: [], raw: '' };
+  let cur = root;
+  for (const m of html.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>/g)) {
+    if (m[1]) { cur = cur.parent ?? cur; continue; }
+    const n: N = { tag: m[2]!, style: /style="([^"]*)"/.exec(m[3]!)?.[1] ?? '', parent: cur, kids: [], raw: m[0] };
+    cur.kids.push(n);
+    if (!['img', 'br'].includes(m[2]!)) cur = n;
+  }
+  return root;
+}
+const flat = (n: N): N[] => [n, ...n.kids.flatMap(flat)];
+const padded = (n: N) => /(^|;)padding(-[a-z]+)?:\s*(?!0)/.test(n.style);
+/** Between `node` and the window body (the 12 px padded div) nothing clips or pads. */
+function openToBody(node: N) {
+  for (let a = node.parent; a; a = a.parent) {
+    if (/padding:12px/.test(a.style)) return;
+    expect(a.style, 'clips between a Bleed and the window body').not.toContain('overflow:hidden');
+    expect(padded(a), 'pads between a Bleed and the window body').toBe(false);
+  }
+  throw new Error('window body not found');
+}
+
+describe('a Bleed reaches the window edges', () => {
+  it('SiteHero: nothing between the Bleed and the body clips or pads, and the hero fills the space', () => {
+    const tree = parse(inBrowser(h(SiteHero, { name: 'N', headline: 'H', cta: 'C' })));
+    const bleed = flat(tree).find((n) => n.style.includes('margin-left:-12px'))!;
+    expect(bleed).toBeDefined();
+    openToBody(bleed);
+    expect(flat(tree).some((n) => n.style.includes('flex:1') && n.kids.includes(bleed))).toBe(true);
+  });
+  it('ShopGrid: the photo reaches its card edge (no padding between)', () => {
+    const tree = parse(inBrowser(h(ShopGrid, { name: 'N', products: [{ name: 'a', price: '1' }] })));
+    for (const card of flat(tree).filter((n) => n.raw.includes('data-card'))) {
+      const photo = flat(card).find((n) => n.style.includes('linear-gradient'))!;
+      for (let a = photo.parent; a && a !== card; a = a.parent) expect(padded(a)).toBe(false);
+      expect(padded(card)).toBe(false);
+    }
+  });
+  it('SiteHero: darker fallback gradient and a scrim under the headline, with or without a photo', () => {
+    for (const photo of [undefined, 'p.jpg']) {
+      const html = inBrowser(h(SiteHero, { name: 'N', headline: 'H', photo }));
+      expect(html).toContain('rgba(0,20,50,0.55)');
+    }
   });
 });

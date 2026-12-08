@@ -18,19 +18,23 @@ const ROOT: CSSProperties = {
   display: 'flex', flexDirection: 'column', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden',
   fontFamily: FONT_FAMILY, color: INK, boxSizing: 'border-box',
 };
+/** Layouts with a `Bleed`: no clip and no padding between the Bleed and the window body (the body clips). */
+const ROOT_OPEN: CSSProperties = { ...ROOT, overflow: 'visible' };
 const GRADIENTS = [
   'linear-gradient(135deg, #DBEDF8 0%, #9CC3E6 100%)',
   'linear-gradient(135deg, #E3E9F0 0%, #A9B7C9 100%)',
   'linear-gradient(135deg, #D6EEE6 0%, #9ACBB9 100%)',
+  'linear-gradient(135deg, #6F8FB3 0%, #2E4360 100%)', // photo-like, dark enough for white text
 ];
 const name = (size = 7): CSSProperties => ({ fontSize: size, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' });
 const label = (size = 5): CSSProperties => ({ fontSize: size, fontWeight: 400, lineHeight: 1.2, color: TEXT_SUBTLE });
 
 /** A photo (`Img`, cover) or, with none, a neutral gradient block that fills its parent. */
-function Photo({ src, tone = 0, children }: { src?: string; tone?: number; children?: ReactNode }) {
+function Photo({ src, tone = 0, scrim, children }: { src?: string; tone?: number; scrim?: boolean; children?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: GRADIENTS[tone % 3] }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: GRADIENTS[tone] ?? GRADIENTS[tone % 3] }}>
       {src ? <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
+      {scrim ? <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,20,50,0.55) 0%, rgba(0,20,50,0) 70%)' }} /> : null}
       {children}
     </div>
   );
@@ -50,23 +54,25 @@ const Disc = ({ size = 11, fill = SURFACE_SUBTLEST }: { size?: number; fill?: st
 export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
   { name: string; headline: string; cta?: string; photo?: string; links?: number }) {
   return (
-    <div style={ROOT}>
+    <div style={ROOT_OPEN}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
         <span style={name(7)}>{siteName}</span>
         <div style={{ flex: 1 }} />
         {Array.from({ length: Math.max(0, Math.min(links, 5)) }, (_, i) => <SkeletonBar key={i} width={14} tone="grey" />)}
         {cta ? <span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
       </div>
-      <Bleed top={false}>
-        <div style={{ height: 70 }}>
-          <Photo src={photo}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <Bleed top={false}>
+          <div style={{ height: '100%' }}>
+          <Photo src={photo} tone={3} scrim>
             <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: SURFACE_BASE }}>
               <div style={{ ...name(9), whiteSpace: 'normal', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{headline}</div>
               <div style={{ marginTop: 4 }}><Line w={60} h={3} tone="rgba(255,255,255,0.7)" /></div>
             </div>
           </Photo>
-        </div>
-      </Bleed>
+          </div>
+        </Bleed>
+      </div>
       <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
@@ -118,31 +124,36 @@ export function ShopGrid({ name: shopName, chips, products }:
   );
 }
 
-/** A third of services (the first selected), two thirds of calendar grid, time slots and the call to action. */
+/** A third of services (the first selected, with its words; the others bars), two thirds of calendar (digits, weekday
+ *  bars), time slots and the call to action. */
 export function BookingSplit({ services, month, slots, selectedSlot, cta }:
   { services: Array<{ name: string; meta?: string }>; month: string; slots: string[]; selectedSlot?: number; cta?: string }) {
-  const list = services.slice(0, 3);
+  const first = services[0];
+  const DAYS = Array.from({ length: 21 }, (_, i) => i + 11);
   return (
     <div style={{ ...ROOT, flexDirection: 'row', gap: 8 }}>
-      <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', gap: 4, minHeight: 0, overflow: 'hidden' }}>
-        {list.map((s, i) => (
-          <div key={i} style={{ backgroundColor: i === 0 ? SURFACE_BASE : 'transparent', boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '3px 4px' }}>
-            {i === 0 ? (
+      <div style={{ width: '33%', flexShrink: 0, backgroundColor: SURFACE_SUBTLE, borderRadius: 4, padding: 5, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 0, overflow: 'hidden' }}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ backgroundColor: i === 0 ? SURFACE_BASE : 'transparent', boxShadow: i === 0 ? `inset 2px 0 0 ${AI_START}` : undefined, borderRadius: 3, padding: '4px 4px' }}>
+            {i === 0 && first ? (
               <>
-                <div style={{ ...label(5), color: INK, fontWeight: 600 }}>{s.name}</div>
-                {s.meta ? <div style={label(4)}>{s.meta}</div> : null}
+                <div style={{ ...label(5), color: INK, fontWeight: 600 }}>{first.name}</div>
+                {first.meta ? <div style={label(4)}>{first.meta}</div> : null}
               </>
             ) : (
-              <><Line w="80%" h={3} /><div style={{ height: 2 }} /><Line w="50%" h={3} /></>
+              <><Line w="80%" h={3} /><div style={{ height: 3 }} /><Line w="50%" h={3} /></>
             )}
           </div>
         ))}
       </div>
-      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div style={{ ...name(6), color: INK }}>{month}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3, justifyItems: 'center' }}>
-          {Array.from({ length: 14 }, (_, i) => (
-            i === 4 ? <Disc key={i} size={7} fill={AI_START} /> : <div key={i} style={{ paddingTop: 2 }}><Line w={7} h={3} tone={i % 7 === 6 ? SURFACE_SUBTLEST : SKELETON} /></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 4, columnGap: 2, justifyItems: 'center', alignItems: 'center' }}>
+          {Array.from({ length: 7 }, (_, i) => <Line key={`w${i}`} w={7} h={3} />)}
+          {DAYS.map((d, i) => (
+            i === 4
+              ? <div key={d} style={{ ...label(5), width: 9, height: 9, borderRadius: '50%', backgroundColor: AI_START, color: SURFACE_BASE, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>{d}</div>
+              : <div key={d} style={{ ...label(5), color: i % 7 === 6 || i === 3 ? '#B8C4D3' : INK, lineHeight: '9px' }}>{d}</div>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
@@ -220,7 +231,7 @@ export function MailPanes({ folders, rows, selected, subject }:
           : [0, 1, 2, 3].map((i) => <Line key={i} w={i === 0 ? '80%' : '60%'} h={3} tone={i === 0 ? AI_START : SKELETON} />)}
       </div>
       <div style={{ width: 70, flexShrink: 0, borderRight: `1px solid ${BORDER_BASE}`, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {rows.slice(0, 4).map((r, i) => (
+        {rows.slice(0, 5).map((r, i) => (
           <div key={i} style={{ padding: '4px 4px', borderBottom: `1px solid ${SURFACE_SUBTLE}`, backgroundColor: i === selected ? '#EAF2FC' : 'transparent', boxShadow: i === selected ? `inset 2px 0 0 ${AI_START}` : undefined }}>
             <div style={{ ...label(5), color: INK, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
             <div style={{ marginTop: 2 }}><Line w={`${80 - i * 8}%`} h={3} /></div>
@@ -232,7 +243,11 @@ export function MailPanes({ folders, rows, selected, subject }:
         <div style={{ height: 2 }} />
         <Line w="95%" h={3} /><Line w="88%" h={3} /><Line w="70%" h={3} />
         <div style={{ height: 3 }} />
-        <Line w="82%" h={3} /><Line w="50%" h={3} />
+        <Line w="92%" h={3} /><Line w="84%" h={3} /><Line w="76%" h={3} /><Line w="50%" h={3} />
+        <div style={{ height: 3 }} />
+        <Line w="90%" h={3} /><Line w="80%" h={3} /><Line w="64%" h={3} />
+        <div style={{ height: 3 }} />
+        <Line w="86%" h={3} /><Line w="40%" h={3} />
       </div>
     </div>
   );
