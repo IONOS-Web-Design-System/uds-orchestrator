@@ -8,7 +8,7 @@ import { AI_LINE_GRADIENT, SKELETON, SUB_DARK_BAR, SUB_LIGHT_BAR } from './token
 const TONE = { grey: SKELETON, dark: SUB_DARK_BAR, light: SUB_LIGHT_BAR } as const;
 
 /** `Visual/Skeleton` pill, radius 999: Typ=Text 8px (default), Typ=Titel 12px. */
-export function SkeletonBar({ width, tone, height = 8 }: { width: number; tone: 'grey' | 'dark' | 'light'; height?: 8 | 12 }) {
+export function SkeletonBar({ width, tone, height = 8 }: { width: number | `${number}%`; tone: 'grey' | 'dark' | 'light'; height?: 8 | 12 }) {
   return (
     <div style={{ width, height, borderRadius: 999, backgroundColor: TONE[tone], flexShrink: 0 }} />
   );

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   BROWSER_DOT, BROWSER_URL_TEXT, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SURFACE_BASE, SURFACE_SUBTLE,
 } from './tokens';
-import { useWindowInset } from './windowInset';
+import { BleedInset, useWindowInset } from './windowInset';
 
 /** Sheet §browser-window `770:9491`. Bar and dots are fixed px; the caller owns width and height. Inside MomentLayout's
  *  context slot the body insets its content (`windowInset.ts`); elsewhere it is the sheet's flush body, unchanged. */
@@ -39,7 +39,7 @@ export function BrowserWindow({ url, width, height, children }: {
       <div style={{
         height: Math.max(0, height - BAR_HEIGHT), flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: SURFACE_BASE,
         ...(inset > 0 ? { boxSizing: 'border-box', padding: inset } : {}),
-      }}>{children}</div>
+      }}>{inset > 0 ? <BleedInset.Provider value={inset}>{children}</BleedInset.Provider> : children}</div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
-import { useWindowInset } from './windowInset';
+import { BleedInset, useWindowInset } from './windowInset';
 import {
   ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
   TEXT_DISABLED,
@@ -251,7 +251,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
             backgroundColor: SURFACE_BASE,
             // T12 F7: inside MomentLayout's context slot the sheet's body insets its content (windowInset.ts).
             ...(inset > 0 ? { boxSizing: 'border-box', padding: inset } : {}),
-          }}>{children}</div>
+          }}>{inset > 0 ? <BleedInset.Provider value={inset}>{children}</BleedInset.Provider> : children}</div>
         </div>
       );
     }

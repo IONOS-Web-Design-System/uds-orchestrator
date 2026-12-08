@@ -11,3 +11,9 @@ export const MOMENT_WINDOW_INSET = 12;
 export const WindowInset = createContext(0);
 /** The inset the window this is called from sits in: `MomentLayout`'s context slot, else 0. */
 export const useWindowInset = (): number => useContext(WindowInset);
+
+/**
+ * The padding a card or window body puts around its content, board px: `FocusCard` provides `FOCUS_PADDING`, a window
+ * body the inset it applies (12 under MomentLayout, 0 elsewhere). `Bleed` reads it to run full-width content edge to edge.
+ */
+export const BleedInset = createContext(0);
