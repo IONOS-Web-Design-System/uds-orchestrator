@@ -79,9 +79,43 @@ describe('continuous states', () => {
     expect(walk(u).some((n) => String(style(n).transform ?? '').includes('rotate(0deg)'))).toBe(true);
     expect(String(style(u).border)).not.toContain(BUTTON_BLUE);
   });
-  it('more button presses down', () => {
-    expect(style(MoreButton({ hover: 1, press: 1 }) as StyledEl).transform).toBe('scale(0.94)');
-    expect(style(MoreButton({ hover: 0, press: 0 }) as StyledEl).transform).toBe('scale(1)');
+  it('more button: ghost, transparent at rest, grey on hover, darker pressed to .92, dark dots', () => {
+    const rest = style(MoreButton({ hover: 0, press: 0 }) as StyledEl);
+    expect(rest.backgroundColor).toBe('rgba(228, 233, 239, 0)');
+    expect(rest.transform).toBe('scale(1)');
+    expect(rest.width).toBe(24);
+    expect(rest.height).toBe(22);
+    expect(rest.borderRadius).toBe(6);
+    expect(style(MoreButton({ hover: 1, press: 0 }) as StyledEl).backgroundColor).toBe('rgba(228, 233, 239, 1)');
+    const down = style(MoreButton({ hover: 1, press: 1 }) as StyledEl);
+    expect(down.backgroundColor).toBe('rgba(215, 221, 229, 1)');
+    expect(down.transform).toBe('scale(0.92)');
+    const dots = walk(MoreButton({ hover: 0, press: 0 })).filter((n) => style(n).width === 3);
+    expect(dots).toHaveLength(3);
+    expect(style(dots[0]).backgroundColor).toBe('#2E4360');
+  });
+  it('hover === selected: selected wins', () => {
+    const t = MenuList({ options: ['a'], hover: 0, selected: 0, open: 1 }) as StyledEl;
+    expect(style(rowOf(t, 'a', 'backgroundColor')).backgroundColor).toBe('#EAF2FC');
+    const c = OptionChips({ options: ['a'], hover: 0, selected: 0 }) as StyledEl;
+    expect(style(rowOf(c, 'a', 'backgroundColor')).backgroundColor).toBe(BUTTON_BLUE);
+  });
+  it('out-of-range indices and values clamp without crashing', () => {
+    expect(() => OptionChips({ options: ['a'], hover: 9, selected: -5 })).not.toThrow();
+    expect(style(MenuList({ options: ['a'], open: 7 }) as StyledEl).opacity).toBe(1);
+    expect(style(MenuList({ options: ['a'], open: -3 }) as StyledEl).opacity).toBe(0);
+    expect(style(MenuList({ options: ['a'], open: NaN }) as StyledEl).opacity).toBe(0);
+    expect(() => ListRows({ rows: [{ title: 'a', line: 'b' }], selected: 5, open: 2 })).not.toThrow();
+    expect(walk(Slider({ value: 3, valueLabel: 'x' })).some((n) => style(n).width === '100%' && style(n).height === 6 && style(n).left === 0)).toBe(true);
+    expect(walk(Slider({ value: NaN, valueLabel: 'x' })).some((n) => style(n).left === '0%')).toBe(true);
+    expect(() => AccordionRows({ rows: [{ title: 'a', body: 'b' }], openIndex: 9, open: 5 })).not.toThrow();
+    expect(style(MoreButton({ hover: 5, press: 5 }) as StyledEl).transform).toBe('scale(0.92)');
+  });
+  it('accordion: open row title turns blue by open', () => {
+    const rows = [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }];
+    expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 1 }), 'b')).color).toBe('rgba(9, 91, 177, 1)');
+    expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 1 }), 'a')).color).toBe('rgba(0, 27, 65, 1)');
+    expect(style(holding(AccordionRows({ rows, openIndex: 1, open: 0 }), 'b')).color).toBe('rgba(0, 27, 65, 1)');
   });
   it('drop zone: progress width and over highlight', () => {
     const t = DropZone({ label: 'L', file: 'f', over: 1, progress: 0.4 }) as StyledEl;

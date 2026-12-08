@@ -19,7 +19,7 @@ const DASH_EDGE = '#B8C4D3';
 const TRACK = '#E4E9EF';
 const CHEVRON = '#5B6B80';
 const SELECTED_BAR = `inset 3px 0 0 ${BUTTON_BLUE}`;
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const clamp01 = (n: number) => (Number.isNaN(n) ? 0 : Math.min(1, Math.max(0, n)));
 
 /** A single-line label that ellipsises inside the card's content width. */
 const clip = (extra: Record<string, unknown> = {}) => ({
@@ -96,15 +96,20 @@ export function SelectField({ value, open, focused = false }: { value: string; o
   );
 }
 
-/** `lx-hoverbtn2`: a round "more" button (three drawn dots): darker on hover, pressed to .94 with `press`. */
+/** `lx-hoverbtn2`: the ghost "more" button (three drawn dots, 24 x 22): transparent at rest, #E4E9EF on hover,
+ *  #D7DDE5 and scale .92 pressed. */
 export function MoreButton({ hover, press }: { hover: number; press: number }) {
-  const bg = interpolateColors(clamp01(Math.max(hover * 0.5, press)), [0, 0.5, 1], [BUTTON_BLUE, '#0F63A8', '#0B528C']);
+  const h = clamp01(hover);
+  const p = clamp01(press);
+  const bg = p > 0
+    ? interpolateColors(p, [0, 1], [interpolateColors(h, [0, 1], ['rgba(228,233,239,0)', '#E4E9EF']), '#D7DDE5'])
+    : interpolateColors(h, [0, 1], ['rgba(228,233,239,0)', '#E4E9EF']);
   return (
     <div style={{
-      width: 32, height: 32, borderRadius: 999, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
-      backgroundColor: bg, transform: `scale(${1 - 0.06 * clamp01(press)})`,
+      width: 24, height: 22, borderRadius: 6, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+      backgroundColor: bg, transform: `scale(${1 - 0.08 * p})`,
     }}>
-      {[0, 1, 2].map((i) => <div key={i} style={{ width: 4, height: 4, borderRadius: 999, backgroundColor: TEXT_INVERT }} />)}
+      {[0, 1, 2].map((i) => <div key={i} style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: TEXT_SUBTLE }} />)}
     </div>
   );
 }
@@ -199,7 +204,7 @@ export function AccordionRows({ rows, openIndex, open }: { rows: Array<{ title: 
         return (
           <div key={i} style={{ borderBottom: '1px solid #EEF1F5', padding: '9px 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <div style={{ ...text(12, 600), ...clip({ flex: 1 }) }}>{r.title}</div>
+              <div style={{ ...text(12, 600, interpolateColors(k, [0, 1], [INK, '#095BB1'])), ...clip({ flex: 1 }) }}>{r.title}</div>
               {chevron(k)}
             </div>
             {r.body ? (
