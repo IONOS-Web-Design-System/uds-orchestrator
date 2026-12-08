@@ -178,14 +178,16 @@ template's arrow); an AI block, a chat and the prompt layout have none. One curs
 - `points`: each target's centre in the focused card's px (padding 20, head row 36, gap 12: the block
   starts at y 68; a `down` point may lie outside the card), `at` the clip share it arrives (the first
   ~0.3, the action by ~0.5), `act`: `click`, or `down` then `up` (a drag); none: a hover pass. Typing:
-  after the click the `value` types on (35–50 %), `caret` on. `carry`: the dragged `FileChip`.
+  after the click the `value` types on, `caret` on. `carry`: the dragged `FileChip`.
 - The template moves it (in from outside the card on a curve, hover, press, drag, off the label to
   rest by the Hold; a still: the rest, every point done).
 - Your controls read `useMomentCursor(points)` (`./uds/ionos/MomentCursor`, the same `points`), one
-  phase per point: the new state from `done` (on, checked, picked, open, the active tab; a menu closes
-  on its pick), hover where `hover > 0.5`, a button's `press` from `press`. What follows the action runs
-  on the clip: a slider's `value` from its `down` to its `up` `at`, a drop's `progress` and the outcome
-  pill at 45–60 %.
+  phase per point (`travel` 0–1 into it, `since` frames after its `done`): the new state from `done`
+  (on, checked, picked, the active tab), hover where `hover > 0.5`, a button's `press` from `press`.
+  Continuous values follow the cursor, never clip shares: a slider's `value` and a drop zone's `over`
+  from the `up` point's `travel`; typed text (a character per ~2 frames), a drop's `progress` (over
+  ~0.15 of the clip) and a menu's `open` (`Math.min(1, since / 6)`; suggestions once typed) from the
+  `since` of the point that starts them; a menu closes on the chosen option's `done`.
 
 Nothing else animates: no entrance, loop, transform, cursor or CSS animation of your own.
 
