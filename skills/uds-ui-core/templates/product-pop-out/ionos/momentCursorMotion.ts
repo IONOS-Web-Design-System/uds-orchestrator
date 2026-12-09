@@ -53,6 +53,8 @@ const OVERSHOOT_SHARE = 0.05;
 const HOVER_RAMP = 3;
 /** Entering from the right needs this much board to the point's right (else from the lower left). */
 const EDGE = 20;
+/** How far the rest keeps clear of the result card's edge (board px). */
+const RESULT_CLEARANCE = 4;
 /** The dragged element's offset from the tip. */
 const CARRY_OFFSET = { x: -8, y: -6 } as const;
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -64,7 +66,7 @@ type Pt = { x: number; y: number };
  *  the board clamp allows. */
 type Ctx = {
   focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
-  low?: number;
+  result?: { x: number; w: number }; low?: number;
 };
 /** One point on the cursor's schedule, in arrival order: `i` = its index in the caller's list; frames are absolute. */
 export type CursorStop = CursorPoint & { i: number; start: number; arrive: number; press: number | null; free: number };
@@ -222,11 +224,19 @@ const entryOf = (p: Pt, c: Ctx) => {
   return side ?? e;
 };
 /** Off the control to the lower right, mirrored on an axis where the sprite would leave the board (a hugging card: at
- *  its lowest top). */
-const restOf = (p: Pt, c: Ctx) => inBoard({
-  x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
-  y: p.y + (c.focus.y + slackOf(c) + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
-}, c);
+ *  its lowest top). With a result card (`result`: its horizontal extent in card px; MomentLayout draws it overlapping
+ *  the card's bottom edge, right under this rest) a rest whose sprite reaches into the result's span drifts right past
+ *  it, RESULT_CLEARANCE clear, at the same height: the arrow never covers the outcome's title. */
+const restOf = (p: Pt, c: Ctx) => {
+  const rest = inBoard({
+    x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
+    y: p.y + (c.focus.y + slackOf(c) + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
+  }, c);
+  if (!c.result) return rest;
+  const right = c.result.x + c.result.w + RESULT_CLEARANCE;
+  if (rest.x >= right || rest.x + CURSOR_SIZE <= c.result.x - RESULT_CLEARANCE) return rest;
+  return inBoard({ x: right, y: rest.y }, c);
+};
 
 /** A point of the travel from → to at time share t: a quadratic Bézier bowed `bow × distance` toward the entry side
  *  (below the chord; on a vertical chord, toward the side the cursor entered from), on the move curve, plus a damped
@@ -274,7 +284,10 @@ const heldAtEnd = (stops: readonly CursorStop[]) =>
 
 export function cursorPose(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  context: { focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean },
+  context: {
+    focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
+    result?: { x: number; w: number };
+  },
 ): CursorPose {
   if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
   const ctx = bounded(context, points);
@@ -313,7 +326,10 @@ export function cursorPose(
  *  landed MomentCursor multiplies the card's entrance in. */
 export function cursorCarry(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  context: { focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean },
+  context: {
+    focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
+    result?: { x: number; w: number };
+  },
 ): { x: number; y: number; opacity: number } | null {
   const ctx = bounded(context, points);
   const { stops, clock } = plan(points, durationInFrames);

@@ -50,10 +50,15 @@ const drawn = (root: StyledEl) => {
   expect(last.type).toBe(MomentCursor);
   return kids(MomentCursor(last.props as Parameters<typeof MomentCursor>[0]) as StyledEl);
 };
-/** The motion's context as MomentLayout passes it: the slot (its height the card's maximum) and slack = h / 2. */
+/** The motion's context as MomentLayout passes it: the slot (its height the card's maximum), slack = h / 2, and (fix
+ *  round 1) the result card's horizontal extent in card px when it draws one (`full()` passes a result: floating). */
 const ctxOf = (layout: MomentKind) => {
   const a = momentPlacement(layout, clock.width, clock.height).arrangement;
-  return { focus: { x: a.focus!.x, y: a.focus!.y, w: a.focus!.w, h: a.focus!.h, slack: a.focus!.h / 2 }, board: a.board };
+  const f = a.focus!;
+  return {
+    focus: { x: f.x, y: f.y, w: f.w, h: f.h, slack: f.h / 2 }, board: a.board,
+    ...(a.result ? { result: { x: a.result.x - f.x, w: a.result.w } } : {}),
+  };
 };
 
 beforeEach(() => Object.assign(clock, { frame: 0, durationInFrames: 240, fps: 30, width: 1280, height: 960 }));
@@ -235,6 +240,16 @@ describe('MomentLayout with a cursor', () => {
     clock.frame = up!.arrive;
     const c = cursorCarry(DRAG, up!.arrive, 240, ctx)!;
     expect(carried(up!.arrive).s).toMatchObject({ left: c.x, top: c.y });
+  });
+
+  // Fix round 1 (review Important 1): the cursor learns the result card's extent only when MomentLayout draws one.
+  test('the result card\'s horizontal extent reaches the cursor only when a result card is drawn', () => {
+    clock.frame = 100;
+    const props = (p: Props) => kids(hug(tree(p))).at(-1)!.props as Record<string, unknown>;
+    const a = momentPlacement('floating', clock.width, clock.height).arrangement;
+    expect(props(full('floating', { cursor: { points: CLICK } })).result).toEqual({ x: a.result!.x - a.focus!.x, w: a.result!.w });
+    expect(props(full('floating', { result: undefined, cursor: { points: CLICK } }))).not.toHaveProperty('result');
+    for (const layout of ['frame', 'phone'] as const) expect(props(full(layout, { cursor: { points: CLICK } })), layout).not.toHaveProperty('result');
   });
 
   test('a carry without a down point is not drawn', () => {

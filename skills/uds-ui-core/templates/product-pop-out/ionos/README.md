@@ -176,7 +176,10 @@ no bow, no overshoot, so the tip stays on the slider's knob or the carried chip,
 26/18 px off the control and rests; its sprite stays inside the board. A hugging card (`slack`: MomentLayout passes
 the slot and h / 2, the card's top lies anywhere in the slot's upper half) is clamped for every top it can have, except
 down to the deepest point (drawn content, so the tip always reaches it); its entry starts below the tallest card or
-beside it, and the rest drifts up when, at the lowest top, it could leave the board. Arrivals are fitted into the clip: when the rest would end after
+beside it, and the rest drifts up when, at the lowest top, it could leave the board. When MomentLayout draws a result
+card it hands the cursor the result's horizontal extent (`result`, card px): a rest whose sprite reaches into that span
+drifts right past it, 4 px clear, at the same height, so the arrow never covers the outcome's title (without a result
+the rest is unchanged). Arrivals are fitted into the clip: when the rest would end after
 the Hold (70 %) they compress proportionally (travels still ≥ 8 frames, no arrival before the card has landed at
 25 %), else by the last frame, and a clip too short for
 even that plays the whole cursor faster, so no press, `done` or rest ever falls after the last frame. `carry` waits at the `down` point (entering with the focused card,

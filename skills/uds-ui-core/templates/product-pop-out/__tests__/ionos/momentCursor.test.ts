@@ -5,6 +5,7 @@ import {
 } from '../../ionos/momentCursorMotion';
 import { MOMENT_REST_FROM, MOMENT_TIMING } from '../../ionos/MomentLayout';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES } from '../../ionos/momentGeometry';
+import { INTERACTION_METRICS as M } from '../../ionos/interactions';
 
 // Round 2 §3.1 (spec 2026-12-08): IONOS large draws ONE natural cursor from a few points in the focused card's board px.
 // It enters from outside the card on a curve (the move curve, `Easing.bezier(0.45, 0, 0.55, 1)`, controller ruling
@@ -723,5 +724,83 @@ describe('a hugging card: the slot as a maximum (slack)', () => {
     const [down, up] = cursorTimeline(pts, D);
     expect(cursorCarry(pts, down!.press! - 1, D, c)).toMatchObject({ x: 40 - 8, y: 150 - 6, opacity: 1 });
     expect(cursorCarry(pts, up!.press!, D, c)).toMatchObject({ x: 200 - 8, y: 160 - 6, opacity: 1 });
+  });
+});
+
+// Task 9h fix round 1 (review Important 1): with the card hugging, the result card (overlapping the card's real bottom
+// by the padding, 20) sits right under the default rest (+26/+18 off the last point), so the arrow covered the outcome's
+// title for the whole Hold and in every still. When MomentLayout draws a result card it hands the cursor the result's
+// horizontal extent (card px); the default rest then drifts right past it (a few px clear), staying in the board.
+// Without a result the rest is exactly as before.
+describe('the rest keeps off the result card', () => {
+  const CLEAR = 4;
+  const PAD = 20, BLOCK = 68; // FocusCard padding; the block under the head row
+  const FLOATING = MOMENT_FAMILIES.map((fam) => ({ fam, a: MOMENT_ARRANGEMENTS.floating[fam] }));
+  /** Last points (card px) from the published metrics, with the hugging card's height: a press (IllustrationButton m,
+   *  36 high, as the rule's example), one or two tick rows, option chips, a slider's up point, list rows in the small
+   *  card (no head row), at several x along the control. */
+  const CASES = (w: number) => {
+    const row2 = BLOCK + M.checkRow + M.checkGap; // the second tick row's top
+    const out: { name: string; pts: CursorPoint[]; H: number }[] = [];
+    for (const x of [29, 65, 110, Math.round(w / 2), w - 60]) {
+      out.push({ name: `press x${x}`, H: BLOCK + 36 + PAD, pts: [{ x, y: BLOCK + 18, at: 0.4, act: 'click' }] });
+      out.push({ name: `chips x${x}`, H: BLOCK + M.chip + PAD, pts: [{ x, y: BLOCK + M.chip / 2, at: 0.4, act: 'click' }] });
+      out.push({ name: `slider x${x}`, H: BLOCK + M.slider.h + PAD,
+        pts: [{ x: 30, y: BLOCK + M.slider.trackY, at: 0.3, act: 'down' }, { x, y: BLOCK + M.slider.trackY, at: 0.45, act: 'up' }] });
+      out.push({ name: `list x${x}`, H: PAD + 2 * M.listRow + PAD,
+        pts: [{ x, y: PAD + M.listRow * 1.5, at: 0.4, act: 'click' }] });
+    }
+    const box = PAD + M.checkBox / 2;
+    out.push({ name: 'one tick', H: BLOCK + M.checkRow + PAD, pts: [{ x: box, y: BLOCK + M.checkRow / 2, at: 0.4, act: 'click' }] });
+    out.push({ name: 'two ticks', H: row2 + M.checkRow + PAD,
+      pts: [{ x: box, y: BLOCK + M.checkRow / 2, at: 0.35, act: 'click' }, { x: box, y: row2 + M.checkRow / 2, at: 0.45, act: 'click' }] });
+    return out;
+  };
+
+  test('with a result card the rest sprite never meets the result box (a few px clear) and stays in the board', () => {
+    for (const { fam, a } of FLOATING) {
+      const f = a.focus!, r = a.result!;
+      const result = { x: r.x - f.x, w: r.w };
+      const c = { focus: { ...f, slack: f.h / 2 }, board: a.board, result };
+      for (const { name, pts, H } of CASES(f.w)) {
+        // the result box in card px on a card H high: the overlap of its bottom edge is capped at the padding
+        const top = H + Math.max(r.y - (f.y + f.h), -PAD);
+        const rb = { l: result.x - CLEAR, r: result.x + r.w + CLEAR, t: top - CLEAR, b: top + r.h + CLEAR };
+        for (const rest of [cursorPose(pts, 0, D, { ...c, still: true }), cursorPose(pts, D - 1, D, c)]) {
+          const meets = rest.x < rb.r && rest.x + CURSOR_SIZE > rb.l && rest.y < rb.b && rest.y + CURSOR_SIZE > rb.t;
+          expect(meets, `${fam} ${name}: rest ${JSON.stringify(rest)} vs result ${JSON.stringify(rb)}`).toBe(false);
+          expect(f.x + rest.x, `${fam} ${name}`).toBeGreaterThanOrEqual(0);
+          expect(f.x + rest.x + CURSOR_SIZE, `${fam} ${name}`).toBeLessThanOrEqual(a.board.w);
+          expect(f.y + rest.y, `${fam} ${name}`).toBeGreaterThanOrEqual(0);
+          expect(f.y + f.h / 2 + rest.y + CURSOR_SIZE, `${fam} ${name}`).toBeLessThanOrEqual(a.board.h); // the lowest top
+        }
+      }
+    }
+  });
+
+  test('it drifts right past the result, keeping the default height; a rest already clear of it is unchanged', () => {
+    const a = MOMENT_ARRANGEMENTS.floating.fourThree;
+    const f = a.focus!, r = a.result!;
+    const result = { x: r.x - f.x, w: r.w };
+    const base = { focus: { ...f, slack: f.h / 2 }, board: a.board };
+    const press: CursorPoint[] = [{ x: 80, y: 86, at: 0.4, act: 'click' }];
+    const plain = cursorPose(press, 0, D, { ...base, still: true });
+    expect(plain).toMatchObject({ x: 80 + CURSOR.rest.x, y: 86 + CURSOR.rest.y });
+    expect(cursorPose(press, 0, D, { ...base, result, still: true })).toEqual({ ...plain, x: result.x + r.w + CLEAR });
+    const right: CursorPoint[] = [{ x: 250, y: 86, at: 0.4, act: 'click' }];
+    expect(cursorPose(right, 0, D, { ...base, result, still: true })).toEqual(cursorPose(right, 0, D, { ...base, still: true }));
+  });
+
+  test('without a result the rest, every pose and the carry are exactly as before', () => {
+    for (const { a } of FLOATING) {
+      const f = a.focus!;
+      const base = { focus: { ...f, slack: f.h / 2 }, board: a.board };
+      for (const { pts } of CASES(f.w)) {
+        for (const fr of [0, 80, 120, 200, 239]) {
+          expect(cursorPose(pts, fr, D, { ...base, result: undefined })).toEqual(cursorPose(pts, fr, D, base));
+          expect(cursorCarry(pts, fr, D, { ...base, result: undefined })).toEqual(cursorCarry(pts, fr, D, base));
+        }
+      }
+    }
   });
 });

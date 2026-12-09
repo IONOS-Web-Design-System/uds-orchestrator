@@ -228,10 +228,12 @@ export function MomentLayout({
                 </div>
               ) : null}
               {/* The cursor closes the box (above every card, inside the loop's fade), in the card's px; its clamp takes
-                  the slot as the card's maximum: the card's top lies anywhere in the slot's upper half. */}
+                  the slot as the card's maximum: the card's top lies anywhere in the slot's upper half. With a result
+                  card it learns the result's horizontal extent, so its rest keeps off the outcome's title. */}
               {cursor ? (
                 <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
-                  focus={{ ...a.focus, slack: a.focus.h / 2 }} origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still} />
+                  focus={{ ...a.focus, slack: a.focus.h / 2 }} origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still}
+                  {...(a.result && result ? { result: { x: a.result.x - a.focus.x, w: a.result.w } } : {})} />
               ) : null}
             </div>
           </div>

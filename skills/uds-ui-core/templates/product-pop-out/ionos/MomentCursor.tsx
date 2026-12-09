@@ -34,13 +34,15 @@ const ARROW = 'M0 0 L0 18 L5 13.5 L8.5 21 L11.5 19.6 L8 12.3 L14.5 12 Z';
  *  enters with the card (hidden on frame 0, so a loop's seam stays empty). `origin` is where the drawing layer has the
  *  card's top-left: by default `focus`'s x/y (a board-wide layer); MomentLayout draws it inside the box that hugs the
  *  card, `{ x: 0, y: 0 }` (Task 9h H1). */
-export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, origin, board, enter, still = false }: {
+export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, origin, result, board, enter, still = false }: {
   points: readonly CursorPoint[];
   src?: string;
   size?: number;
   carry?: ReactNode;
   focus: { x: number; y: number; w?: number; h?: number; slack?: number };
   origin?: { x: number; y: number };
+  /** The result card's horizontal extent in card px, when MomentLayout draws one: the rest keeps off it. */
+  result?: { x: number; w: number };
   board: { w: number; h: number };
   enter?: { opacity: number; translateY: number };
   still?: boolean;
@@ -49,7 +51,7 @@ export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, or
   const { durationInFrames } = useVideoConfig();
   if (points.length === 0) return null;
   // The pose keeps a CURSOR_SIZE sprite inside the board: any other size gets a board smaller (or larger) by the difference.
-  const ctx = { focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still };
+  const ctx = { focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still, ...(result ? { result } : {}) };
   const pose = cursorPose(points, frame, durationInFrames, ctx);
   const held = carry ? cursorCarry(points, frame, durationInFrames, ctx) : null;
   const o = origin ?? focus;
