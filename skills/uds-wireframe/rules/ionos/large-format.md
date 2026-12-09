@@ -39,8 +39,9 @@ Layout test:
   No AI marker, no result card, no invented moment.
 - Precedence: (1) a prompt feature is prompt, even when the copy states the result ("… ist fertig"):
   the window shows it, no result card; (2) any other stated outcome is floating elements, even on a
-  named site or product; (3) a named IONOS product whose moment is an abstract source is floating
-  elements.
+  named site or product; (3) a copy naming the IONOS product the moment happens in ("in Ihrer
+  Managed Nextcloud", "im Webmail") is the main frame with its app (`AppDashboard`, `MailPanes`) on
+  every canvas; an abstract source is floating elements only when no product is named.
 
 ## 3. The slots
 
@@ -85,9 +86,10 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
     `KitProgress` (`./kit`) for a progress with no action; never hand-built.
   - 300 × 150 holds the head row + one block, or a chat without the head row; 335 × 206 the head
     row + a chat or a taller block. A chat: the person's bubble is the copy's quoted request verbatim
-    (never shortened or paraphrased; the clamp's ellipsis is the only cut), `lines={2}` in 335 × 206
-    and `lines={1}` in 300 × 150; the AI reply is ONE line (`lines={1}`), the copy's own outcome
-    words (or what the assistant does, in the copy's words), never an invented success sentence.
+    (never shortened or paraphrased; the clamp's ellipsis is the only cut), `lines={2}`; the AI reply
+    is ONE line (`lines={1}`), the copy's own outcome words (or what the assistant does, in the
+    copy's words), never an invented success sentence. In 300 × 150 the two bubbles sit in one `div`
+    (`display: 'flex'`, `flexDirection: 'column'`, `gap: 4`): 62 + 4 + 43 = 109 of the card's 110.
     A claim card: the object's head row (no pill; a listed
     `certificate-*` icon the copy names takes the disc's place), then the claim as
     `StatusPill size="l" tone="success"`.

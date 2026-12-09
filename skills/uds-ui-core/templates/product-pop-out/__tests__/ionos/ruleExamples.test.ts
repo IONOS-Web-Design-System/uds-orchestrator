@@ -3,6 +3,9 @@ import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { ChatBubble } from '../../ionos/ChatBubble';
+import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
+import { walk, type StyledEl } from './helpers';
 
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
 // them, agent-svc and the moderator quote their names), so they must typecheck against the shipped templates under the
@@ -166,10 +169,56 @@ describe('Task 9i rulings in the rule', () => {
     expect(flat).toMatch(/`OptionChips` and `ListRows` take `selected` from the point's `done`/);
   });
 
+  // Controller ruling on the 9i report's concern 3: the rule's own precedence (3) agrees with R7 (the moderator's LARGE
+  // line): a copy naming the IONOS product the moment happens in is its main frame; abstract → floating only without one.
+  it('R7: precedence (3): the product the moment happens in picks the main frame; an abstract source floats only without one', () => {
+    const s2 = flat.slice(flat.indexOf('## 2. How the copy becomes the moment'), flat.indexOf('## 3. The slots'));
+    expect(s2).toContain('(3) a copy naming the IONOS product the moment happens in ("in Ihrer Managed Nextcloud", "im Webmail") is the main frame with its app (`AppDashboard`, `MailPanes`) on every canvas; an abstract source is floating elements only when no product is named.');
+    expect(flat).not.toContain('a named IONOS product whose moment is an abstract source is floating elements');
+  });
+
   it('R9: the person\'s bubble is the copy\'s request verbatim, clamped by `lines`; the AI reply one line of the copy\'s words', () => {
-    expect(flat).toMatch(/the person's bubble is the copy's quoted request verbatim \(never shortened or paraphrased; the clamp's ellipsis is the only cut\), `lines=\{2\}` in 335 × 206 and `lines=\{1\}` in 300 × 150/);
+    // fix round (controller, from t-2c.png: one line lost the copy at 1280 × 720): the request takes two lines in both cards
+    expect(flat).toMatch(/the person's bubble is the copy's quoted request verbatim \(never shortened or paraphrased; the clamp's ellipsis is the only cut\), `lines=\{2\}`; the AI reply is ONE line \(`lines=\{1\}`\)/);
     expect(flat).toMatch(/the AI reply is ONE line \(`lines=\{1\}`\), the copy's own outcome words[^.]*never an invented success sentence/);
+    expect(flat).toMatch(/In 300 × 150 the two bubbles sit in one `div` \(`display: 'flex'`, `flexDirection: 'column'`, `gap: 4`\)/);
+    expect(flat).not.toContain('`lines={1}` in 300 × 150');
     // the round-1 cap that made the generator shorten the request is gone
     expect(flat).not.toContain('each ≤ 40 characters');
+  });
+});
+
+// Fix round (controller ruling on concern 2): the chat cards' content fits, from the pieces' own numbers. A bubble's height
+// is its vertical padding plus `lines` × its line height (the clip box's headroom and trim margins cancel); the small card
+// stacks the two bubbles in the rule's `gap`, the big one under the head row with FocusCard's own gap.
+describe('the chat cards fit (Task 9i fix round)', () => {
+  const rule = readFileSync(RULE, 'utf8').replace(/\s+/g, ' ');
+  const px = (v: unknown) => (v === undefined ? 0 : parseFloat(String(v)));
+  const bubbleH = (from: 'self' | 'ai', lines: number) => {
+    const root = ChatBubble({ from, text: 'Welche .de-Domains mit dem Wort Bäckerei sind noch frei?', maxWidth: 260, lines, shimmer: 0 }) as StyledEl;
+    const st = (n: StyledEl) => (n.props.style ?? {}) as Record<string, unknown>;
+    const [padY] = String(st(root).padding).split(' ').map(px);
+    const text = walk(root).find((n) => n.props.lang !== undefined)!;
+    const clip = walk(root).find((n) => Array.isArray(n.props.children) ? false : n.props.children === text)!;
+    expect(st(text).WebkitLineClamp).toBe(lines);
+    // the clip box's margins and the text's trim cancel (R8's HEADROOM / TRIM), so the box is the lines
+    expect(px(st(clip).paddingTop) + px(st(clip).marginTop) + px(st(clip).marginBottom) + px(st(text).marginBottom)).toBe(0);
+    return 2 * padY! + lines * px(st(text).lineHeight);
+  };
+  it('a bubble is 43 px for one line and 62 px for two (the render measured the same)', () => {
+    expect([bubbleH('ai', 1), bubbleH('self', 1), bubbleH('self', 2)]).toEqual([43, 43, 62]);
+  });
+  it('300 × 150, no head row: the 2-line request + the rule\'s gap + the 1-line reply fit; 335 × 206 with the head row too', () => {
+    const gap = Number(/In 300 × 150 the two bubbles sit in one `div` \([^)]*`gap: (\d+)`\)/.exec(rule)![1]);
+    expect(gap).toBe(4);
+    const small = 2 * FOCUS_PADDING + bubbleH('self', 2) + gap + bubbleH('ai', 1);
+    expect(small).toBe(149);
+    expect(small).toBeLessThanOrEqual(150);
+    const cardGap = px(((FocusCard({ ai: true, width: 335, height: 206 }) as StyledEl).props.style as Record<string, unknown>).gap);
+    const big = 2 * FOCUS_PADDING + 36 + cardGap + bubbleH('self', 2) + cardGap + bubbleH('ai', 1);
+    expect(big).toBe(205);
+    expect(big).toBeLessThanOrEqual(206);
+    // not vacuous: the card's own gap between the bubbles would not fit the small card
+    expect(2 * FOCUS_PADDING + bubbleH('self', 2) + cardGap + bubbleH('ai', 1)).toBeGreaterThan(150);
   });
 });
