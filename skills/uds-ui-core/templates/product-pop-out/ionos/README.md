@@ -159,7 +159,8 @@ its width is the slot's, its height the content's up to the slot's (`FocusCard`'
 clipped), and it is centred vertically on its slot. The focus slot is the slot box, flex-centred, with no entrance; it
 holds ONE box that hugs the card, and everything attached to the card lives in that box in the card's own px, so it
 follows the card's real box without measuring the DOM: the card with its entrance, the result card (the arrangement's
-offset from the card's bottom-left, its own entrance), the badge (its top-right corner, −20/−20, its own entrance),
+horizontal offset from the card's left edge; it overlaps the card's real bottom edge by the arrangement's amount, at
+most the card's padding of 20, so never its content; its own entrance), the badge (its top-right corner, −20/−20, its own entrance),
 the overlay and the cursor. `focusOverlay` (Task 9h H2) draws over the card in its px (its box: the slot's width × max
 height), NOT inside the card's clip, with the card's entrance, above the card, the result and the badge and below the
 cursor: menus, select options and suggestion lists (`MenuList`) go there and may pass the card's edge (inside the board).

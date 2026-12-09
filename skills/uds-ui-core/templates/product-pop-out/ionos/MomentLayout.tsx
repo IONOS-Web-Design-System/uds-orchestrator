@@ -14,6 +14,7 @@ import { PromptWindow } from '../PromptWindow';
 import { MomentCursor } from './MomentCursor';
 import type { CursorPoint } from './momentCursorMotion';
 import { momentPlacement, type MomentKind, type Rect } from './momentGeometry';
+import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
 import { MOMENT_WINDOW_INSET, WindowInset } from './windowInset';
 
@@ -137,6 +138,10 @@ const attached = (at: CSSProperties, entrance: Entrance, zIndex: number): CSSPro
 const box = (r: Rect): MomentBox => ({ w: r.w, h: r.h });
 /** The cursor's layer is the hugging box: the card's top-left is its origin. */
 const CARD_ORIGIN = Object.freeze({ x: 0, y: 0 });
+/** The result card's top relative to the card's real bottom edge: the arrangement's (−23/−24 on the boards), but never
+ *  higher than the card's padding (FocusCard's 20), so on a hugging card it overlaps the padding, never the content
+ *  (Task 9h, controller ruling on concern 1). */
+const resultOverlap = (f: Rect, r: Rect) => Math.max(r.y - (f.y + f.h), -FOCUS_PADDING);
 
 /** The first `share` of the text, by characters (a pair outside the BMP is never split). */
 const typedText = (text: string, share: number) => {
@@ -196,11 +201,12 @@ export function MomentLayout({
           <div style={focusSlot(a.focus)}>
             <div style={hugging(a.focus)}>
               <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>{focus(box(a.focus))}</div>
-              {/* The result card overlaps the card's real lower edge (the arrangement's offset from its bottom-left) and
-                  the badge sits on its real top-right corner: neither without the card. */}
+              {/* The result card overlaps the card's real lower edge (the arrangement's horizontal offset; its overlap capped
+                  at the card's padding, so it never covers content) and the badge sits on its real top-right corner:
+                  neither without the card. */}
               {a.result && result ? (
                 <div style={attached({
-                  left: a.result.x - a.focus.x, bottom: a.focus.y + a.focus.h - (a.result.y + a.result.h),
+                  left: a.result.x - a.focus.x, bottom: -(a.result.h + resultOverlap(a.focus, a.result)),
                   width: a.result.w, height: a.result.h,
                 }, e.result, 3)}>{result(box(a.result))}</div>
               ) : null}

@@ -24,7 +24,7 @@ import { MOMENT_ARRANGEMENTS, PHONE_ASPECT, momentPlacement, type MomentKind, ty
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
 import { WindowInset } from '../../ionos/windowInset';
-import { FocusCard } from '../../ionos/FocusCard';
+import { FOCUS_PADDING, FocusCard } from '../../ionos/FocusCard';
 import { MomentCursor } from '../../ionos/MomentCursor';
 import { kids, walk, type StyledEl } from './helpers';
 
@@ -54,6 +54,10 @@ const slotOf = (root: StyledEl) => kids(board(root))[1]!;
 const hugOf = (root: StyledEl) => { const k = kids(slotOf(root)); expect(k).toHaveLength(1); return k[0]!; };
 /** Where a piece attached to the card sits in the hugging box (card px): the arrangement's offset from the card. */
 const fromCard = (f: Rect, r: Rect) => ({ left: r.x - f.x, top: r.y - f.y });
+/** Task 9h fix (controller ruling on concern 1): the result card's CSS `bottom` in the hugging box. Its top sits the
+ *  table's distance from the card's bottom, but never higher than the card's bottom minus FOCUS_PADDING (20): it may
+ *  overlap the card's padding, never its content. */
+const resultBottom = (f: Rect, r: Rect) => -(r.h + Math.max(r.y - (f.y + f.h), -FOCUS_PADDING));
 
 beforeEach(() => Object.assign(clock, { frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 960 }));
 
@@ -103,7 +107,7 @@ describe('MomentLayout: slots', () => {
       expect(style(slotOf(root))).toMatchObject(at(a.focus!));
       if (a.result) {
         expect(style(wrapperOf(root, 'result')!)).toMatchObject({
-          position: 'absolute', left: a.result.x - a.focus!.x, bottom: a.focus!.y + a.focus!.h - a.result.y - a.result.h,
+          position: 'absolute', left: a.result.x - a.focus!.x, bottom: resultBottom(a.focus!, a.result),
           width: a.result.w, height: a.result.h,
         });
       } else expect(wrapperOf(root, 'result')).toBeUndefined(); // no result box on this layout
@@ -572,12 +576,34 @@ describe('MomentLayout: the focused card hugs its content (Task 9h H1)', () => {
       const r = a.result;
       const result = wrapperOf(root, 'result')!;
       expect(inBox).toContain(result);
-      // the arrangement's offset from the card's bottom-left: left from its left edge, bottom from its bottom edge
+      // the table's horizontal offset from the card's left edge; vertically it overlaps the card's real bottom edge by
+      // the table's amount, at most the card's padding (20)
       expect(style(result), k).toEqual({
-        position: 'absolute', left: r.x - f.x, bottom: f.y + f.h - (r.y + r.h), width: r.w, height: r.h, zIndex: 3,
+        position: 'absolute', left: r.x - f.x, bottom: resultBottom(f, r), width: r.w, height: r.h, zIndex: 3,
         opacity: 1, transform: 'translateY(0px) scale(1)',
       });
     });
+  });
+
+  // Task 9h fix (controller ruling on concern 1; t-hug.png showed the result card over the press button and the second
+  // tick row): the table overlaps the card by 23–24 px, the card's bottom padding is 20, so on a hugging card the table's
+  // offset reached 3–4 px into the content. The overlap is capped at the padding: the result's top is never higher
+  // than the card's real bottom minus 20, whatever the card's height.
+  test('the result card overlaps the card\'s padding at most, never its content', () => {
+    let capped = 0;
+    eachArrangement((k, a) => {
+      if (!a.result) return;
+      clock.frame = 149;
+      const f = a.focus!, r = a.result;
+      const s = style(wrapperOf(tree(full(k)), 'result')!);
+      // in the hugging box of height H the result's top is H − bottom − r.h; the card's content ends at H − 20
+      const topFromCardBottom = -(s.bottom as number) - r.h;
+      expect(topFromCardBottom, k).toBeGreaterThanOrEqual(-FOCUS_PADDING);
+      expect(topFromCardBottom, k).toBe(Math.max(r.y - (f.y + f.h), -FOCUS_PADDING));
+      expect(s.left, k).toBe(r.x - f.x); // the table's horizontal offset
+      if (r.y - (f.y + f.h) < -FOCUS_PADDING) capped++;
+    });
+    expect(capped).toBeGreaterThan(0); // the table does overlap by more than the padding: the cap is not vacuous
   });
 
   test('the badge and the result card keep their own entrances, the card its own', () => {

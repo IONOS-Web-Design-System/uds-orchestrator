@@ -22,6 +22,7 @@ vi.mock('remotion', async (importOriginal) => ({
 
 import { Img } from 'remotion';
 import { MomentLayout, momentEntrance } from '../../ionos/MomentLayout';
+import { FOCUS_PADDING } from '../../ionos/FocusCard';
 import { MomentCursor, useMomentCursor } from '../../ionos/MomentCursor';
 import {
   CURSOR, CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, cursorTimeline, type CursorPoint,
@@ -87,8 +88,10 @@ describe('MomentLayout without a cursor', () => {
   // H1 move alone, byte for byte: the prompt layout and the cases without a focus are unchanged; elsewhere the canvas,
   // the board and the context slot are unchanged, the focus slot keeps its box but loses its entrance and gains the
   // flex centring, the box that hugs the card (the slot's width, its height as a maximum) holds the card with the old
-  // slot's entrance verbatim, and the result card moves into it with its old entrance verbatim, offset from the card's
-  // bottom-left as the arrangement table placed it. No other byte differs (H2's overlay is absent here).
+  // slot's entrance verbatim, and the result card moves into it with its old entrance verbatim, at the arrangement
+  // table's horizontal offset from the card's left edge and overlapping its bottom edge by the table's amount capped at
+  // the card's padding (20; the table's 23–24 px would cover content on a hugging card). No other byte differs (H2's
+  // overlay is absent here).
   test('the markup is the round-1 layout with the focus slot hugging, and nothing else (160 cases)', () => {
     const cases = MOMENT_LAYOUT_CASES();
     expect(cases).toHaveLength(Object.keys(PRE).length);
@@ -108,7 +111,10 @@ describe('MomentLayout without a cursor', () => {
       let attached = '';
       if (resultSlot) {
         const r = slotParts(resultSlot);
-        attached = `<div style="position:absolute;left:${px(r.x - f.x)};bottom:${px(f.y + f.h - (r.y + r.h))};width:${r.w}px;height:${r.h}px;z-index:${r.z};${r.entrance}">${r.inner}</div>`;
+        // the table's horizontal offset; vertically its overlap of the card's bottom edge, capped at the card's padding
+        // (Task 9h fix, concern 1: the table's 23–24 px became 20 in every floating family)
+        const overlap = Math.max(r.y - (f.y + f.h), -FOCUS_PADDING);
+        attached = `<div style="position:absolute;left:${px(r.x - f.x)};bottom:${px(-(r.h + overlap))};width:${r.w}px;height:${r.h}px;z-index:${r.z};${r.entrance}">${r.inner}</div>`;
       }
       const head = old.slice(0, old.indexOf('>', boardAt) + 1);
       const expected = `${head}${context}`
