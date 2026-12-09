@@ -23,7 +23,7 @@ import {
 import { MOMENT_ARRANGEMENTS, MOMENT_SAFE_MARGIN, PHONE_ASPECT, momentPlacement, type MomentKind, type Rect } from '../../ionos/momentGeometry';
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
-import { WindowInset } from '../../ionos/windowInset';
+import { FocusLimit, MomentNeutral, WindowInset } from '../../ionos/windowInset';
 import { FOCUS_PADDING, FocusCard } from '../../ionos/FocusCard';
 import { MomentCursor } from '../../ionos/MomentCursor';
 import { kids, resolveFlex, walk, type StyledEl } from './helpers';
@@ -43,11 +43,13 @@ const tree = (p: Props) => MomentLayout(p) as StyledEl;
 const html = (p: Props) => renderToStaticMarkup(createElement(MomentLayout, { ...p, badgeSrc: undefined }));
 /** The board div: the root's only child. */
 const board = (root: StyledEl) => kids(root)[0]!;
-/** The slot wrapper holding the element `<i id>` (the context slot's content sits inside the window-inset provider). */
+/** The slot wrapper holding the element `<i id>` (the context slot's content sits inside the window-inset provider and,
+ *  Task 9j fix, the neutral-placeholder provider; both render no markup). */
+const PROVIDERS: unknown[] = [WindowInset.Provider, MomentNeutral.Provider, FocusLimit.Provider];
 const holds = (n: StyledEl, id: string): boolean =>
-  kids(n).some((k) => (k.type === 'i' && k.props.id === id) || (k.type === WindowInset.Provider && holds(k, id)));
+  kids(n).some((k) => (k.type === 'i' && k.props.id === id) || (PROVIDERS.includes(k.type) && holds(k, id)));
 const wrapperOf = (root: StyledEl, id: string) =>
-  walk(root).find((n) => n.type !== WindowInset.Provider && holds(n, id));
+  walk(root).find((n) => !PROVIDERS.includes(n.type) && holds(n, id));
 const at = (r: Rect) => ({ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h });
 /** Task 9h H1 / 9j J1: the focus band (the board's second child) and the box in it that hugs the card, between the band's
  *  two spacers. */
@@ -123,9 +125,9 @@ describe('MomentLayout: slots', () => {
     const seen: Record<string, MomentBox> = {};
     const spy = (k: string) => (b: MomentBox) => { seen[k] = b; return null; };
     tree({ layout: 'floating', context: spy('context'), focus: spy('focus'), result: spy('result'), marker: 'none' });
-    // Task 9j J1: the focus box is the slot's width and the band's height (the most the card can grow): the 360 board
-    // less 16 + 16 and the result card's 34 px hang (54 − its 20 px overlap) = 294
-    expect(seen).toEqual({ context: { w: 220, h: 92 }, focus: { w: 300, h: 294 }, result: { w: 272, h: 54 } });
+    // Task 9j fix (controller ruling on concern 4): the focus box stays the slot's design box; the card's limit (the band)
+    // reaches FocusCard through a context
+    expect(seen).toEqual({ context: { w: 220, h: 92 }, focus: { w: 300, h: 150 }, result: { w: 272, h: 54 } });
   });
 
   test('each slot wrapper is absolutely placed at its arrangement rect, at the box size', () => {
@@ -151,13 +153,13 @@ describe('MomentLayout: slots', () => {
     tree({ layout: 'phone', context: (b) => { seen.context = b; return null; }, focus: (b) => { seen.focus = b; return null; }, marker: 'none' });
     expect(seen.context).toEqual({ w: 154, h: 315 });
     expect(seen.context!.w).toBe(Math.round(315 * PHONE_ASPECT));
-    expect(seen.focus).toEqual({ w: 300, h: 405 - 2 * MARGIN }); // Task 9j J1: the band (no badge, no result)
+    expect(seen.focus).toEqual({ w: 300, h: 150 }); // the slot's design box (Task 9j fix: not the band)
   });
 
-  test('the frame layout: frame 240×174 behind, focus 335 wide (its slot 206 high)', () => {
+  test('the frame layout: frame 240×174 behind, focus 335×206', () => {
     const seen: Record<string, MomentBox> = {};
     tree({ layout: 'frame', context: (b) => { seen.context = b; return null; }, focus: (b) => { seen.focus = b; return null; }, marker: 'none' });
-    expect(seen).toEqual({ context: { w: 240, h: 174 }, focus: { w: 335, h: 405 - 2 * MARGIN } }); // Task 9j J1: the band
+    expect(seen).toEqual({ context: { w: 240, h: 174 }, focus: { w: 335, h: 206 } }); // the slot's design box (Task 9j fix)
   });
 
   test('z-order: context, focus, result, badge, in that order, each above the last', () => {
@@ -567,6 +569,8 @@ describe('MomentLayout: the focused card fits its content (Task 9h H1, 9j J1)', 
   // to the band's edges, they grow equally (a shorter card centred on its slot, as 9h) and shrink by equal amounts (their
   // shrink factors are each other's bases), so a taller card grows evenly about the slot until one side meets the band's
   // edge, which then holds it. Only content taller than the band clips (the hugging box's and FocusCard's max-height).
+  // Task 9j fix (controller ruling on concern 4): the focus and overlay boxes stay the slot's design box (`b.h` = the
+  // slot's height); the band's height reaches FocusCard through MomentLayout's `FocusLimit` context.
   const VARIANTS: Array<[string, Partial<Props>, boolean, boolean]> = [
     ['badge + result', {}, true, true], ['no badge', { marker: 'none' }, false, true],
     ['no result', { result: undefined }, true, false], ['neither', { marker: 'none', result: undefined }, false, false],
@@ -612,7 +616,11 @@ describe('MomentLayout: the focused card fits its content (Task 9h H1, 9j J1)', 
         expect(style(card), name).toEqual({
           position: 'relative', zIndex: 2, opacity: e.opacity, transform: `translateY(${e.translateY}px) scale(${e.scale})`,
         });
-        expect(kids(card)[0]!.props.id).toBe('focus');
+        // Task 9j fix: the card's content sits in the FocusLimit provider, its value the band's height
+        const limit = kids(card)[0]!;
+        expect(limit.type, name).toBe(FocusLimit.Provider);
+        expect(limit.props.value, name).toBe(band.h);
+        expect(kids(limit)[0]!.props.id).toBe('focus');
       }
     });
   });
@@ -676,25 +684,42 @@ describe('MomentLayout: the focused card fits its content (Task 9h H1, 9j J1)', 
     });
   });
 
-  test('content taller than the band clips at it: the card fills the band, FocusCard gets the band as its height', () => {
+  test('content taller than the band clips at it: the card fills the band', () => {
     eachBand((k, a, extra, band, name) => {
-      let seen: MomentBox | undefined;
-      const root = tree(full(k, { ...extra, focus: (b) => { seen = b; return tag('focus')(); } }));
-      expect(seen, name).toEqual({ w: a.focus!.w, h: band.h });
+      const root = tree(full(k, extra));
       for (const over of [1, 30, 400]) {
         const p = placed(root, band.h + over);
         expect([p.top, p.h], name).toEqual([band.top, band.h]);
       }
-      const card = FocusCard({ ai: true, width: seen!.w, height: seen!.h }) as StyledEl;
-      expect(style(card), name).toMatchObject({ maxHeight: band.h, overflow: 'hidden' });
     });
   });
 
-  test('the focus callback gets the slot\'s width and the band\'s height (the most the card can grow)', () => {
+  // Task 9j fix (controller ruling on concern 4): `b.h` keeps its meaning, the slot's height; a FocusCard drawn with
+  // `height={b.h}` inside MomentLayout grows past it to the band (MomentLayout's `FocusLimit` context), clipping only
+  // there; outside MomentLayout it clips at `height`, exactly as before 9j.
+  test('b.h is the slot\'s height; inside MomentLayout a FocusCard with height={b.h} grows to the band, outside it clips at height', () => {
+    eachBand((k, a, extra, _band, name) => {
+      // `html` draws no badge (remotion's Img needs a composition), so the band is the badge-less one
+      const band = bandOf(a, false, !('result' in extra));
+      let seen: MomentBox | undefined;
+      const markup = html(full(k, {
+        ...extra,
+        focus: (b) => { seen = b; return createElement(FocusCard, { ai: false, width: b.w, height: b.h }, createElement('div', { id: 'rows' })); },
+      }));
+      expect(seen, name).toEqual({ w: a.focus!.w, h: a.focus!.h });
+      const card = /<div style="(position:relative;width:\d+px;max-height:[^"]*overflow:hidden[^"]*)">/.exec(markup)?.[1] ?? '';
+      expect(card, name).toContain(`max-height:${band.h}px`);
+      expect(band.h, name).toBeGreaterThan(a.focus!.h); // past the slot: the card may grow
+      const alone = renderToStaticMarkup(createElement(FocusCard, { ai: false, width: a.focus!.w, height: a.focus!.h }));
+      expect(alone, name).toContain(`max-height:${a.focus!.h}px`);
+    });
+  });
+
+  test('the focus callback gets the slot\'s design box (its width and height), as before 9j', () => {
     eachArrangement((k, a) => {
       let seen: MomentBox | undefined;
       tree({ layout: k, context: tag('context'), focus: (b) => { seen = b; return null; }, marker: 'none' });
-      expect(seen, k).toEqual({ w: a.focus!.w, h: bandOf(a, false, false).h });
+      expect(seen, k).toEqual({ w: a.focus!.w, h: a.focus!.h });
     });
   });
 
@@ -772,13 +797,13 @@ describe('MomentLayout: focusOverlay (Task 9h H2)', () => {
   const menu = () => createElement('b', { id: 'menu' });
   const overlayOf = (root: StyledEl) => kids(hugOf(root)).find((n) => kids(n).some((k) => k.type === 'b'));
 
-  // Task 9j J1: the focus callback's box (the slot's width × the band's height, the most the card can grow)
-  test('the callback gets the focus box (the slot\'s width × the band\'s height)', () => {
+  // Task 9j fix (controller ruling on concern 4): the slot's box again, 9h H2's definition
+  test('the callback gets the card slot\'s box (width × the slot\'s height)', () => {
     for (const k of ['floating', 'frame', 'phone'] as const) {
       let seen: MomentBox | undefined;
       tree(full(k, { focusOverlay: (b) => { seen = b; return menu(); } }));
       const a = momentPlacement(k, clock.width, clock.height).arrangement;
-      expect(seen, k).toEqual({ w: a.focus!.w, h: bandOf(a, true, true).h });
+      expect(seen, k).toEqual({ w: a.focus!.w, h: a.focus!.h });
     }
   });
 
@@ -797,7 +822,7 @@ describe('MomentLayout: focusOverlay (Task 9h H2)', () => {
         expect(walk(card).some((n) => n.type === 'b')).toBe(false);
         const e = momentEntrance(k, f, 150).focus;
         expect(style(overlay), `${k}@${f}`).toEqual({
-          position: 'absolute', left: 0, top: 0, width: a.focus!.w, height: bandOf(a, true, true).h, zIndex: 5,
+          position: 'absolute', left: 0, top: 0, width: a.focus!.w, height: a.focus!.h, zIndex: 5,
           opacity: e.opacity, transform: `translateY(${e.translateY}px) scale(${e.scale})`,
         });
         // above the card, the result and the badge; below the cursor, which closes the box

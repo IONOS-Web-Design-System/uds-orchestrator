@@ -17,7 +17,7 @@ import type { CursorPoint, CursorRest } from './momentCursorMotion';
 import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
-import { MOMENT_WINDOW_INSET, WindowInset } from './windowInset';
+import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, WindowInset } from './windowInset';
 
 /** The boards' navy: the canvas of every opaque IONOS large low render. */
 export const MOMENT_CANVAS = '#0B2A63';
@@ -133,8 +133,10 @@ const slot = (rect: Rect, entrance: Entrance, zIndex: number): CSSProperties => 
  * shrink factors (factor × base) are equal and a taller card takes the same amount from each: it grows evenly about the
  * slot's centre. A spacer that reaches 0 is frozen there by the flexbox algorithm (its min-height) and the other gives
  * the rest, so the card slides along the band's edge and never leaves the band: its top is clamp(band top, slot's centred
- * top, band bottom − its height). The hugging box never shrinks and stops at the band's height, as `FocusCard` does
- * (the focus box's height is the band's): only content taller than the whole band clips.
+ * top, band bottom − its height). The hugging box never shrinks and stops at the band's height, as `FocusCard` does:
+ * the focus and overlay callbacks get the slot's design box (`b.h` = the slot's height, a composition's proportions stay
+ * sane), and the band's height reaches `FocusCard` through the `FocusLimit` context, so only content taller than the whole
+ * band clips (9j fix, controller ruling on concern 4).
  */
 const focusArea = (r: Rect, band: MomentFocusBand): CSSProperties => ({
   position: 'absolute', left: r.x, top: band.top, width: r.w, height: band.bottom - band.top, zIndex: 2,
@@ -186,11 +188,11 @@ export function MomentLayout({
 }: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
-  /** The focused card (a `FocusCard`): its box is the slot's width and the most it can grow (the band's height); the card
-   *  fits its content, centred on its slot, and a taller card grows about it within the band. */
+  /** The focused card (a `FocusCard`): its box is the slot's (width × height); the card fits its content, centred on its
+   *  slot, and a taller card grows past it within the band (`FocusCard` reads the band's height from `FocusLimit`). */
   focus?: (box: MomentBox) => ReactNode;
-  /** Drawn over the focused card in its px (top-left = the card's; the box: the focus box), NOT clipped by it, with its
-   *  entrance, above it and below the cursor: a `MenuList` (menu, select options, suggestions) placed at its field's or
+  /** Drawn over the focused card in its px (top-left = the card's; the box: the slot's width × height), NOT clipped by
+   *  it, with its entrance, above it and below the cursor: a `MenuList` (menu, select options, suggestions) placed at its field's or
    *  button's edge, free to pass the card's edge (inside the board). Needs a `focus`; ignored on `prompt`. */
   focusOverlay?: (box: MomentBox) => ReactNode;
   result?: (box: MomentBox) => ReactNode;
@@ -223,7 +225,7 @@ export function MomentLayout({
   const u = f && band ? f.y - band.top : 0;
   const d = f && band ? band.bottom - (f.y + f.h) : 0;
   const [shrinkAbove, shrinkBelow] = u > 0 && d > 0 ? [d, u] : [1, 1];
-  const focusBox = f && band ? { w: f.w, h: band.bottom - band.top } : undefined;
+  const focusMax = band ? band.bottom - band.top : undefined;
   return (
     <div style={{
       position: 'absolute', left: 0, top: 0, width, height, background: transparent ? 'transparent' : MOMENT_CANVAS,
@@ -234,15 +236,20 @@ export function MomentLayout({
         position: 'absolute', left: offsetX, top: offsetY, width: a.board.w, height: a.board.h,
         transform: `scale(${scale})`, transformOrigin: '0 0', ...(exit === null ? {} : { opacity: exit }),
       }}>
-        {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7). */}
+        {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7); a window's
+            placeholders there are neutral grey (Task 9j fix, `MomentNeutral`). */}
         <div style={slot(a.context, e.context, 1)}>
-          <WindowInset.Provider value={MOMENT_WINDOW_INSET}>{context(box(a.context))}</WindowInset.Provider>
+          <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
+            <MomentNeutral.Provider value>{context(box(a.context))}</MomentNeutral.Provider>
+          </WindowInset.Provider>
         </div>
-        {f && band && focusBox && focus ? (
+        {f && band && focusMax !== undefined && focus ? (
           <div style={focusArea(f, band)}>
             <div style={spacer(u, shrinkAbove)} />
             <div style={hugging(f, band)}>
-              <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>{focus(focusBox)}</div>
+              <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>
+                <FocusLimit.Provider value={focusMax}>{focus(box(f))}</FocusLimit.Provider>
+              </div>
               {/* The result card overlaps the card's real lower edge (the arrangement's horizontal offset; its overlap capped
                   at the card's padding, so it never covers content) and the badge sits on its real top-right corner:
                   neither without the card. */}
@@ -265,8 +272,8 @@ export function MomentLayout({
               {/* H2: menus, option and suggestion lists over the card, outside its clip (they may pass its edge), with the
                   card's entrance; above the card, the result and the badge, below the cursor. */}
               {focusOverlay ? (
-                <div style={attached({ left: 0, top: 0, width: focusBox.w, height: focusBox.h }, e.focus, 5)}>
-                  {focusOverlay(focusBox)}
+                <div style={attached({ left: 0, top: 0, width: f.w, height: f.h }, e.focus, 5)}>
+                  {focusOverlay(box(f))}
                 </div>
               ) : null}
               {/* The cursor closes the box (above every card, inside the loop's fade), in the card's px. Its clamp takes
@@ -275,7 +282,7 @@ export function MomentLayout({
                   learns the result's horizontal extent, so its rest keeps off the outcome's title. */}
               {cursor ? (
                 <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
-                  focus={{ x: f.x, y: band.top, w: f.w, h: focusBox.h, slack: f.y + f.h / 2 - band.top }}
+                  focus={{ x: f.x, y: band.top, w: f.w, h: focusMax, slack: f.y + f.h / 2 - band.top }}
                   origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still}
                   {...(withResult && a.result ? { result: { x: a.result.x - f.x, w: a.result.w } } : {})}
                   {...(cursor.rest ? { rest: cursor.rest } : {})} />

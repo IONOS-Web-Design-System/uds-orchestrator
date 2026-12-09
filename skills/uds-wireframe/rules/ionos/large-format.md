@@ -78,8 +78,8 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
   full-width content runs edge to edge (`Bleed`).
 - `FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block,
-  within the canvas (`height={b.h}` is the most it can grow; MomentLayout keeps it on its slot).
-  Inside, in this order:
+  past `height={b.h}` (the slot's) within the canvas; MomentLayout keeps it on its slot. Inside, in
+  this order:
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;

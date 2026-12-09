@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
-import { BleedInset, useBleedInset, useWindowInset } from './windowInset';
+import { BleedInset, useBleedInset, useMomentNeutral, useWindowInset } from './windowInset';
 import {
   ACCENT, BUTTON_BLUE, FONT_FAMILY, IONOS_FLOAT_SHADOW, RADIUS_WINDOW, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
   TEXT_DISABLED,
@@ -183,6 +183,8 @@ export function AppWindow({ productName, width, height, device = false, layout, 
 }) {
   // MomentLayout's context slot: the sheet's plain window insets its body (T12 F7); 0 everywhere else.
   const inset = useWindowInset();
+  // Task 9j fix (concern 5): in a MomentLayout board the device layouts' placeholders are the skeleton's grey (J3).
+  const neutral = useMomentNeutral();
   const outer = useBleedInset();
   // The body provides `BleedInset` = the inset it applies (the sheet's plain body: `inset`; every other body: none, 0)
   // whenever that is > 0 or an enclosing card/window handed down a non-zero value; else the tree is untouched.
@@ -216,7 +218,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
   // bubbles above them; what does not fit runs off at the top under the bar.
   // R21d: `list` and `dashboard` fill by construction (`space`: the screen in its own units, for the fillers' count and
   // the grid's shape), as a chat's history does: the given children first, plain skeleton after them.
-  const body = (bottom: number, cut: { anchor: number; fillers: number } | undefined, space: Space) => (
+  const body = (bottom: number, cut: { anchor: number; fillers: number } | undefined, given: Space, space: Space = neutral ? { ...given, tint: SKELETON } : given) => (
     <div style={{
       flex: '1 1 0', minHeight: 0, position: 'relative', overflow: 'hidden',
       backgroundColor: layout === 'dashboard' ? SURFACE_SUBTLE : SURFACE_BASE,
@@ -390,8 +392,11 @@ function fillers(n: number, next: unknown) {
   });
 }
 
-/** The screen a body fills, in its own units (points in a device viewport, px in the floating window). */
-type Space = { width: number; height: number; tablet: boolean; low: boolean };
+/** The screen a body fills, in its own units (points in a device viewport, px in the floating window). `tint` (Task 9j
+ *  fix, concern 5): the placeholders' tint, the skeleton grey in a MomentLayout board; absent, `surface/subtlest` as
+ *  before. */
+type Space = { width: number; height: number; tablet: boolean; low: boolean; tint?: string };
+const tintOf = (space: Space) => space.tint ?? SURFACE_SUBTLEST;
 /** The IONOS list row (the gallery's Anrufe / Posteingang rows): 72 pt on a phone, 76 on an iPad. */
 const ROW = { phone: { h: 72, padX: 16, gap: 12 }, tablet: { h: 76, padX: 24, gap: 16 }, disc: 44 } as const;
 const ROW_BARS = [['62%', '44%', 40], ['48%', '70%', 32], ['70%', '52%', 44], ['56%', '38%', 36], ['44%', '60%', 40]] as const;
@@ -409,7 +414,7 @@ function rowFillersLow(space: Space) {
           height: 48, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px',
           borderRadius: 12, backgroundColor: SURFACE_SUBTLE,
         }}>
-          <div style={{ width: 24, height: 24, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          <div style={{ width: 24, height: 24, borderRadius: '50%', backgroundColor: tintOf(space), flexShrink: 0 }} />
           <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ width: title, height: 8, borderRadius: 999, backgroundColor: SKELETON }} />
             <div style={{ width: line, height: 8, borderRadius: 999, backgroundColor: SKELETON }} />
@@ -432,10 +437,10 @@ function rowFillers(space: Space) {
         height: r.h, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: r.gap,
         padding: `0 ${r.padX}px`, backgroundColor: SURFACE_BASE,
       }}>
-        <div style={{ width: ROW.disc, height: ROW.disc, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+        <div style={{ width: ROW.disc, height: ROW.disc, borderRadius: '50%', backgroundColor: tintOf(space), flexShrink: 0 }} />
         <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ width: title, height: 10, borderRadius: 999, backgroundColor: SKELETON }} />
-          <div style={{ width: line, height: 8, borderRadius: 999, backgroundColor: SURFACE_SUBTLEST }} />
+          <div style={{ width: line, height: 8, borderRadius: 999, backgroundColor: tintOf(space) }} />
         </div>
         <div style={{ width: meta, height: 8, borderRadius: 999, backgroundColor: SKELETON, flexShrink: 0 }} />
       </div>
@@ -615,11 +620,11 @@ function statFiller(i: number, space: Space) {
     return (
       <div data-filler="stat" style={{ ...card, borderRadius: 12, padding: 12, gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          <div style={{ width: 20, height: 20, borderRadius: '50%', backgroundColor: tintOf(space), flexShrink: 0 }} />
           {skel(['50%', '42%', '56%'][i % 3]!, 8)}
         </div>
         {skel(['64%', '54%', '70%'][i % 3]!, 12)}
-        {skel('36%', 6, SURFACE_SUBTLEST)}
+        {skel('36%', 6, tintOf(space))}
       </div>
     );
   }
@@ -627,7 +632,7 @@ function statFiller(i: number, space: Space) {
     <div data-filler="stat" style={{ ...card, padding: space.tablet ? 20 : 16, gap: 12 }}>
       {skel(['55%', '45%', '60%', '50%'][i % 4]!, 8)}
       {skel(['70%', '58%', '64%', '52%'][i % 4]!, 22)}
-      {skel('34%', 8, SURFACE_SUBTLEST)}
+      {skel('34%', 8, tintOf(space))}
     </div>
   );
 }
@@ -639,7 +644,7 @@ function chartFiller(space: Space) {
       {skel(space.low ? '35%' : '30%', space.low ? 8 : 10)}
       <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', alignItems: 'flex-end', gap: space.low ? 8 : 10 }}>
         {heights.map((h, i) => (
-          <div key={i} style={{ flex: '1 1 0', height: `${h}%`, borderRadius: space.low ? 4 : 6, backgroundColor: i % 3 === 2 ? SKELETON : SURFACE_SUBTLEST }} />
+          <div key={i} style={{ flex: '1 1 0', height: `${h}%`, borderRadius: space.low ? 4 : 6, backgroundColor: i % 3 === 2 ? SKELETON : tintOf(space) }} />
         ))}
       </div>
     </div>
@@ -654,7 +659,7 @@ function sideFiller(space: Space) {
         {skel('45%', 8)}
         {Array.from({ length: n }, (_, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <div style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+            <div style={{ width: 16, height: 16, borderRadius: '50%', backgroundColor: tintOf(space), flexShrink: 0 }} />
             {skel(['72%', '58%', '66%', '50%'][i % 4]!, 6)}
           </div>
         ))}
@@ -667,10 +672,10 @@ function sideFiller(space: Space) {
       {skel('40%', 10)}
       {Array.from({ length: n }, (_, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: SURFACE_SUBTLEST, flexShrink: 0 }} />
+          <div style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: tintOf(space), flexShrink: 0 }} />
           <div style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
             {skel(['78%', '64%', '70%', '58%'][i % 4]!, 8)}
-            {skel(['50%', '42%', '56%', '38%'][i % 4]!, 6, SURFACE_SUBTLEST)}
+            {skel(['50%', '42%', '56%', '38%'][i % 4]!, 6, tintOf(space))}
           </div>
         </div>
       ))}

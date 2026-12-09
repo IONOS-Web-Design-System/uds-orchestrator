@@ -19,3 +19,21 @@ export const useWindowInset = (): number => useContext(WindowInset);
 export const BleedInset = createContext(0);
 /** The padding of the card or window this is called from (see `BleedInset`). */
 export const useBleedInset = (): number => useContext(BleedInset);
+
+/**
+ * Task 9j fix (controller ruling on concern 4): the most a `FocusCard` may grow, board px. `MomentLayout` provides its
+ * focus band's height around the focus slot, so a card drawn with `height={b.h}` (the slot's) grows past it within the
+ * canvas; everywhere else `undefined`, and `height` is the card's maximum exactly as before.
+ */
+export const FocusLimit = createContext<number | undefined>(undefined);
+/** The focus band's height when called inside MomentLayout's focus slot, else `undefined`. */
+export const useFocusLimit = (): number | undefined => useContext(FocusLimit);
+
+/**
+ * Task 9j fix (controller ruling on concern 5): inside `MomentLayout` (IONOS large) the window pieces draw their abstract
+ * placeholders in the skeleton's neutral grey, as the site layouts do (J3); everywhere else `false`, every window byte
+ * for byte as before (fixture `windows-pre-t12.json`, IONOS small).
+ */
+export const MomentNeutral = createContext(false);
+/** Whether the piece this is called from sits in a MomentLayout board. */
+export const useMomentNeutral = (): boolean => useContext(MomentNeutral);

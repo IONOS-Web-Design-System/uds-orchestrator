@@ -716,7 +716,7 @@ const IONOS_LARGE_FRONTMATTER =
 // small chat card's 2-line request in a 4 px stack; measured 23,252 bytes + 500, rounded up to the next 500).
 // Task 9j (the card fits its content and grows within the canvas, every card keeps its head row, the chat's 3 + 2 lines
 // in an 8 px stack without the fit arithmetic, neutral placeholders): measured 23,246 bytes + 500 = 23,746, the same
-// bucket: 24,000 stays.
+// bucket: 24,000 stays. Its fix round (`b.h` stays the slot's; the FocusCard sentence reworded): 23,238, the same bucket.
 const IONOS_LARGE_MAX_BYTES = 24000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';

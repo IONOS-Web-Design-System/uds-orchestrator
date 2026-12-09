@@ -20,7 +20,8 @@ vi.mock('remotion', async (importOriginal) => ({
 import { BrowserWindow } from '../../ionos/BrowserWindow';
 import { AppWindow } from '../../ionos/AppWindow';
 import { MomentLayout } from '../../ionos/MomentLayout';
-import { MOMENT_WINDOW_INSET, WindowInset, useWindowInset } from '../../ionos/windowInset';
+import { MOMENT_WINDOW_INSET, WindowInset, useMomentNeutral, useWindowInset } from '../../ionos/windowInset';
+import { ACCENT, BUTTON_BLUE, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST } from '../../ionos/tokens';
 import { WINDOW_CASES } from './windowCases';
 
 const PRE = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'windows-pre-t12.json'), 'utf8')) as Record<string, string>;
@@ -52,12 +53,13 @@ describe('window inset (T12 F7)', () => {
     }
   });
 
-  it('a plain AppWindow pads its body too; a device screen (DeviceApp\'s AppWindow) does not change', () => {
+  it('a plain AppWindow pads its body too; a device screen (DeviceApp\'s AppWindow) is not padded', () => {
     const plain = bodyOf(inMoment('frame', createElement(AppWindow, { productName: 'Website-Baukasten', width: 240, height: 174 }, site)));
     expect(plain).toBe('height:144px;flex-shrink:0;position:relative;overflow:hidden;background-color:#FFFFFF;box-sizing:border-box;padding:12px');
     const device = createElement(AppWindow, { productName: 'Fotos', width: 140, height: 300, device: 'device-phone-flat-portrait', layout: 'list' }, site);
     const alone = renderToStaticMarkup(device);
-    expect(inMoment('frame', device)).toContain(alone);
+    // Task 9j fix (controller ruling on concern 5): only its placeholders' tint changes under MomentLayout (below)
+    expect(inMoment('frame', device)).toContain(alone.replaceAll(SURFACE_SUBTLEST, SKELETON));
   });
 
   it('the provider wraps the context slot only: a window anywhere else in the board is not padded', () => {
@@ -92,5 +94,49 @@ describe('the product bar never repeats the brand beside its logo, under MomentL
     for (const n of ['IONOS Webmail', 'ionos  Cloud Panel', 'IONOS']) {
       expect(name(renderToStaticMarkup(app(n))), n).toEqual([n]);
     }
+  });
+});
+
+// Task 9j fix (controller ruling on the 9j report's concern 5, t-2d.png's phone cell: the phone's own list drew light-blue
+// avatar discs): inside MomentLayout, AppWindow's device-layout placeholders (the list's and the dashboard's discs, bars
+// and chart bars, `surface/subtlest` #DBEDF8) take the skeleton's neutral grey, as the site layouts' do (J3). The switch
+// is a context MomentLayout provides (`MomentNeutral`); outside MomentLayout every window is byte for byte as before (the
+// pre-T12 fixture above, which holds the device list, dashboard and chat layouts, and IONOS small's windows).
+describe('neutral placeholders in the windows, under MomentLayout only (Task 9j fix, concern 5)', () => {
+  const inPhone = (win: ReactElement) => renderToStaticMarkup(createElement(MomentLayout, {
+    layout: 'phone', still: true, marker: 'none', context: () => win, focus: () => createElement('b'),
+  }));
+  const DEVICES = [
+    ['device-phone-flat-portrait', 154, 315], ['ipad-11', 300, 400],
+  ] as const;
+  const WINDOWS = DEVICES.flatMap(([device, width, height]) => (['list', 'dashboard', 'chat'] as const).flatMap((layout) =>
+    (['low', 'high'] as const).map((fidelity) => [`${device} ${layout} ${fidelity}`,
+      createElement(AppWindow, { productName: 'Domains', width, height, device, layout, fidelity })] as const)));
+  const fills = (html: string) => [...html.matchAll(/background(?:-color)?:(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!.toUpperCase());
+  const neutral = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) <= 2; };
+  /** The brand's chrome and controls and the surface tokens: the only fills with a hue left in a window. */
+  const KEPT = [ACCENT, BUTTON_BLUE, SURFACE_SUBTLE, SURFACE_BASE].map((c) => c.toUpperCase());
+
+  it('the context is false by default, true under MomentLayout', () => {
+    const Probe = () => createElement('b', null, String(useMomentNeutral()));
+    expect(renderToStaticMarkup(createElement(Probe))).toBe('<b>false</b>');
+    expect(inPhone(createElement(Probe))).toContain('<b>true</b>');
+  });
+
+  it('under MomentLayout every placeholder in a device layout is neutral grey; alone the same window keeps its tint', () => {
+    let tinted = 0;
+    for (const [name, win] of WINDOWS) {
+      const inside = inPhone(win);
+      const alone = renderToStaticMarkup(win);
+      // exactly the tint, nothing else: the window inside is the window alone with #DBEDF8 swapped for the grey
+      const swapped = alone.replaceAll(SURFACE_SUBTLEST, SKELETON);
+      const at = inside.indexOf(swapped);
+      expect(at, name).toBeGreaterThan(-1);
+      const window = inside.slice(at, at + swapped.length);
+      for (const f of fills(window)) expect(neutral(f) || KEPT.includes(f), `${name}: ${f}`).toBe(true);
+      expect(inside, name).not.toContain(SURFACE_SUBTLEST);
+      if (alone.includes(SURFACE_SUBTLEST)) tinted++;
+    }
+    expect(tinted).toBeGreaterThanOrEqual(6); // not vacuous: the list and dashboard layouts do draw the tint alone
   });
 });

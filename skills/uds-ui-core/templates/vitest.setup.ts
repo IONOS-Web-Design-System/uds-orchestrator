@@ -12,5 +12,8 @@ const internals = (React as unknown as Record<string, { H?: unknown } | undefine
 vi.mock('./product-pop-out/ionos/windowInset', async (importOriginal) => {
   const real = await importOriginal<typeof import('./product-pop-out/ionos/windowInset')>();
   return { ...real, useWindowInset: () => (internals?.H ? real.useWindowInset() : 0),
-    useBleedInset: () => (internals?.H ? real.useBleedInset() : 0) };
+    useBleedInset: () => (internals?.H ? real.useBleedInset() : 0),
+    // Task 9j fix: FocusCard's limit and the windows' neutral placeholders (MomentLayout's contexts), default outside
+    useFocusLimit: () => (internals?.H ? real.useFocusLimit() : undefined),
+    useMomentNeutral: () => (internals?.H ? real.useMomentNeutral() : false) };
 });

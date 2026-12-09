@@ -157,9 +157,10 @@ data-color-scheme="light"`: the pieces stay light-scheme pieces on a dark reques
 The focused card fits its content (Task 9h H1, user feedback 2026-12-09 on the lg3 e2e: a fixed card was half empty;
 Task 9j J1, on the prod replays: content was cropped): its width is the slot's, its height the content's. The slot is
 its anchor, not its maximum: the band it may fill is the board less its 16 px margin (`MOMENT_SAFE_MARGIN`), the badge's
-overhang and the result card's hang (`momentFocusBand`), and the focus box (`focus`'s and `focusOverlay`'s `b`) is the
-slot's width × the band's height, so `FocusCard`'s `height={b.h}` is the most it can grow; only content taller than the
-band clips. The focus band (the slot's x and width, the band's top and height, no entrance) is a flex column of a
+overhang and the result card's hang (`momentFocusBand`). The focus box (`focus`'s and `focusOverlay`'s `b`) stays the
+slot's design box (`b.h` = the slot's height); the band's height reaches `FocusCard` through the `FocusLimit` context
+(`windowInset.ts`) and replaces its `height` as its maximum there (9j fix), so only content taller than the band clips;
+outside MomentLayout `height` is its maximum as before. The focus band (the slot's x and width, the band's top and height, no entrance) is a flex column of a
 spacer, ONE box that hugs the card and a spacer, CSS only: the spacers' bases are the slot's distances to the band's
 edges (a slot-high card lands exactly on its slot), they grow 1 each (a shorter card is centred on its slot, exactly as
 9h's flex-centred slot) and each shrinks by the other's base, so both give up the same amount and a taller card grows
@@ -169,8 +170,8 @@ in the hugging box in the card's own px, so it
 follows the card's real box without measuring the DOM: the card with its entrance, the result card (the arrangement's
 horizontal offset from the card's left edge; it overlaps the card's real bottom edge by the arrangement's amount, at
 most the card's padding of 20, so never its content; its own entrance), the badge (its top-right corner, −20/−20, its own entrance),
-the overlay and the cursor. `focusOverlay` (Task 9h H2) draws over the card in its px (its box: the focus box),
-NOT inside the card's clip, with the card's entrance, above the card, the result and the badge and below the
+the overlay and the cursor. `focusOverlay` (Task 9h H2) draws over the card in its px (its box: the slot's width ×
+height), NOT inside the card's clip, with the card's entrance, above the card, the result and the badge and below the
 cursor: menus, select options and suggestion lists (`MenuList`) go there and may pass the card's edge (inside the board).
 The natural cursor (round 2, spec 2026-12-08 §3.1): `cursor` (`{ points, src?, size?, carry? }`, points in the focused
 card's board px with the clip fraction `at` the tip arrives and an optional `act`, `click` or `down` then `up`) is drawn
@@ -208,10 +209,13 @@ Its context slot provides `WindowInset` (`windowInset.ts`, T12 F7): a `BrowserWi
 its body's content by 12 board px (`box-sizing: border-box; padding: 12px` on the body, which keeps its height and clip,
 so bars that run out are cut at the window's bottom edge), and an `AppWindow` there draws its `productName` without a
 leading "IONOS " beside the logo (Task 9i R8: no "IONOS IONOS Webmail"). Outside the slot the context is 0 and both
-windows render byte for byte as before (`__tests__/ionos/fixtures/windows-pre-t12.json`). The template tests call the windows as plain
+windows render byte for byte as before (`__tests__/ionos/fixtures/windows-pre-t12.json`). The context slot also provides
+`MomentNeutral` (Task 9j fix): an `AppWindow`'s device layouts (list, dashboard) draw their placeholder discs and bars in
+the skeleton's grey there instead of `surface/subtlest`; outside, `false`, and the fixture holds. The template tests call the windows as plain
 functions; `vitest.setup.ts` answers the hook with the default (0) when there is no React render.
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), the slot's
-width, its height hugging its content up to its `height` (MomentLayout's band; clipping only what is taller).
+width, its height hugging its content up to its `height`, or inside MomentLayout up to the band (`FocusLimit`); it clips
+only what is taller.
 
 | Template | Props | Figma node |
 |---|---|---|
@@ -226,7 +230,7 @@ width, its height hugging its content up to its `height` (MomentLayout's band; c
 | `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market), `shimmer?` (ai; omit: dots → grow → stream; `0`: the sheet; `1`: the dots), `start?` (ai; the thinking beat's start, 0.15), `lines?` (Task 9i R9: the clamp, 1–3 lines with an ellipsis; omitted: 3, today's markup byte for byte; 43 px one line, 62 px two) | `834:19622` (self `770:9552`, ai `770:9550`) |
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
 | `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |
-| `FocusCard` | `ai`, `width`, `height` (the layout's focus box; the height a maximum, the band's: the card fits its content), `children?` | `765:6226` / `765:6210` (the focused card) |
+| `FocusCard` | `ai`, `width`, `height` (the layout's focus box, the slot's; its maximum, or inside MomentLayout the band's via `FocusLimit`: the card fits its content), `children?` | `765:6226` / `765:6210` (the focused card) |
 | `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`; the card fits its content, centred on its slot, growing within the band), `focusOverlay?` (`(box) => …`; over the card, unclipped: menus and lists), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?`, `loop?` (the board fades out over the last 12 %), `cursor?` (`{ points, src?, size?, carry?, rest? }`, the natural cursor; `rest`: where it rests, card px) | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
 | `useMomentCursor` (`MomentCursor.tsx`) | `points` (MomentLayout's `cursor.points`), `still?` → one `{ hover, press, done, travel, since }` per point (`travel` 0–1 into it, `since` frames after `done`); `MomentCursor` itself is drawn by MomentLayout only | spec 2026-12-08 §3.1 |
 | `momentCursorMotion.ts` | pure frame math, no React: `CURSOR`, `cursorPose`, `cursorPhases`, `cursorTimeline`, `cursorCarry`, types `CursorPoint` (`{ x, y, at, act? }`), `CursorPhase`, `CursorRest` (`{ x, y }`) | spec 2026-12-08 §3.1 |

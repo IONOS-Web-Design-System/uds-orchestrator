@@ -111,7 +111,7 @@ describe('MomentLayout without a cursor', () => {
   // height: the board less its 16 px margin and, with a result card, its 34 px hang; these cases draw no badge), a flex
   // column of a spacer (basis = the slot's distance to the band's top), the hugging box (max-height = the band's, never
   // shrunk) and a spacer (basis = the slot's distance to the band's bottom), the spacers' shrink factors each other's
-  // bases; the focus callback's box is the band's height, so the `sized` card's own height is the band's. Nothing else.
+  // bases. The focus callback's box stays the slot's (9j fix), so the `sized` card is as before. Nothing else.
   test('the markup is the round-1 layout with the focus band (9h H1 + 9j J1), and nothing else (160 cases)', () => {
     const cases = MOMENT_LAYOUT_CASES();
     expect(cases).toHaveLength(Object.keys(PRE).length);
@@ -147,7 +147,7 @@ describe('MomentLayout without a cursor', () => {
         + `<div style="position:absolute;left:${px(f.x)};top:${px(band.top)};width:${f.w}px;height:${band.h}px;z-index:2;display:flex;flex-direction:column">`
         + `<div style="flex-grow:1;flex-shrink:${su};flex-basis:${px(u)};min-height:0"></div>`
         + `<div style="position:relative;width:${f.w}px;max-height:${band.h}px;flex-shrink:0">`
-        + `<div style="position:relative;z-index:2;${f.entrance}">${sizedCard.replace(`height:${f.h}px`, `height:${band.h}px`)}</div>${attached}</div>`
+        + `<div style="position:relative;z-index:2;${f.entrance}">${sizedCard}</div>${attached}</div>`
         + `<div style="flex-grow:1;flex-shrink:${sd};flex-basis:${px(d)};min-height:0"></div></div></div></div>`;
       expect(now, c.name).toBe(expected);
       moved++;

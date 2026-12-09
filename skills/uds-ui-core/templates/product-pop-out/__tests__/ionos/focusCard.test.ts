@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { FocusCard } from '../../ionos/FocusCard';
+import { FocusLimit } from '../../ionos/windowInset';
 import { SkeletonBar } from '../../ionos/parts';
 import { IONOS_AI_GLOW, IONOS_FLOAT_SHADOW, SURFACE_BASE } from '../../ionos/tokens';
 import { walk, type StyledEl } from './helpers';
@@ -25,7 +27,18 @@ describe('FocusCard', () => {
     const nodes = walk(FocusCard({ ai: true, width: 300, height: 150 }) as StyledEl);
     expect(nodes.some((n) => n.type === SkeletonBar)).toBe(false);
   });
-  it('clips content taller than its height (the overflow guard: MomentLayout passes the band)', () => {
+  // Task 9j fix (controller ruling on concern 4): inside MomentLayout the band's height reaches the card through the
+  // `FocusLimit` context and replaces `height` as its maximum; without the context `maxHeight = height`, as before.
+  it('its maximum: the FocusLimit context when one is provided (MomentLayout), else height', () => {
+    const card = (limit?: number) => renderToStaticMarkup(limit === undefined
+      ? createElement(FocusCard, { ai: true, width: 300, height: 150 })
+      : createElement(FocusLimit.Provider, { value: limit }, createElement(FocusCard, { ai: true, width: 300, height: 150 })));
+    expect(card()).toContain('max-height:150px');
+    expect(card(233)).toContain('max-height:233px');
+    expect(card(233)).not.toContain('max-height:150px');
+    expect(card(233).replace('max-height:233px', 'max-height:150px')).toBe(card()); // nothing else changes
+  });
+  it('clips content taller than its height (the overflow guard)', () => {
     const children = Array.from({ length: 10 }, (_, i) => createElement('div', { key: i }, `row ${i}`));
     const el = FocusCard({ ai: true, width: 300, height: 150, children }) as StyledEl;
     expect(el.props.style).toMatchObject({ overflow: 'hidden', maxHeight: 150, width: 300, boxSizing: 'border-box' });

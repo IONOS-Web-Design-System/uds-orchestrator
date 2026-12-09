@@ -200,8 +200,9 @@ describe('Task 9j rulings in the rule', () => {
   const rule = readFileSync(RULE, 'utf8');
   const flat = rule.replace(/\s+/g, ' ');
   it('J1: the FocusCard fits its content and grows within the canvas; the slot is no maximum', () => {
-    expect(flat).toContain('`FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block, within the canvas (`height={b.h}` is the most it can grow; MomentLayout keeps it on its slot).');
-    for (const gone of ['hugs its content up to the slot', 'never a taller card', 'is its maximum; more is clipped']) expect(flat, gone).not.toContain(gone);
+    // 9j fix (controller ruling on concern 4): `b.h` is the slot's height again; the card grows past it within the canvas
+    expect(flat).toContain('`FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block, past `height={b.h}` (the slot\'s) within the canvas; MomentLayout keeps it on its slot.');
+    for (const gone of ['hugs its content up to the slot', 'never a taller card', 'is its maximum; more is clipped', 'is the most it can grow']) expect(flat, gone).not.toContain(gone);
   });
   it('J2: every card has the head row; list rows and sections no longer replace it; the block starts at y 68', () => {
     expect(flat).toContain('Every card has the head row, then its block.');
