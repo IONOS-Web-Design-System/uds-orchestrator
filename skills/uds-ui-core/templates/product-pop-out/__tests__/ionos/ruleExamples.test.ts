@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { ChatBubble } from '../../ionos/ChatBubble';
 import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
+import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES } from '../../ionos/momentGeometry';
 import { walk, type StyledEl } from './helpers';
 
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
@@ -183,21 +184,47 @@ describe('Task 9i rulings in the rule', () => {
     expect(flat).not.toContain('a named IONOS product whose moment is an abstract source is floating elements');
   });
 
-  it('R9: the person\'s bubble is the copy\'s request verbatim, clamped by `lines`; the AI reply one line of the copy\'s words', () => {
-    // fix round (controller, from t-2c.png: one line lost the copy at 1280 × 720): the request takes two lines in both cards
-    expect(flat).toMatch(/the person's bubble is the copy's quoted request verbatim \(never shortened or paraphrased; the clamp's ellipsis is the only cut\), `lines=\{2\}`; the AI reply is ONE line \(`lines=\{1\}`\)/);
-    expect(flat).toMatch(/the AI reply is ONE line \(`lines=\{1\}`\), the copy's own outcome words[^.]*never an invented success sentence/);
-    expect(flat).toMatch(/In 300 × 150 the two bubbles sit in one `div` \(`display: 'flex'`, `flexDirection: 'column'`, `gap: 4`\)/);
-    expect(flat).not.toContain('`lines={1}` in 300 × 150');
+  it('R9: the person\'s bubble is the copy\'s request verbatim; the AI reply the copy\'s words', () => {
+    // Task 9j J2 moved the clamps (3 + 2 lines) and the 8 px stack: pinned below
+    expect(flat).toContain("the person's bubble is the copy's quoted request verbatim (never shortened or paraphrased)");
+    expect(flat).toMatch(/the AI reply \(`lines=\{2\}`\) is the copy's own outcome words[^.]*never an invented success sentence/);
     // the round-1 cap that made the generator shorten the request is gone
     expect(flat).not.toContain('each ≤ 40 characters');
   });
 });
 
-// Fix round (controller ruling on concern 2): the chat cards' content fits, from the pieces' own numbers. A bubble's height
-// is its vertical padding plus `lines` × its line height (the clip box's headroom and trim margins cancel); the small card
-// stacks the two bubbles in the rule's `gap`, the big one under the head row with FocusCard's own gap.
-describe('the chat cards fit (Task 9i fix round)', () => {
+// Task 9j (user, 2026-12-09, on the prod replays: the card fits its content, nothing cropped; no colourful placeholders):
+// J1 the FocusCard grows within the canvas, J2 every card keeps its head row and a chat shows its copy whole, J3 the
+// placeholders are neutral. Each pinned so a ruling cannot silently fall out of the rule.
+describe('Task 9j rulings in the rule', () => {
+  const rule = readFileSync(RULE, 'utf8');
+  const flat = rule.replace(/\s+/g, ' ');
+  it('J1: the FocusCard fits its content and grows within the canvas; the slot is no maximum', () => {
+    expect(flat).toContain('`FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block, within the canvas (`height={b.h}` is the most it can grow; MomentLayout keeps it on its slot).');
+    for (const gone of ['hugs its content up to the slot', 'never a taller card', 'is its maximum; more is clipped']) expect(flat, gone).not.toContain(gone);
+  });
+  it('J2: every card has the head row; list rows and sections no longer replace it; the block starts at y 68', () => {
+    expect(flat).toContain('Every card has the head row, then its block.');
+    expect(flat).toContain("keep the head row (a dropdown's `MoreButton` at its end). Caps: 3 menu options or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens), 2 in 300 × 150.");
+    expect(flat).toContain('the block starts at y 68 under the head row;');
+    for (const gone of ['which replace it (starting at y 20)', 'a chat without the head row', 'y 20 without']) expect(flat, gone).not.toContain(gone);
+  });
+  it('J2: a chat: the request verbatim on up to 3 lines, the reply on up to 2, an 8 px stack; no fit arithmetic', () => {
+    expect(flat).toContain("A chat: the two bubbles in one `div` (`display: 'flex'`, `flexDirection: 'column'`, `gap: 8`); the person's bubble is the copy's quoted request verbatim (never shortened or paraphrased), `lines={3}`; the AI reply (`lines={2}`) is the copy's own outcome words");
+    expect(flat).toContain('The clamps only stop runaway text: a normal quote shows whole.');
+    for (const gone of ['62 + 4 + 43', "of the card's 110", '43px one line', '`lines={1}`', 'the clamp\'s ellipsis is the only cut']) expect(flat, gone).not.toContain(gone);
+  });
+  it('J3: placeholders are neutral grey; colour only from real photos and the brand\'s controls and accents', () => {
+    expect(flat).toContain("the rest bars; placeholders are neutral grey (colour only from real photos and the brand's controls and accents).");
+  });
+});
+
+// Task 9j J2 (replacing the 9i fix round's "must fit 150/206" arithmetic): the chat card grows to its head row + the two
+// bubbles; a bubble's height is its vertical padding plus `lines` × its line height (the clip box's headroom and trim
+// margins cancel). At the clamps (3 + 2 lines) the card's content fits the band of every arrangement (a chat card has the
+// badge and no result card); on the board family (≥ 1.9 : 1, band 233) the whole card is 6 px taller than the band, which
+// the overflow guard takes from the card's bottom padding (20), never from the text.
+describe('the chat card fits its content (Task 9j J2)', () => {
   const rule = readFileSync(RULE, 'utf8').replace(/\s+/g, ' ');
   const px = (v: unknown) => (v === undefined ? 0 : parseFloat(String(v)));
   const bubbleH = (from: 'self' | 'ai', lines: number) => {
@@ -211,20 +238,36 @@ describe('the chat cards fit (Task 9i fix round)', () => {
     expect(px(st(clip).paddingTop) + px(st(clip).marginTop) + px(st(clip).marginBottom) + px(st(text).marginBottom)).toBe(0);
     return 2 * padY! + lines * px(st(text).lineHeight);
   };
-  it('a bubble is 43 px for one line and 62 px for two (the render measured the same)', () => {
-    expect([bubbleH('ai', 1), bubbleH('self', 1), bubbleH('self', 2)]).toEqual([43, 43, 62]);
+  const card = FocusCard({ ai: true, width: 300, height: 150 }) as StyledEl;
+  const cardGap = px((card.props.style as Record<string, unknown>).gap);
+  const lines = (who: 'request' | 'reply') => Number((who === 'request'
+    ? /the person's bubble is the copy's quoted request verbatim \([^)]*\), `lines=\{(\d)\}`/
+    : /the AI reply \(`lines=\{(\d)\}`\)/).exec(rule)?.[1]);
+  const stackGap = () => Number(/A chat: the two bubbles in one `div` \([^)]*`gap: (\d+)`\)/.exec(rule)?.[1]);
+  const chat = (req: number, rep: number) => 2 * FOCUS_PADDING + 36 + cardGap + bubbleH('self', req) + stackGap() + bubbleH('ai', rep);
+  const bands = (['floating', 'frame', 'phone'] as const).flatMap((k) => MOMENT_FAMILIES.map((fam) => {
+    const a = MOMENT_ARRANGEMENTS[k][fam];
+    return { name: `${k}/${fam}`, fam, h: a.board.h - 16 - 16 - 20 }; // the badge, no result card
+  }));
+  it('a bubble is 43 px for one line, 62 for two, 81 for three', () => {
+    expect([bubbleH('ai', 1), bubbleH('self', 1), bubbleH('self', 2), bubbleH('self', 3)]).toEqual([43, 43, 62, 81]);
   });
-  it('300 × 150, no head row: the 2-line request + the rule\'s gap + the 1-line reply fit; 335 × 206 with the head row too', () => {
-    const gap = Number(/In 300 × 150 the two bubbles sit in one `div` \([^)]*`gap: (\d+)`\)/.exec(rule)![1]);
-    expect(gap).toBe(4);
-    const small = 2 * FOCUS_PADDING + bubbleH('self', 2) + gap + bubbleH('ai', 1);
-    expect(small).toBe(149);
-    expect(small).toBeLessThanOrEqual(150);
-    const cardGap = px(((FocusCard({ ai: true, width: 335, height: 206 }) as StyledEl).props.style as Record<string, unknown>).gap);
-    const big = 2 * FOCUS_PADDING + 36 + cardGap + bubbleH('self', 2) + cardGap + bubbleH('ai', 1);
-    expect(big).toBe(205);
-    expect(big).toBeLessThanOrEqual(206);
-    // not vacuous: the card's own gap between the bubbles would not fit the small card
-    expect(2 * FOCUS_PADDING + bubbleH('self', 2) + cardGap + bubbleH('ai', 1)).toBeGreaterThan(150);
+  it('the rule\'s clamps and stack: the request 3 lines, the reply 2, 8 px apart', () => {
+    expect([lines('request'), lines('reply'), stackGap()]).toEqual([3, 2, 8]);
+  });
+  it('at the clamps the content fits every band; the whole card all but the board family\'s, by its padding there', () => {
+    const big = chat(lines('request'), lines('reply'));
+    expect(big).toBe(239);
+    for (const b of bands) {
+      expect(big - FOCUS_PADDING, b.name).toBeLessThanOrEqual(b.h); // the text and the bubbles never clip
+      if (b.fam !== 'board') expect(big, b.name).toBeLessThanOrEqual(b.h);
+      else expect([b.h, big - b.h], b.name).toEqual([233, 6]);
+    }
+    // the prod replays' copy (a two-line request, a one-line reply) fits every band whole, with the head row
+    const usual = chat(2, 1);
+    expect(usual).toBe(201);
+    for (const b of bands) expect(usual, b.name).toBeLessThanOrEqual(b.h);
+    // not vacuous: it no longer fits the slot (150), which J1 lets the card grow past
+    expect(usual).toBeGreaterThan(150);
   });
 });

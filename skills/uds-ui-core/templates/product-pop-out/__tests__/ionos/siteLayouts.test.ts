@@ -13,6 +13,11 @@ import { WindowInset } from '../../ionos/windowInset';
 import {
   SiteHero, ShopGrid, BookingSplit, PortfolioGallery, AppDashboard, MailPanes,
 } from '../../ionos/siteLayouts';
+import { BUTTON_BLUE, INK, SKELETON, SURFACE_SUBTLE } from '../../ionos/tokens';
+import { SITE_LAYOUT_CASES } from './siteLayoutCases';
+
+/** The style a `Photo` block opens with (a photo, or the placeholder in its place). */
+const PHOTO_BOX = 'position:relative;width:100%;height:100%;overflow:hidden;background:';
 
 const inBrowser = (el: ReactNode) => renderToStaticMarkup(
   h(WindowInset.Provider, { value: 12 }, h(BrowserWindow as never, { url: 'x', width: 240, height: 174 }, el)));
@@ -33,12 +38,13 @@ describe('siteLayouts: every word is a prop', () => {
     expect(html).toContain('<img');
     expect(html).toContain('object-fit:cover');
   });
-  it('SiteHero: hero is a Bleed without top, directly under the nav; no photo gives a gradient', () => {
+  it('SiteHero: hero is a Bleed without top, directly under the nav; no photo gives a neutral block (Task 9j J3)', () => {
     const html = inBrowser(h(SiteHero, { name: 'N', headline: 'H' }));
     expect(html).toContain('margin-left:-12px;margin-right:-12px');
     expect(html).not.toContain('margin-top:-12px');
     expect(html).not.toContain('<img');
-    expect(html).toContain('linear-gradient');
+    expect(html).not.toContain('linear-gradient');
+    expect(html).toContain(`background:${SKELETON}`);
   });
   it('ShopGrid', () => {
     const products = [{ name: 'Gravel One', price: '1.499 €' }, { name: 'Touring', price: '1.199 €', photo: 'a.jpg' }];
@@ -130,24 +136,24 @@ describe('a Bleed reaches the window edges', () => {
   it('ShopGrid: the photo reaches its card edge (no padding between)', () => {
     const tree = parse(inBrowser(h(ShopGrid, { name: 'N', products: [{ name: 'a', price: '1' }] })));
     for (const card of flat(tree).filter((n) => n.raw.includes('data-card'))) {
-      const photo = flat(card).find((n) => n.style.includes('linear-gradient'))!;
+      const photo = flat(card).find((n) => n.style.startsWith(PHOTO_BOX))!;
       for (let a = photo.parent; a && a !== card; a = a.parent) expect(padded(a)).toBe(false);
       expect(padded(card)).toBe(false);
     }
   });
-  it('SiteHero: darker fallback gradient and a scrim under the headline, with or without a photo', () => {
-    for (const photo of [undefined, 'p.jpg']) {
-      const html = inBrowser(h(SiteHero, { name: 'N', headline: 'H', photo }));
-      expect(html).toContain('rgba(0,20,50,0.55)');
-    }
+  // Task 9j J3: the scrim darkens a real photo under the white headline; a hero without a photo is a light neutral block
+  // with the headline in ink, so it has no scrim
+  it('SiteHero: a scrim under the headline over a photo; none over the neutral block', () => {
+    expect(inBrowser(h(SiteHero, { name: 'N', headline: 'H', photo: 'p.jpg' }))).toContain('rgba(0,20,50,0.55)');
+    expect(inBrowser(h(SiteHero, { name: 'N', headline: 'H' }))).not.toContain('rgba(0,20,50,0.55)');
   });
 });
 
 describe('round 2', () => {
-  it('PortfolioGallery tiles never use the dark hero gradient; SiteHero does', () => {
-    const hero = inBrowser(h(SiteHero, { name: 'N', headline: 'H' }));
-    expect(hero).toContain('#6F8FB3');
-    const gal = inBrowser(h(PortfolioGallery, { name: 'N' }));
+  it('PortfolioGallery tiles never use the dark hero gradient; SiteHero keeps it behind a real photo only', () => {
+    expect(inBrowser(h(SiteHero, { name: 'N', headline: 'H', photo: 'p.jpg' }))).toContain('#6F8FB3');
+    expect(inBrowser(h(SiteHero, { name: 'N', headline: 'H' }))).not.toContain('#6F8FB3'); // Task 9j J3
+    const gal = inBrowser(h(PortfolioGallery, { name: 'N', photos: ['a.jpg'] }));
     expect(gal).not.toContain('#6F8FB3');
   });
   it('BookingSplit columns are compact top-aligned groups with a fixed gap, not space-between', () => {
@@ -233,3 +239,130 @@ describe('no AI token in the brand layouts (fix wave W10)', () => {
     expect(html).toContain('#1474C4'); // BUTTON_BLUE carries the selected accents
   });
 });
+
+// Task 9j J3 (user, 2026-12-09, on the prod replay 73500677: "preferred not using colorful placeholders in the sub-window
+// for abstract content"): every abstract placeholder in the layouts (a hero or a tile without a photo, the chart's bars,
+// icon discs, text bars) carries no hue: the skeleton's neutral grey. Colour stays only on the brand's controls and
+// accents (the button blue, a selected chip's ink, a selected row's tint) and the layouts' surface token; a real photo's
+// block is byte for byte as before.
+describe('neutral placeholders (Task 9j J3)', () => {
+  const PRE = JSON.parse(readFileSync(new URL('./fixtures/siteLayouts-pre-9j.json', import.meta.url), 'utf8')) as Record<string, string>;
+  /** Every colour a background declares (hex, rgb/rgba), as [r, g, b, a]. */
+  const colours = (decl: string): Array<[number, number, number, number]> => {
+    const out: Array<[number, number, number, number]> = [];
+    for (const m of decl.matchAll(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b/gi)) {
+      const x = m[1]!.length === 3 ? [...m[1]!].map((c) => c + c).join('') : m[1]!;
+      out.push([0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)).concat(x.length === 8 ? parseInt(x.slice(6), 16) / 255 : 1) as [number, number, number, number]);
+    }
+    for (const m of decl.matchAll(/rgba?\(([^)]+)\)/g)) {
+      const [r, g, b, a = '1'] = m[1]!.split(',').map((v) => v.trim());
+      out.push([Number(r), Number(g), Number(b), Number(a)]);
+    }
+    return out;
+  };
+  /** HSV saturation (chroma over value): 0 for a grey, white or black. */
+  const saturation = ([r, g, b]: [number, number, number, number]) => { const mx = Math.max(r, g, b); return mx === 0 ? 0 : (mx - Math.min(r, g, b)) / mx; };
+  const hex = (c: string) => colours(c)[0]!;
+  /** The brand's controls and accents, and the layouts' surface (surface/subtle): the only colours with a hue. */
+  const BRAND = [BUTTON_BLUE, INK, '#EAF2FC', SURFACE_SUBTLE].map((c) => c.toUpperCase());
+  const backgrounds = (html: string) => flat(parse(html)).flatMap((n) =>
+    [...n.style.matchAll(/(?:^|;)(background(?:-color|-image)?):([^;]+)/g)].map((m) => ({ node: n, decl: m[2]! })));
+  const isBrand = (decl: string) => BRAND.some((b) => decl.toUpperCase().includes(b));
+  const NO_PHOTO = [
+    h(SiteHero, { name: 'Café Sonne', headline: 'Frühstück bis 14 Uhr', cta: 'Reservieren' }),
+    h(ShopGrid, { name: 'Krämer', chips: ['Alle', 'Gravel'], products: [] }),
+    h(ShopGrid, { name: 'Krämer', products: [{ name: 'Gravel One', price: '1,00 €' }] }),
+    h(BookingSplit, { services: [{ name: 'Schnitt' }], month: 'Mai', slots: ['10:00', '11:00'], selectedSlot: 0, cta: 'Buchen' }),
+    h(PortfolioGallery, { name: 'Anna Becker', tagline: 'Fotografie' }),
+    h(AppDashboard, { title: 'Übersicht', figures: [{ label: 'a', value: '1' }] }),
+    h(MailPanes, { rows: [{ title: 'a' }, { title: 'b' }], selected: 0, subject: 'S' }),
+    h(MailPanes, { folders: ['F'], rows: [{ title: 'a' }], selected: 0, subject: 'S' }),
+  ];
+
+  it('every background in the layouts without photos is neutral grey (saturation 0), or a brand control, accent or surface', () => {
+    let neutral = 0;
+    for (const el of NO_PHOTO) {
+      const html = renderToStaticMarkup(el);
+      for (const { decl } of backgrounds(html)) {
+        if (decl === 'transparent' || isBrand(decl)) continue;
+        const cs = colours(decl);
+        expect(cs.length, decl).toBeGreaterThan(0);
+        for (const c of cs) expect(saturation(c), `${decl} in ${String((el.type as { name?: string }).name)}`).toBeLessThan(0.01);
+        neutral++;
+      }
+    }
+    expect(neutral).toBeGreaterThan(20); // not vacuous: the placeholders are checked
+    // the parse is not vacuous: the old tints fail it
+    for (const old of ['#DBEDF8', '#9CC3E6', '#6F8FB3', '#2E4360', '#9ACBB9', '#D6EEE6', '#A9B7C9']) expect(saturation(hex(old)), old).toBeGreaterThan(0.05);
+    expect(isBrand(SKELETON)).toBe(false);
+  });
+
+  it('the placeholder blocks: the hero and every tile without a photo are the skeleton grey, no gradient', () => {
+    const blocks = (el: ReturnType<typeof h>) => flat(parse(renderToStaticMarkup(el))).filter((n) => n.style.startsWith(PHOTO_BOX));
+    const hero = blocks(NO_PHOTO[0]!);
+    const shop = blocks(h(ShopGrid, { name: 'K', products: [] }));
+    const gallery = blocks(NO_PHOTO[4]!);
+    expect([hero.length, shop.length, gallery.length]).toEqual([1, 3, 6]);
+    for (const b of [...hero, ...shop, ...gallery]) expect(b.style).toBe(`${PHOTO_BOX}${SKELETON}`);
+  });
+
+  it('AppDashboard: the chart\'s bars are neutral grey, the one highlighted bar the brand accent', () => {
+    const tree = parse(renderToStaticMarkup(NO_PHOTO[5]!));
+    const chart = flat(tree).find((n) => n.style.includes('align-items:flex-end') && n.kids.length === 7)!;
+    const fills = chart.kids.map((k) => /background-color:([^;]+)/.exec(k.style)![1]!);
+    expect(fills.filter((f) => f === BUTTON_BLUE)).toHaveLength(1);
+    expect(fills.filter((f) => f === SKELETON)).toHaveLength(6);
+  });
+
+  it('a hero without a photo keeps its headline readable: ink on the light grey, no scrim, no text shadow', () => {
+    const tree = parse(renderToStaticMarkup(NO_PHOTO[0]!));
+    const hero = flat(tree).find((n) => n.style.startsWith(PHOTO_BOX))!;
+    const headline = flat(hero).find((n) => n.style.includes('font-size:9px'))!;
+    // its colour: its own, else the nearest ancestor's (the text inherits it)
+    let inked: N | undefined = headline;
+    while (inked && !/(^|;)color:/.test(inked.style)) inked = inked.parent;
+    expect(inked!.style).toMatch(new RegExp(`(^|;)color:${INK}`));
+    expect(headline.style).not.toContain('text-shadow');
+    expect(flat(hero).some((n) => n.style.includes('rgba(0,20,50'))).toBe(false);
+    // WCAG contrast of the ink on the grey: far above 4.5:1
+    const lum = (c: [number, number, number, number]) => {
+      const ch = (v: number) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
+    };
+    const contrast = (lum(hex(SKELETON)) + 0.05) / (lum(hex(INK)) + 0.05);
+    expect(contrast).toBeGreaterThan(7);
+  });
+
+  it('real photos are untouched: every photo block is byte for byte as before; BookingSplit and MailPanes unchanged', () => {
+    const photoBlocks = (html: string) => {
+      const out: string[] = [];
+      for (let at = html.indexOf(`<div style="${PHOTO_BOX}`); at >= 0; at = html.indexOf(`<div style="${PHOTO_BOX}`, at + 1)) {
+        const block = outer(html, at);
+        if (block.includes('<img')) out.push(block);
+      }
+      return out;
+    };
+    let photos = 0;
+    for (const [name, el] of SITE_LAYOUT_CASES()) {
+      const now = renderToStaticMarkup(el);
+      const before = PRE[name]!;
+      expect(before, name).toBeDefined();
+      expect(photoBlocks(now), name).toEqual(photoBlocks(before));
+      photos += photoBlocks(now).length;
+      if (/^(BookingSplit|MailPanes)/.test(name)) expect(now, name).toBe(before);
+    }
+    expect(photos).toBe(1 + 3 + 1 + 1 + 2 + 6); // hero, shop ×3, mixed ×1, booking strip, gallery 2 + 6
+  });
+});
+
+/** The outer HTML of the `<div` element starting at `start`. */
+function outer(markup: string, start: number): string {
+  let depth = 0;
+  const tags = /<div\b|<\/div>/g;
+  tags.lastIndex = start;
+  for (let m = tags.exec(markup); m; m = tags.exec(markup)) {
+    depth += m[0] === '</div>' ? -1 : 1;
+    if (depth === 0) return markup.slice(start, m.index + m[0].length);
+  }
+  throw new Error('unbalanced markup');
+}

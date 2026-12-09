@@ -73,24 +73,25 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   product: floating elements, the photo the context card.
 
   Headings and key labels are words (a name, a headline, two or three items, in the brief's
-  language), the rest bars.
+  language), the rest bars; placeholders are neutral grey (colour only from real photos and the
+  brand's controls and accents).
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
   full-width content runs edge to edge (`Bleed`).
-- `FocusCard` (padding 20, gap 12) hugs its content up to the slot (`height={b.h}` is its maximum;
-  more is clipped): fewer rows, never a taller card. Inside, in this order:
+- `FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block,
+  within the canvas (`height={b.h}` is the most it can grow; MomentLayout keeps it on its slot).
+  Inside, in this order:
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
-  - then ONE block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
-    `ChatBubble`s (`maxWidth={b.w - 40}`, `lines`: 43px one line, 62px two; `from="self"` the
-    person, `from="ai"` the AI's reply, last), or a brand moment's ONE interaction (below), or a
-    `KitProgress` (`./kit`) for a progress with no action; never hand-built.
-  - 300 × 150 holds the head row + one block, or a chat without the head row; 335 × 206 the head
-    row + a chat or a taller block. A chat: the person's bubble is the copy's quoted request verbatim
-    (never shortened or paraphrased; the clamp's ellipsis is the only cut), `lines={2}`; the AI reply
-    is ONE line (`lines={1}`), the copy's own outcome words (or what the assistant does, in the
-    copy's words), never an invented success sentence. In 300 × 150 the two bubbles sit in one `div`
-    (`display: 'flex'`, `flexDirection: 'column'`, `gap: 4`): 62 + 4 + 43 = 109 of the card's 110.
+  - then ONE block: `InlineAiThinking focused={false} compact width={b.w - 40}` (AI work), or a chat
+    (`ChatBubble`s, `maxWidth={b.w - 40}`: `from="self"` the person, `from="ai"` the AI's reply,
+    last), or a brand moment's ONE interaction (below), or a `KitProgress` (`./kit`) for a progress
+    with no action; never hand-built.
+  - Every card has the head row, then its block. A chat: the two bubbles in one `div` (`display:
+    'flex'`, `flexDirection: 'column'`, `gap: 8`); the person's bubble is the copy's quoted request
+    verbatim (never shortened or paraphrased), `lines={3}`; the AI reply (`lines={2}`) is the copy's
+    own outcome words (or what the assistant does, in the copy's words), never an invented success
+    sentence. The clamps only stop runaway text: a normal quote shows whole.
     A claim card: the object's head row (no pill; a listed
     `certificate-*` icon the copy names takes the disc's place), then the claim as
     `StatusPill size="l" tone="success"`.
@@ -120,12 +121,11 @@ uploading one into place → drag & drop; 2–4 visible values → option chips,
 select box; free text → type, a found item → search with suggestions.
 
 List-type interactions (select box, dropdown menu, search with suggestions, pick from a list, tick
-boxes, expand a section) keep the head row (a dropdown's `MoreButton` at its end), except `ListRows`
-and `AccordionRows` in the 300 × 150 card, which replace it (starting at y 20). Caps: 3 menu options
-or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens), 2 in 300 ×
-150. A `MenuList` goes in `focusOverlay`, never in the card: a `div` with `position: absolute`,
-`left`/`right` 20, `top` 4 below its field or button (card px); it may pass the card's edge, inside
-the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − the field's top + 4.
+boxes, expand a section) keep the head row (a dropdown's `MoreButton` at its end). Caps: 3 menu
+options or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens),
+2 in 300 × 150. A `MenuList` goes in `focusOverlay`, never in the card: a `div` with `position:
+absolute`, `left`/`right` 20, `top` 4 below its field or button (card px); it may pass the card's
+edge, inside the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − the field's top + 4.
 
 - A text field is `TextField`, never `KitSearchInput` or `KitDomainSearch` (they draw an `<input>`,
   which the vector loses).
@@ -230,8 +230,8 @@ template's arrow); an AI block, a chat and the prompt layout have none. One curs
 (its row's clicks):
 
 - `points`: each target's centre in the focused card's px from the props block's metrics (a row's top
-  plus half its height; the block starts at y 68 under a head row, y 20 without; a `down` point may lie
-  outside the card), `at` the clip share it arrives (the first ~0.3, the action by ~0.5; a suggestion
+  plus half its height; the block starts at y 68 under the head row; a `down` point may lie outside
+  the card), `at` the clip share it arrives (the first ~0.3, the action by ~0.5; a suggestion
   ≥ 8 frames after its typed text ends), `act`: `click`, or `down` then `up` (a drag); none: a hover
   pass, which sets no state.
 - The template moves it; on a still it rests and every point is done.

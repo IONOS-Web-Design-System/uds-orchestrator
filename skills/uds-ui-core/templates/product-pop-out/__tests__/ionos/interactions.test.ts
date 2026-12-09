@@ -229,25 +229,36 @@ describe('pinned metrics (fix wave W3)', () => {
 });
 
 // Task 9h H3 (replacing fix wave W2's "the control replaces the head row; menus never leave the card"): menus, option
-// lists and suggestion lists open in MomentLayout's `focusOverlay`, past the card's edge when they need to, so the head
-// row stays in both cards; the card hugs its content and is centred on its slot. A menu must still stay inside the
-// board: checked in every arrangement against the hugging card it opens from (padding 20, the 36 px head row, gap 12,
-// the field). In-card lists stay in the card: 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens),
-// 2 in 300 × 150, where ListRows and AccordionRows still replace the head row (their rows are no menu: they need the
-// room) and tick boxes fit under it.
-describe('the caps fit (Task 9h H3)', () => {
+// lists and suggestion lists open in MomentLayout's `focusOverlay`, past the card's edge when they need to. A menu must
+// still stay inside the board: checked in every arrangement against the card it opens from (padding 20, the 36 px head
+// row, gap 12, the field), placed as MomentLayout places it (Task 9j J1: centred on its slot, or grown within the band).
+// Task 9j J2: the head row stays in EVERY card (no exception for ListRows/AccordionRows in 300 × 150); the card grows to
+// fit its head row + one block, so the caps (3 menu options; 3 rows, tick boxes or sections in 335 × 206, 2 when the
+// picked row opens; 2 in 300 × 150) are no fit limit: they keep the card compact, and at the caps the card fits the
+// smallest band its slot can have (the board family, badge and result card drawn).
+describe('the caps fit (Task 9h H3, 9j J2)', () => {
   const menu = (n: number) => 2 * M.menuPad + n * M.option;
   const PAD = 20, HEAD = 36, GAP = 12, BLOCK = PAD + HEAD + GAP; // the block starts at y 68 under the head row
-  const card = { big: { top: BLOCK, content: 206 - PAD }, small: { top: BLOCK, bare: PAD, content: 150 - PAD } } as const;
   const ARRANGED = (['floating', 'frame', 'phone'] as const).flatMap((k) =>
     MOMENT_FAMILIES.map((fam) => ({ name: `${k}/${fam}`, a: MOMENT_ARRANGEMENTS[k][fam] })));
-  /** The bottom of a menu of `n` rows on the board, opened `menuGap` below a control ending at `controlBottom` (card px)
-   *  in a hugging card `cardH` high, centred on its slot. */
-  const menuBottom = (a: (typeof ARRANGED)[number]['a'], cardH: number, controlBottom: number, n: number) => {
+  type A = (typeof ARRANGED)[number]['a'];
+  /** The band a card may fill (Task 9j J1): the board less 16 px, the badge's 20 px, the result card's hang. */
+  const bandOf = (a: A, badge = true) => {
     const f = a.focus!;
-    const h = Math.min(f.h, cardH);
-    return f.y + (f.h - h) / 2 + controlBottom + M.menuGap + menu(n);
+    const top = 16 + (badge ? 20 : 0);
+    const bottom = a.board.h - 16 - (a.result ? a.result.h + Math.max(a.result.y - (f.y + f.h), -PAD) : 0);
+    return { top, bottom, h: bottom - top };
   };
+  /** The card's top for content `H` high (Task 9j J1): centred on its slot, kept inside the band. */
+  const topOf = (a: A, H: number) => {
+    const f = a.focus!, b = bandOf(a);
+    return Math.min(Math.max(b.top, f.y + (f.h - H) / 2), b.bottom - Math.min(H, b.h));
+  };
+  /** The bottom of a menu of `n` rows on the board, opened `menuGap` below a control ending at `controlBottom` (card px)
+   *  in a card `cardH` high. */
+  const menuBottom = (a: A, cardH: number, controlBottom: number, n: number) => topOf(a, cardH) + controlBottom + M.menuGap + menu(n);
+  /** The smallest band a card of this width can get (badge and, floating, the result card drawn). */
+  const smallest = (w: number) => Math.min(...ARRANGED.filter(({ a }) => a.focus!.w === w).map(({ a }) => bandOf(a).h));
   it('a menu or suggestion list of 3 under a field, an input or the head row\'s MoreButton stays inside the board', () => {
     for (const { name, a } of ARRANGED) {
       const b = a.board.h;
@@ -259,25 +270,27 @@ describe('the caps fit (Task 9h H3)', () => {
     }
   });
   it('such a menu passes the card\'s edge: why it is drawn over the card, not in it', () => {
-    expect(card.small.top + M.field + M.menuGap + menu(3)).toBeGreaterThan(150);
-    expect(card.big.top + M.textField + M.menuGap + menu(3)).toBeGreaterThan(BLOCK + M.textField + PAD); // past the hugging card
+    expect(BLOCK + M.field + M.menuGap + menu(3)).toBeGreaterThan(150);
+    expect(BLOCK + M.textField + M.menuGap + menu(3)).toBeGreaterThan(BLOCK + M.textField + PAD); // past the hugging card
   });
-  it('rows: 3 in the 335 card (2 when the picked one opens), 2 in the 300 card', () => {
-    expect(card.big.top + 3 * M.listRow).toBeLessThanOrEqual(card.big.content);
-    expect(card.big.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.big.content);
-    expect(card.big.top + 3 * M.listRow + M.listOpen).toBeGreaterThan(card.big.content); // why the opened case is 2
-    expect(card.big.top + 3 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.big.content);
-    expect(card.big.top + 3 * M.checkRow + 2 * M.checkGap).toBeLessThanOrEqual(card.big.content);
-    // 300 × 150: tick boxes under the head row; ListRows and AccordionRows without it (with it they would be cut)
-    expect(card.small.top + 2 * M.checkRow + M.checkGap).toBeLessThanOrEqual(card.small.content);
-    expect(card.small.bare + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.small.content);
-    expect(card.small.bare + 2 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.small.content);
-    expect(card.small.top + 2 * M.listRow + M.listOpen).toBeGreaterThan(card.small.content);
-    expect(card.small.top + 2 * M.accordionRow + M.accordionOpen).toBeGreaterThan(card.small.content);
+  it('the smallest bands: 199 for the 300 card (board family, badge + result), 233 for the 335 card', () => {
+    expect([smallest(300), smallest(335)]).toEqual([199, 233]);
   });
-  it('a drop zone and a slider fit under the 300 card\'s head row', () => {
-    expect(card.small.top + M.dropZone).toBeLessThanOrEqual(card.small.content);
-    expect(card.small.top + M.slider.h).toBeLessThanOrEqual(card.small.content);
+  it('at the caps, with the head row, every in-card list fits the smallest band of its card', () => {
+    const card = (rows: number) => BLOCK + rows + PAD; // head row + the block, card px
+    // 335 × 206: 3 rows / sections / tick boxes, 2 rows when the picked one opens
+    for (const [what, h] of [
+      ['3 list rows', 3 * M.listRow], ['2 list rows, one open', 2 * M.listRow + M.listOpen],
+      ['3 sections, one open', 3 * M.accordionRow + M.accordionOpen], ['3 tick boxes', 3 * M.checkRow + 2 * M.checkGap],
+    ] as const) expect(card(h), `335: ${what}`).toBeLessThanOrEqual(smallest(335));
+    // 300 × 150: 2 of each, the head row above them too (Task 9j J2: no exception left)
+    for (const [what, h] of [
+      ['2 list rows, one open', 2 * M.listRow + M.listOpen], ['2 sections, one open', 2 * M.accordionRow + M.accordionOpen],
+      ['2 tick boxes', 2 * M.checkRow + M.checkGap], ['a drop zone', M.dropZone], ['a slider', M.slider.h],
+    ] as const) expect(card(h), `300: ${what}`).toBeLessThanOrEqual(smallest(300));
+    // not vacuous: with the head row two list rows and the opened one need more than the 300 card's slot (150): the card
+    // grows past its slot, which J1 now allows
+    expect(card(2 * M.listRow + M.listOpen)).toBeGreaterThan(150);
   });
 });
 

@@ -20,6 +20,11 @@ export type MomentArrangement = {
 /** Phone box width = round(height * PHONE_ASPECT). */
 export const PHONE_ASPECT = 0.49;
 
+/** Task 9j J1: the board's outer margin (board px). The approved table defines none, so 16 (every slot, its badge and its
+ *  result card sit at least this far inside the board: the tightest is frame/board's badge at y 20). MomentLayout keeps a
+ *  focused card that grows past its slot inside the board less this margin. */
+export const MOMENT_SAFE_MARGIN = 16;
+
 const FAMILIES: MomentFamily[] = ['board', 'landscape', 'fourThree', 'square', 'tall'];
 
 const badgeOf = (f: Rect): Rect => ({ x: f.x + f.w - 20, y: f.y - 20, w: 40, h: 40 });

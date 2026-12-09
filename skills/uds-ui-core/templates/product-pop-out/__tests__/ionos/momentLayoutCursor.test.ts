@@ -42,21 +42,32 @@ const full = (layout: MomentKind, extra: Partial<Props> = {}): Props => ({
 });
 const tree = (p: Props) => MomentLayout(p) as StyledEl;
 const board = (root: StyledEl) => kids(root)[0]!;
-/** Task 9h H1: the box that hugs the focused card (the focus slot's only child). */
-const hug = (root: StyledEl) => kids(kids(board(root))[1]!)[0]!;
+/** Task 9h H1 / 9j J1: the box that hugs the focused card (the focus band's middle child, between its two spacers). */
+const hug = (root: StyledEl) => kids(kids(board(root))[1]!)[1]!;
+/** Task 9j J1: the band the focused card may fill (board px): the board less its 16 px margin, the badge's 20 px overhang
+ *  and the result card's hang (its height less its overlap of the card, capped at the padding) when they are drawn. */
+const bandOf = (a: ReturnType<typeof momentPlacement>['arrangement'], badge: boolean, result: boolean) => {
+  const f = a.focus!;
+  const top = 16 + (badge ? 20 : 0);
+  const bottom = a.board.h - 16 - (result && a.result ? a.result.h + Math.max(a.result.y - (f.y + f.h), -FOCUS_PADDING) : 0);
+  return { top, bottom, h: bottom - top };
+};
 /** The hugging box's last child, expanded: MomentCursor's fragment → [carry wrapper?, sprite], in the card's px. */
 const drawn = (root: StyledEl) => {
   const last = kids(hug(root)).at(-1)!;
   expect(last.type).toBe(MomentCursor);
   return kids(MomentCursor(last.props as Parameters<typeof MomentCursor>[0]) as StyledEl);
 };
-/** The motion's context as MomentLayout passes it: the slot (its height the card's maximum), slack = h / 2, and (fix
- *  round 1) the result card's horizontal extent in card px when it draws one (`full()` passes a result: floating). */
-const ctxOf = (layout: MomentKind) => {
+/** The motion's context as MomentLayout passes it (Task 9j J1): the card's highest top is the band's top and its maximum
+ *  height the band's, its lowest top the slot's middle (an empty card centred on its slot), so `y` = the band's top, `h`
+ *  = the band's height, `slack` = the slot's middle − the band's top; and (9h fix round 1) the result card's horizontal
+ *  extent in card px when it draws one (`full()` passes a result and no badge src: floating draws the result). */
+const ctxOf = (layout: MomentKind, badge = false) => {
   const a = momentPlacement(layout, clock.width, clock.height).arrangement;
   const f = a.focus!;
+  const band = bandOf(a, badge, !!a.result);
   return {
-    focus: { x: f.x, y: f.y, w: f.w, h: f.h, slack: f.h / 2 }, board: a.board,
+    focus: { x: f.x, y: band.top, w: f.w, h: band.h, slack: f.y + f.h / 2 - band.top }, board: a.board,
     ...(a.result ? { result: { x: a.result.x - f.x, w: a.result.w } } : {}),
   };
 };
@@ -91,13 +102,17 @@ const slotParts = (html: string) => {
 describe('MomentLayout without a cursor', () => {
   // Task 9h, the fixture updated DELIBERATELY: every one of the 160 round-1 renders is rebuilt from the fixture by the
   // H1 move alone, byte for byte: the prompt layout and the cases without a focus are unchanged; elsewhere the canvas,
-  // the board and the context slot are unchanged, the focus slot keeps its box but loses its entrance and gains the
-  // flex centring, the box that hugs the card (the slot's width, its height as a maximum) holds the card with the old
-  // slot's entrance verbatim, and the result card moves into it with its old entrance verbatim, at the arrangement
-  // table's horizontal offset from the card's left edge and overlapping its bottom edge by the table's amount capped at
-  // the card's padding (20; the table's 23–24 px would cover content on a hugging card). No other byte differs (H2's
-  // overlay is absent here).
-  test('the markup is the round-1 layout with the focus slot hugging, and nothing else (160 cases)', () => {
+  // the board and the context slot are unchanged, the focus slot loses its entrance, the box that hugs the card holds
+  // the card with the old slot's entrance verbatim, and the result card moves into it with its old entrance verbatim, at
+  // the arrangement table's horizontal offset from the card's left edge and overlapping its bottom edge by the table's
+  // amount capped at the card's padding (20; the table's 23–24 px would cover content on a hugging card). No other byte
+  // differs (H2's overlay is absent here).
+  // Task 9j J1, updated DELIBERATELY: the focus slot becomes the focus band (the slot's x and width, the band's top and
+  // height: the board less its 16 px margin and, with a result card, its 34 px hang; these cases draw no badge), a flex
+  // column of a spacer (basis = the slot's distance to the band's top), the hugging box (max-height = the band's, never
+  // shrunk) and a spacer (basis = the slot's distance to the band's bottom), the spacers' shrink factors each other's
+  // bases; the focus callback's box is the band's height, so the `sized` card's own height is the band's. Nothing else.
+  test('the markup is the round-1 layout with the focus band (9h H1 + 9j J1), and nothing else (160 cases)', () => {
     const cases = MOMENT_LAYOUT_CASES();
     expect(cases).toHaveLength(Object.keys(PRE).length);
     let unchanged = 0;
@@ -122,10 +137,18 @@ describe('MomentLayout without a cursor', () => {
         attached = `<div style="position:absolute;left:${px(r.x - f.x)};bottom:${px(-(r.h + overlap))};width:${r.w}px;height:${r.h}px;z-index:${r.z};${r.entrance}">${r.inner}</div>`;
       }
       const head = old.slice(0, old.indexOf('>', boardAt) + 1);
+      const a = momentPlacement(c.props.layout, c.width, c.height).arrangement;
+      const band = bandOf(a, false, !!resultSlot);
+      const u = f.y - band.top, d = band.bottom - (f.y + f.h);
+      const [su, sd] = u > 0 && d > 0 ? [d, u] : [1, 1];
+      const sizedCard = `<div id="focus" style="width:${f.w}px;height:${f.h}px">focus</div>`;
+      expect(f.inner, c.name).toBe(sizedCard);
       const expected = `${head}${context}`
-        + `<div style="position:absolute;left:${px(f.x)};top:${px(f.y)};width:${f.w}px;height:${f.h}px;z-index:2;display:flex;flex-direction:column;justify-content:center">`
-        + `<div style="position:relative;width:${f.w}px;max-height:${f.h}px">`
-        + `<div style="position:relative;z-index:2;${f.entrance}">${f.inner}</div>${attached}</div></div></div></div>`;
+        + `<div style="position:absolute;left:${px(f.x)};top:${px(band.top)};width:${f.w}px;height:${band.h}px;z-index:2;display:flex;flex-direction:column">`
+        + `<div style="flex-grow:1;flex-shrink:${su};flex-basis:${px(u)};min-height:0"></div>`
+        + `<div style="position:relative;width:${f.w}px;max-height:${band.h}px;flex-shrink:0">`
+        + `<div style="position:relative;z-index:2;${f.entrance}">${sizedCard.replace(`height:${f.h}px`, `height:${band.h}px`)}</div>${attached}</div>`
+        + `<div style="flex-grow:1;flex-shrink:${sd};flex-basis:${px(d)};min-height:0"></div></div></div></div>`;
       expect(now, c.name).toBe(expected);
       moved++;
     }
@@ -162,9 +185,60 @@ describe('MomentLayout with a cursor', () => {
       const markup = renderToStaticMarkup(createElement(MomentLayout, full('frame', { cursor: { points: CLICK } })));
       const ctx = ctxOf('frame');
       const p = cursorPose(CLICK, f, 240, ctx);
-      // the sprite (the arrow inside it) closes the hugging box, then the focus slot, the board and the canvas
-      expect(markup).toMatch(new RegExp(`<div style="position:absolute;left:${p.x}px;top:${p.y}px;[^"]*"><svg[^>]*>.*</svg></div></div></div></div></div>$`));
+      // the sprite (the arrow inside it) closes the hugging box; then (Task 9j J1) the band's bottom spacer, the focus
+      // band, the board and the canvas
+      expect(markup).toMatch(new RegExp(`<div style="position:absolute;left:${p.x}px;top:${p.y}px;[^"]*"><svg[^>]*>.*</svg></div></div><div style="flex-grow:1;[^"]*"></div></div></div></div>$`));
       expect(markup).not.toMatch(/animation|transition|@keyframes/);
+    }
+  });
+
+  // Task 9j J1: the card grows within the band, so its top lies anywhere from the band's top (a card as tall as the band)
+  // to its slot's middle (an empty card centred on the slot). MomentLayout hands the cursor that range (y = the band's
+  // top, h = the band's height, slack = the slot's middle − the band's top), and the motion keeps entry, path and rest in
+  // the board for every such top; the targets (points) stay trusted: the tip reaches each exactly.
+  test('MomentCursor gets the card\'s whole range of tops; entry, path and rest stay in the board for every top', () => {
+    const CANVASES = [[1280, 960], [650, 632], [1600, 600], [720, 1080], [1200, 700]] as const;
+    for (const [w, h] of CANVASES) {
+      Object.assign(clock, { width: w, height: h });
+      for (const layout of ['floating', 'frame', 'phone'] as const) {
+        const a = momentPlacement(layout, w, h).arrangement;
+        const f = a.focus!;
+        for (const badge of [false, true]) {
+          const band = bandOf(a, badge, !!a.result);
+          const sets: Record<string, CursorPoint[]> = {
+            press: [{ x: Math.round(f.w / 2), y: 86, at: 0.4, act: 'click' }],
+            select: [{ x: Math.round(f.w / 2), y: 86, at: 0.3, act: 'click' }, { x: 60, y: 148, at: 0.45, act: 'click' }],
+            ticks: [{ x: 29, y: 78, at: 0.35, act: 'click' }, { x: 29, y: 108, at: 0.45, act: 'click' }],
+          };
+          for (const [set, pts] of Object.entries(sets)) {
+            const name = `${layout} ${w}x${h} badge=${badge} ${set}`;
+            clock.frame = 0;
+            const props = (p: Props) => kids(hug(tree(p))).at(-1)!.props as Parameters<typeof MomentCursor>[0];
+            const extra: Partial<Props> = badge ? { marker: 'badge', badgeSrc: 'b.png' } : {};
+            const given = props(full(layout, { ...extra, cursor: { points: pts } }));
+            expect(given.focus, name).toEqual({ x: f.x, y: band.top, w: f.w, h: band.h, slack: f.y + f.h / 2 - band.top });
+            const ctx = { focus: given.focus, board: given.board, ...(given.result ? { result: given.result } : {}) };
+            const deepest = Math.max(...pts.map((q) => q.y));
+            const tops = Array.from({ length: 9 }, (_, i) => band.top + (i / 8) * (f.y + f.h / 2 - band.top));
+            const inside = (q: { x: number; y: number }, at: string) => {
+              for (const top of tops) {
+                expect(f.x + q.x, `${name} ${at}`).toBeGreaterThanOrEqual(-1e-9);
+                expect(f.x + q.x + CURSOR_SIZE, `${name} ${at}`).toBeLessThanOrEqual(a.board.w + 1e-9);
+                expect(top + q.y, `${name} ${at} top ${top}`).toBeGreaterThanOrEqual(-1e-9);
+                // the bottom edge holds at every top, except down to the deepest point (drawn content: trusted)
+                if (q.y > deepest + 1e-9) expect(top + q.y + CURSOR_SIZE, `${name} ${at} top ${top}`).toBeLessThanOrEqual(a.board.h + 1e-9);
+              }
+            };
+            for (let fr = 0; fr < 240; fr += 2) inside(cursorPose(pts, fr, 240, ctx), `@${fr}`);
+            inside(cursorPose(pts, 0, 240, { ...ctx, still: true }), 'still');
+            for (const st of cursorTimeline(pts, 240)) expect(cursorPose(pts, st.arrive, 240, ctx), `${name} arrive`).toMatchObject({ x: st.x, y: st.y });
+            // the entry is outside the card's real box for every height the card can have (up to the band's)
+            const [first] = cursorTimeline(pts, 240);
+            const e = cursorPose(pts, first!.start, 240, ctx);
+            expect(e.y >= band.h || e.x >= f.w || e.x <= -CURSOR_SIZE || e.y <= -CURSOR_SIZE, `${name} entry ${JSON.stringify(e)}`).toBe(true);
+          }
+        }
+      }
     }
   });
 
@@ -193,8 +267,10 @@ describe('MomentLayout with a cursor', () => {
         const { focus: fr, board: b } = ctxOf('frame');
         expect(s).toMatchObject({ width: size, height: size });
         expect(style(kids(sprite)[0]!)).toMatchObject({ width: size, height: size });
-        // a card holding a point at y 200 is ≥ 200 high: centred on its slot, its top lies within the first 3 px
-        for (const top of [fr.y, fr.y + (fr.h - 200) / 2]) {
+        // a card holding a point at y 200 is ≥ 200 high (Task 9j J1: it may grow to the band): its top lies between the
+        // band's top (a card as tall as the band) and where a 200 px card sits about its slot
+        const slot = momentPlacement('frame', clock.width, clock.height).arrangement.focus!;
+        for (const top of [fr.y, Math.min(slot.y + (slot.h - 200) / 2, fr.y + fr.h - 200)]) {
           expect(fr.x + (s.left as number), `size ${size} @${f}`).toBeGreaterThanOrEqual(0);
           expect(top + (s.top as number)).toBeGreaterThanOrEqual(0);
           expect(fr.x + (s.left as number) + size).toBeLessThanOrEqual(b.w + 1e-9);

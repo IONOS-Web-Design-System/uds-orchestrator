@@ -4,14 +4,15 @@
  * headings and key labels are props, everything else is a bar. No template hardcodes a word in any language.
  * Sizes are the approved preview's 2x zooms halved. `SiteHero`, `ShopGrid`, `BookingSplit` and `PortfolioGallery`
  * go in a `BrowserWindow`; `AppDashboard` and `MailPanes` go in an `AppWindow` plain-sheet body (no layout, no footer).
+ * Task 9j J3: every abstract placeholder (a hero or a tile without a photo, the chart's bars, icon discs, text bars) is
+ * the skeleton's neutral grey; colour only from a real photo and the brand's controls and accents.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Img } from 'remotion';
 import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
 import {
-  BORDER_BASE, BUTTON_BLUE, FONT_FAMILY, INK, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, SURFACE_SUBTLEST,
-  RADIUS_BUTTON, TEXT_SUBTLE, TEXT_MUTED,
+  BORDER_BASE, BUTTON_BLUE, FONT_FAMILY, INK, SKELETON, SURFACE_BASE, SURFACE_SUBTLE, RADIUS_BUTTON, TEXT_SUBTLE, TEXT_MUTED,
 } from './tokens';
 
 const ROOT: CSSProperties = {
@@ -20,13 +21,18 @@ const ROOT: CSSProperties = {
 };
 /** Layouts with a `Bleed`: no clip and no padding between the Bleed and the window body (the body clips). */
 const ROOT_OPEN: CSSProperties = { ...ROOT, overflow: 'visible' };
-/** SiteHero only: photo-like, dark enough for white text. */
+/** Behind a real photo only (it covers them; kept so a photo's block is byte for byte as before Task 9j): SiteHero's dark
+ *  fill, the tiles' tints. */
 const HERO_GRADIENT = 'linear-gradient(135deg, #6F8FB3 0%, #2E4360 100%)';
 const GRADIENTS = [
   'linear-gradient(135deg, #DBEDF8 0%, #9CC3E6 100%)',
   'linear-gradient(135deg, #E3E9F0 0%, #A9B7C9 100%)',
   'linear-gradient(135deg, #D6EEE6 0%, #9ACBB9 100%)',
 ];
+/** Task 9j J3 (user, 2026-12-09: "preferred not using colorful placeholders in the sub-window for abstract content"): a
+ *  hero or tile with no photo is a flat block of the skeleton's neutral grey (`ionos/neutral-grey-200`, the placeholder
+ *  of the IONOS pieces): no hue, no gradient. */
+const PLACEHOLDER = SKELETON;
 const name = (size = 7): CSSProperties => ({ fontSize: size, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' });
 /** Fix wave W8: a name in a row with other elements shrinks and ellipsises instead of running under them. */
 const ELLIPSIS: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
@@ -34,12 +40,13 @@ const ELLIPSIS: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow:
 const BRAND_BLUE = BUTTON_BLUE;
 const label = (size = 5): CSSProperties => ({ fontSize: size, fontWeight: 400, lineHeight: 1.2, color: TEXT_SUBTLE });
 
-/** A photo (`Img`, cover) or, with none, a neutral gradient block that fills its parent. */
+/** A photo (`Img`, cover; its block as before Task 9j, the scrim over it when asked) or, with none, the neutral
+ *  placeholder block (no scrim: there is no photo to darken) that fills its parent. */
 function Photo({ src, tone = 0, scrim, dark, children }: { src?: string; tone?: number; scrim?: boolean; dark?: boolean; children?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: dark ? HERO_GRADIENT : GRADIENTS[tone % 3] }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: src ? (dark ? HERO_GRADIENT : GRADIENTS[tone % 3]) : PLACEHOLDER }}>
       {src ? <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
-      {scrim ? <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,20,50,0.55) 0%, rgba(0,20,50,0) 70%)' }} /> : null}
+      {scrim && src ? <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,20,50,0.55) 0%, rgba(0,20,50,0) 70%)' }} /> : null}
       {children}
     </div>
   );
@@ -51,7 +58,7 @@ const Line = ({ w, h = 4, tone = SKELETON }: { w: number | `${number}%`; h?: num
 const Pill = ({ children, fill, ink }: { children: ReactNode; fill: string; ink: string }) => (
   <span style={{ ...label(5), backgroundColor: fill, color: ink, borderRadius: 999, padding: '2px 5px', whiteSpace: 'nowrap', flexShrink: 0 }}>{children}</span>
 );
-const Disc = ({ size = 11, fill = SURFACE_SUBTLEST }: { size?: number; fill?: string }) => (
+const Disc = ({ size = 11, fill = SKELETON }: { size?: number; fill?: string }) => (
   <div style={{ width: size, height: size, borderRadius: '50%', backgroundColor: fill, flexShrink: 0 }} />
 );
 
@@ -70,10 +77,18 @@ export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
         <Bleed top={false}>
           <div style={{ height: '100%' }}>
           <Photo src={photo} dark scrim>
-            <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: SURFACE_BASE }}>
-              <div style={{ ...name(9), whiteSpace: 'normal', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{headline}</div>
-              <div style={{ marginTop: 4 }}><Line w={60} h={3} tone="rgba(255,255,255,0.7)" /></div>
-            </div>
+            {photo ? (
+              <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: SURFACE_BASE }}>
+                <div style={{ ...name(9), whiteSpace: 'normal', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{headline}</div>
+                <div style={{ marginTop: 4 }}><Line w={60} h={3} tone="rgba(255,255,255,0.7)" /></div>
+              </div>
+            ) : (
+              // Task 9j J3: on the light neutral block the headline is ink (11.6 : 1 on the grey), its bar white
+              <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: INK }}>
+                <div style={{ ...name(9), whiteSpace: 'normal' }}>{headline}</div>
+                <div style={{ marginTop: 4 }}><Line w={60} h={3} tone={SURFACE_BASE} /></div>
+              </div>
+            )}
           </Photo>
           </div>
         </Bleed>
@@ -119,7 +134,7 @@ export function ShopGrid({ name: shopName, chips, products }:
                   <div style={{ ...label(5), color: BRAND_BLUE, fontWeight: 600, marginTop: 1 }}>{p.price}</div>
                 </>
               ) : (
-                <><Line w="70%" h={3} /><div style={{ height: 3 }} /><Line w="40%" h={3} tone={SURFACE_SUBTLEST} /></>
+                <><Line w="70%" h={3} /><div style={{ height: 3 }} /><Line w="40%" h={3} /></>
               )}
             </div>
           </div>
@@ -234,7 +249,7 @@ export function AppDashboard({ title, figures }: { title: string; figures: Array
           ))}
         </div>
         <div style={{ flex: 1, minHeight: 0, border: `1px solid ${BORDER_BASE}`, borderRadius: 4, padding: 5, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
-          {bars.map((v, i) => <div key={i} style={{ flex: 1, height: `${v}%`, borderRadius: 2, backgroundColor: i === 5 ? BRAND_BLUE : SURFACE_SUBTLEST }} />)}
+          {bars.map((v, i) => <div key={i} style={{ flex: 1, height: `${v}%`, borderRadius: 2, backgroundColor: i === 5 ? BRAND_BLUE : SKELETON }} />)}
         </div>
       </div>
     </div>
