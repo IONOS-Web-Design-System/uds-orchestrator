@@ -24,6 +24,8 @@ import { MOMENT_ARRANGEMENTS, PHONE_ASPECT, momentPlacement, type MomentKind, ty
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
 import { WindowInset } from '../../ionos/windowInset';
+import { FocusCard } from '../../ionos/FocusCard';
+import { MomentCursor } from '../../ionos/MomentCursor';
 import { kids, walk, type StyledEl } from './helpers';
 
 type Props = Parameters<typeof MomentLayout>[0];
@@ -47,6 +49,11 @@ const holds = (n: StyledEl, id: string): boolean =>
 const wrapperOf = (root: StyledEl, id: string) =>
   walk(root).find((n) => n.type !== WindowInset.Provider && holds(n, id));
 const at = (r: Rect) => ({ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h });
+/** Task 9h H1: the focus slot (the board's second child) and the one box inside it that hugs the card. */
+const slotOf = (root: StyledEl) => kids(board(root))[1]!;
+const hugOf = (root: StyledEl) => { const k = kids(slotOf(root)); expect(k).toHaveLength(1); return k[0]!; };
+/** Where a piece attached to the card sits in the hugging box (card px): the arrangement's offset from the card. */
+const fromCard = (f: Rect, r: Rect) => ({ left: r.x - f.x, top: r.y - f.y });
 
 beforeEach(() => Object.assign(clock, { frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 960 }));
 
@@ -92,9 +99,14 @@ describe('MomentLayout: slots', () => {
       const a = MOMENT_ARRANGEMENTS[k].fourThree;
       const root = tree(full(k, { still: true }));
       expect(style(wrapperOf(root, 'context')!)).toMatchObject(at(a.context));
-      expect(style(wrapperOf(root, 'focus')!)).toMatchObject(at(a.focus!));
-      if (a.result) expect(style(wrapperOf(root, 'result')!)).toMatchObject(at(a.result));
-      else expect(wrapperOf(root, 'result')).toBeUndefined(); // no result box on this layout
+      // Task 9h H1: the focus slot is the slot box; the result card hangs off the card's real lower-left edge
+      expect(style(slotOf(root))).toMatchObject(at(a.focus!));
+      if (a.result) {
+        expect(style(wrapperOf(root, 'result')!)).toMatchObject({
+          position: 'absolute', left: a.result.x - a.focus!.x, bottom: a.focus!.y + a.focus!.h - a.result.y - a.result.h,
+          width: a.result.w, height: a.result.h,
+        });
+      } else expect(wrapperOf(root, 'result')).toBeUndefined(); // no result box on this layout
     }
   });
 
@@ -114,15 +126,21 @@ describe('MomentLayout: slots', () => {
 
   test('z-order: context, focus, result, badge, in that order, each above the last', () => {
     const root = tree(full('floating', { still: true }));
-    const order = kids(board(root));
-    expect(order).toHaveLength(4);
-    expect(order[0]).toBe(wrapperOf(root, 'context'));
-    expect(order[1]).toBe(wrapperOf(root, 'focus'));
-    expect(order[2]).toBe(wrapperOf(root, 'result'));
-    expect(kids(order[3]!)[0]!.type).toBe(Img);
+    // Task 9h H1: the board holds the context and the focus slot; the card, the result and the badge live in the box
+    // that hugs the card, in that order, each above the last
+    const onBoard = kids(board(root));
+    expect(onBoard).toHaveLength(2);
+    expect(onBoard[0]).toBe(wrapperOf(root, 'context'));
+    expect(onBoard[1]).toBe(slotOf(root));
+    expect(style(onBoard[0]!).zIndex as number).toBeLessThan(style(onBoard[1]!).zIndex as number);
+    const order = kids(hugOf(root));
+    expect(order).toHaveLength(3);
+    expect(order[0]).toBe(wrapperOf(root, 'focus'));
+    expect(order[1]).toBe(wrapperOf(root, 'result'));
+    expect(kids(order[2]!)[0]!.type).toBe(Img);
     const z = order.map((n) => style(n).zIndex as number);
     expect(z).toEqual([...z].sort((a, b) => a - b));
-    expect(new Set(z).size).toBe(4);
+    expect(new Set(z).size).toBe(3);
   });
 });
 
@@ -138,7 +156,10 @@ describe('MomentLayout: the marker', () => {
       expect(img!.props.src).toBe('badge.png');
       expect(style(img!)).toMatchObject({ width: 40, height: 40, maxWidth: 'none', maxHeight: 'none' });
       const wrap = walk(root).find((n) => kids(n).includes(img!))!;
-      expect(style(wrap)).toMatchObject(at(a.badge!));
+      // Task 9h H1: in the box that hugs the card, on its real top-right corner (the same −20/−20 overhang)
+      expect(kids(hugOf(root))).toContain(wrap);
+      expect(style(wrap)).toMatchObject({ position: 'absolute', ...fromCard(a.focus!, a.badge!), width: 40, height: 40 });
+      expect(fromCard(a.focus!, a.badge!)).toEqual({ left: a.focus!.w - 20, top: -20 });
       // centred on the focus card's top-right corner
       expect(a.badge!.x + 20).toBe(a.focus!.x + a.focus!.w);
       expect(a.badge!.y + 20).toBe(a.focus!.y);
@@ -350,11 +371,18 @@ describe('MomentLayout: entrances reach the slot wrappers', () => {
 // clip's last ~12 % (the shared motion rule's exit curve, ease-in cubic); `still` ignores `loop`; without `loop` the
 // board is exactly as before (no opacity key at all).
 describe('MomentLayout: loop', () => {
-  /** Each piece's effective opacity: the board's (1 when it sets none) times its slot wrapper's. */
+  /** Each piece's effective opacity: the product of the opacities from the board (1 where none is set) down to the
+   *  wrapper that holds it (Task 9h H1: the card, the result and the badge sit inside the focus slot's hugging box). */
   const visible = (root: StyledEl) => {
-    const b = board(root);
-    const boardOpacity = (style(b).opacity as number | undefined) ?? 1;
-    return kids(b).map((slotEl) => boardOpacity * ((style(slotEl).opacity as number | undefined) ?? 1));
+    const out: number[] = [];
+    const down = (n: StyledEl, acc: number) => {
+      const o = acc * ((style(n).opacity as number | undefined) ?? 1);
+      if (kids(n).some((k) => k.type === 'i' || k.type === Img || k.type === WindowInset.Provider || k.type === PromptWindow)) out.push(o);
+      else kids(n).forEach((k) => down(k, o));
+    };
+    down(board(root), 1);
+    expect(out.length).toBeGreaterThan(0);
+    return out;
   };
 
   test('without loop the board sets no opacity at any frame (the markup is unchanged)', () => {
@@ -481,3 +509,193 @@ describe('MomentLayout: render class guards', () => {
     }
   });
 });
+
+// Task 9h H1 (user, 2026-12-09, on the lg3 e2e: a 335 × 206 card holding a head row and one control is half empty): the
+// focused card's height hugs its content, its slot height a maximum, its width the slot's; the card is centred
+// vertically on its slot. The focus slot is the slot box, flex-centred, holding ONE box that hugs the card; the badge,
+// the result card, the overlay and the cursor live in that box, so their coordinates are the card's and they follow its
+// real box without measuring the DOM. The entrances stay as they were: the card's on the card, the badge's and the
+// result's on theirs.
+describe('MomentLayout: the focused card hugs its content (Task 9h H1)', () => {
+  const CANVASES = [[1280, 960], [650, 632], [1600, 600], [720, 1080], [1200, 700], [1000, 1000]] as const;
+  const eachArrangement = (fn: (k: 'floating' | 'frame' | 'phone', a: ReturnType<typeof momentPlacement>['arrangement']) => void) => {
+    for (const [w, h] of CANVASES) {
+      Object.assign(clock, { width: w, height: h });
+      for (const k of ['floating', 'frame', 'phone'] as const) fn(k, momentPlacement(k, w, h).arrangement);
+    }
+  };
+
+  test('the focus slot is the slot box, flex-centred, with no entrance; it holds one box that hugs the card', () => {
+    eachArrangement((k, a) => {
+      for (const f of [0, 20, 149]) {
+        clock.frame = f;
+        const root = tree(full(k));
+        const fr = a.focus!;
+        expect(style(slotOf(root)), k).toEqual({
+          position: 'absolute', left: fr.x, top: fr.y, width: fr.w, height: fr.h, zIndex: 2,
+          display: 'flex', flexDirection: 'column', justifyContent: 'center',
+        });
+        // the hugging box: the slot's width, its height the card's (never more than the slot's), the card's px
+        expect(style(hugOf(root)), k).toEqual({ position: 'relative', width: fr.w, maxHeight: fr.h });
+        // its first child is the card, with the card's entrance (exactly the round-1 slot's opacity and transform)
+        const card = kids(hugOf(root))[0]!;
+        const e = momentEntrance(k, f, 150).focus;
+        expect(style(card), k).toEqual({
+          position: 'relative', zIndex: 2, opacity: e.opacity, transform: `translateY(${e.translateY}px) scale(${e.scale})`,
+        });
+        expect(kids(card)[0]!.props.id).toBe('focus');
+      }
+    });
+  });
+
+  test('the focus callback still gets the slot box: the width, and the height as the maximum', () => {
+    eachArrangement((k, a) => {
+      let seen: MomentBox | undefined;
+      tree({ layout: k, context: tag('context'), focus: (b) => { seen = b; return null; }, marker: 'none' });
+      expect(seen, k).toEqual({ w: a.focus!.w, h: a.focus!.h });
+    });
+  });
+
+  test('the badge sits on the card\'s real top-right corner, the result card off its real lower-left edge', () => {
+    eachArrangement((k, a) => {
+      clock.frame = 149;
+      const root = tree(full(k));
+      const f = a.focus!;
+      const inBox = kids(hugOf(root));
+      const badge = inBox.find((n) => kids(n).some((c) => c.type === Img))!;
+      expect(style(badge), k).toEqual({
+        position: 'absolute', left: f.w - 20, top: -20, width: 40, height: 40, zIndex: 4,
+        opacity: 1, transform: 'translateY(0px) scale(1)',
+      });
+      expect(a.badge, k).toEqual({ x: f.x + f.w - 20, y: f.y - 20, w: 40, h: 40 }); // the same overhang as the table
+      if (!a.result) { expect(wrapperOf(root, 'result'), k).toBeUndefined(); return; }
+      const r = a.result;
+      const result = wrapperOf(root, 'result')!;
+      expect(inBox).toContain(result);
+      // the arrangement's offset from the card's bottom-left: left from its left edge, bottom from its bottom edge
+      expect(style(result), k).toEqual({
+        position: 'absolute', left: r.x - f.x, bottom: f.y + f.h - (r.y + r.h), width: r.w, height: r.h, zIndex: 3,
+        opacity: 1, transform: 'translateY(0px) scale(1)',
+      });
+    });
+  });
+
+  test('the badge and the result card keep their own entrances, the card its own', () => {
+    for (const f of [0, 30, 40, 95, 100, 149]) {
+      clock.frame = f;
+      const root = tree(full('floating'));
+      const e = momentEntrance('floating', f, 150);
+      const inBox = kids(hugOf(root));
+      const css = (x: { opacity: number; translateY: number; scale: number }) =>
+        ({ opacity: x.opacity, transform: `translateY(${x.translateY}px) scale(${x.scale})` });
+      expect(style(inBox[0]!), `card@${f}`).toMatchObject(css(e.focus));
+      expect(style(wrapperOf(root, 'result')!), `result@${f}`).toMatchObject(css(e.result));
+      expect(style(inBox.find((n) => kids(n).some((c) => c.type === Img))!), `badge@${f}`).toMatchObject(css(e.badge));
+      // nothing above them adds an entrance: the slot and the hugging box set no opacity or transform
+      for (const n of [slotOf(root), hugOf(root)]) {
+        expect(style(n)).not.toHaveProperty('opacity');
+        expect(style(n)).not.toHaveProperty('transform');
+      }
+    }
+  });
+});
+
+// Task 9h H2 (user, 2026-12-09: "the new menu should able to outside the main window, don't crop inside the window"):
+// `focusOverlay` draws over the focused card in the card's px (its box: the slot's width × the slot's max height), NOT
+// inside the card's clip, above the card and below the cursor, with the card's entrance. Menus, option lists and
+// suggestion lists go there and may pass the card's edge.
+describe('MomentLayout: focusOverlay (Task 9h H2)', () => {
+  const menu = () => createElement('b', { id: 'menu' });
+  const overlayOf = (root: StyledEl) => kids(hugOf(root)).find((n) => kids(n).some((k) => k.type === 'b'));
+
+  test('the callback gets the card slot\'s box (width × max height)', () => {
+    for (const k of ['floating', 'frame', 'phone'] as const) {
+      let seen: MomentBox | undefined;
+      tree(full(k, { focusOverlay: (b) => { seen = b; return menu(); } }));
+      const a = momentPlacement(k, clock.width, clock.height).arrangement;
+      expect(seen, k).toEqual({ w: a.focus!.w, h: a.focus!.h });
+    }
+  });
+
+  test('in the hugging box beside the card (never inside its clip), at the card\'s top-left, above the card, below the cursor', () => {
+    const CLICK = [{ x: 60, y: 86, at: 0.35, act: 'click' as const }];
+    for (const k of ['floating', 'frame', 'phone'] as const) {
+      for (const f of [0, 20, 30, 149]) {
+        clock.frame = f;
+        const a = momentPlacement(k, clock.width, clock.height).arrangement;
+        const root = tree(full(k, { focusOverlay: menu, cursor: { points: CLICK } }));
+        const inBox = kids(hugOf(root));
+        const overlay = overlayOf(root)!;
+        expect(overlay, k).toBeDefined();
+        const card = inBox[0]!;
+        // not a descendant of the card (whose FocusCard clips): a sibling after it
+        expect(walk(card).some((n) => n.type === 'b')).toBe(false);
+        const e = momentEntrance(k, f, 150).focus;
+        expect(style(overlay), `${k}@${f}`).toEqual({
+          position: 'absolute', left: 0, top: 0, width: a.focus!.w, height: a.focus!.h, zIndex: 5,
+          opacity: e.opacity, transform: `translateY(${e.translateY}px) scale(${e.scale})`,
+        });
+        // above the card, the result and the badge; below the cursor, which closes the box
+        const i = inBox.indexOf(overlay);
+        for (const n of inBox.slice(0, i)) expect(style(n).zIndex as number).toBeLessThan(5);
+        expect(inBox.at(-1)!.type).toBe(MomentCursor);
+        const sprite = kids(MomentCursor(inBox.at(-1)!.props as Parameters<typeof MomentCursor>[0]) as StyledEl).at(-1)!;
+        expect(style(sprite).zIndex as number).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  test('a real FocusCard: the menu is outside the overflow-hidden element in the markup', () => {
+    clock.frame = 149;
+    const markup = html(full('frame', {
+      focus: (b) => createElement(FocusCard, { ai: false, width: b.w, height: b.h }, createElement('div', { id: 'row' }, 'row')),
+      focusOverlay: () => createElement('div', { id: 'menu', style: { position: 'absolute', top: 108 } }, 'menu'),
+    }));
+    const clip = markup.indexOf('overflow:hidden');
+    expect(clip).toBeGreaterThan(-1);
+    const cardStart = markup.lastIndexOf('<div', clip);
+    const card = outerDiv(markup, cardStart);
+    expect(card).toContain('id="row"');
+    expect(card).not.toContain('id="menu"');
+    expect(markup.indexOf('id="menu"')).toBeGreaterThan(cardStart + card.length);
+  });
+
+  test('never drawn on the prompt layout or without a focus; nothing without the prop', () => {
+    let calls = 0;
+    const count = () => { calls++; return menu(); };
+    expect(walk(tree(full('prompt', { focusOverlay: count }))).some((n) => n.type === 'b')).toBe(false);
+    for (const k of ['floating', 'frame', 'phone'] as const) {
+      expect(walk(tree(full(k, { focus: undefined, focusOverlay: count }))).some((n) => n.type === 'b'), k).toBe(false);
+      clock.frame = 149;
+      const plain = tree(full(k));
+      expect(overlayOf(plain), k).toBeUndefined();
+      expect(html(full(k, { focusOverlay: undefined })), k).toBe(html(full(k)));
+    }
+    expect(calls).toBe(0);
+  });
+
+  test('still: at rest at any frame; loop: it fades out with the board', () => {
+    for (const k of ['floating', 'frame', 'phone'] as const) {
+      clock.frame = 149;
+      const end = html(full(k, { focusOverlay: menu }));
+      clock.frame = 3;
+      expect(html(full(k, { focusOverlay: menu, still: true })), k).toBe(end);
+      clock.frame = 149;
+      const root = tree(full(k, { focusOverlay: menu, loop: true }));
+      expect(style(board(root)).opacity).toBe(0);
+      expect(walk(board(root)).some((n) => n.type === 'b')).toBe(true);
+    }
+  });
+});
+
+/** The outer HTML of the `<div` element starting at `start` (renderToStaticMarkup output: every element here a div). */
+function outerDiv(markup: string, start: number): string {
+  let depth = 0;
+  const tags = /<div\b|<\/div>/g;
+  tags.lastIndex = start;
+  for (let m = tags.exec(markup); m; m = tags.exec(markup)) {
+    depth += m[0] === '</div>' ? -1 : 1;
+    if (depth === 0) return markup.slice(start, m.index + m[0].length);
+  }
+  throw new Error('unbalanced markup');
+}

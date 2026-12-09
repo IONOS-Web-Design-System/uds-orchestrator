@@ -89,6 +89,18 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     expect(blocks.some((b) => b.includes('useMomentCursor(points)'))).toBe(true);
   });
 
+  // Task 9h H2/H3: the select-box example draws its menu in `focusOverlay`, never inside the clipping FocusCard.
+  it('a menu example: the MenuList in focusOverlay, outside the FocusCard', () => {
+    const menu = blocks.filter((b) => b.includes('<MenuList'));
+    expect(menu.length).toBeGreaterThanOrEqual(1);
+    for (const b of menu) {
+      const card = b.slice(b.indexOf('<FocusCard'), b.indexOf('</FocusCard>'));
+      expect(card).not.toContain('MenuList');
+      expect(b.indexOf('focusOverlay={')).toBeGreaterThan(b.indexOf('</FocusCard>'));
+      expect(b.indexOf('<MenuList')).toBeGreaterThan(b.indexOf('focusOverlay={'));
+    }
+  });
+
   it('every example typechecks under the workspace options', () => {
     expect(typecheck(files)).toEqual([]);
   }, 120_000);

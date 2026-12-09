@@ -6,6 +6,7 @@ import {
   INTERACTION_CONTENT_W, INTERACTION_METRICS,
 } from '../../ionos/interactions';
 import { SkeletonBar } from '../../ionos/parts';
+import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES } from '../../ionos/momentGeometry';
 import { BUTTON_BLUE } from '../../ionos/tokens';
 import { walk, type StyledEl } from './helpers';
 
@@ -225,32 +226,56 @@ describe('pinned metrics (fix wave W3)', () => {
   });
 });
 
-// Fix wave W2 (final review I2): the rule's caps fit the two focused cards with these metrics; nothing is clipped.
-// 335 × 206: the head row stays, the block starts at y 68. 300 × 150: a list-type interaction starts at y 20 (no head
-// row). A menu opens 4 below its field. Ends are checked against the card's edge (popovers) or its content bottom.
-describe('the caps fit the cards (fix wave W2)', () => {
+// Task 9h H3 (replacing fix wave W2's "the control replaces the head row; menus never leave the card"): menus, option
+// lists and suggestion lists open in MomentLayout's `focusOverlay`, past the card's edge when they need to, so the head
+// row stays in both cards; the card hugs its content and is centred on its slot. A menu must still stay inside the
+// board: checked in every arrangement against the hugging card it opens from (padding 20, the 36 px head row, gap 12,
+// the field). In-card lists stay in the card: 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens),
+// 2 in 300 × 150, where ListRows and AccordionRows still replace the head row (their rows are no menu: they need the
+// room) and tick boxes fit under it.
+describe('the caps fit (Task 9h H3)', () => {
   const menu = (n: number) => 2 * M.menuPad + n * M.option;
-  const card = { big: { top: 68, content: 186, edge: 206 }, small: { top: 20, content: 130, edge: 150 } } as const;
-  it('a menu or suggestion list of 3 below a field, an input or a dropdown\'s item row', () => {
-    for (const c of [card.big, card.small]) {
-      expect(c.top + M.field + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
-      expect(c.top + M.input + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
-      expect(c.top + M.more.h + M.menuGap + menu(3)).toBeLessThanOrEqual(c.edge - 4);
+  const PAD = 20, HEAD = 36, GAP = 12, BLOCK = PAD + HEAD + GAP; // the block starts at y 68 under the head row
+  const card = { big: { top: BLOCK, content: 206 - PAD }, small: { top: BLOCK, bare: PAD, content: 150 - PAD } } as const;
+  const ARRANGED = (['floating', 'frame', 'phone'] as const).flatMap((k) =>
+    MOMENT_FAMILIES.map((fam) => ({ name: `${k}/${fam}`, a: MOMENT_ARRANGEMENTS[k][fam] })));
+  /** The bottom of a menu of `n` rows on the board, opened `menuGap` below a control ending at `controlBottom` (card px)
+   *  in a hugging card `cardH` high, centred on its slot. */
+  const menuBottom = (a: (typeof ARRANGED)[number]['a'], cardH: number, controlBottom: number, n: number) => {
+    const f = a.focus!;
+    const h = Math.min(f.h, cardH);
+    return f.y + (f.h - h) / 2 + controlBottom + M.menuGap + menu(n);
+  };
+  it('a menu or suggestion list of 3 under a field, an input or the head row\'s MoreButton stays inside the board', () => {
+    for (const { name, a } of ARRANGED) {
+      const b = a.board.h;
+      expect(menuBottom(a, BLOCK + M.field + PAD, BLOCK + M.field, 3), `${name} select`).toBeLessThanOrEqual(b);
+      expect(menuBottom(a, BLOCK + M.input + PAD, BLOCK + M.input, 3), `${name} search`).toBeLessThanOrEqual(b);
+      // a dropdown: the item is the head row, its MoreButton centred at its end; the card is the head row alone
+      const moreBottom = PAD + (HEAD + M.more.h) / 2;
+      expect(menuBottom(a, PAD + HEAD + PAD, moreBottom, 3), `${name} dropdown`).toBeLessThanOrEqual(b);
     }
+  });
+  it('such a menu passes the card\'s edge: why it is drawn over the card, not in it', () => {
+    expect(card.small.top + M.field + M.menuGap + menu(3)).toBeGreaterThan(150);
+    expect(card.big.top + M.input + M.menuGap + menu(3)).toBeGreaterThan(BLOCK + M.input + PAD); // past the hugging card
   });
   it('rows: 3 in the 335 card (2 when the picked one opens), 2 in the 300 card', () => {
     expect(card.big.top + 3 * M.listRow).toBeLessThanOrEqual(card.big.content);
     expect(card.big.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.big.content);
     expect(card.big.top + 3 * M.listRow + M.listOpen).toBeGreaterThan(card.big.content); // why the opened case is 2
-    expect(card.small.top + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.small.content);
     expect(card.big.top + 3 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.big.content);
-    expect(card.small.top + 2 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.small.content);
     expect(card.big.top + 3 * M.checkRow + 2 * M.checkGap).toBeLessThanOrEqual(card.big.content);
+    // 300 × 150: tick boxes under the head row; ListRows and AccordionRows without it (with it they would be cut)
     expect(card.small.top + 2 * M.checkRow + M.checkGap).toBeLessThanOrEqual(card.small.content);
+    expect(card.small.bare + 2 * M.listRow + M.listOpen).toBeLessThanOrEqual(card.small.content);
+    expect(card.small.bare + 2 * M.accordionRow + M.accordionOpen).toBeLessThanOrEqual(card.small.content);
+    expect(card.small.top + 2 * M.listRow + M.listOpen).toBeGreaterThan(card.small.content);
+    expect(card.small.top + 2 * M.accordionRow + M.accordionOpen).toBeGreaterThan(card.small.content);
   });
   it('a drop zone and a slider fit under the 300 card\'s head row', () => {
-    expect(68 + M.dropZone).toBeLessThanOrEqual(card.small.content);
-    expect(68 + M.slider.h).toBeLessThanOrEqual(card.small.content);
+    expect(card.small.top + M.dropZone).toBeLessThanOrEqual(card.small.content);
+    expect(card.small.top + M.slider.h).toBeLessThanOrEqual(card.small.content);
   });
 });
 

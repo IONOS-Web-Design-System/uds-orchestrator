@@ -3,7 +3,9 @@
  * and `765:6210` (main frame + highlighting element), plus the phone and the AI-prompt variants of the frame layout.
  * The layout owns the canvas, the virtual board and its scale (`momentPlacement`), the arrangement per canvas shape,
  * the z-order and every entrance; the caller only fills the slots. Each slot callback receives its box in board px.
- * Round 2: the natural cursor (`cursor`, `MomentCursor.tsx`) is drawn last on the board, above every card.
+ * Round 2: the natural cursor (`cursor`, `MomentCursor.tsx`) is drawn above every card. Task 9h: the focused card hugs
+ * its content (the slot's height a maximum), centred on its slot, and what is attached to it (badge, result card,
+ * `focusOverlay`, cursor) follows its real box; `focusOverlay` holds menus and lists, unclipped by the card.
  * Geometry is closed (no style/className/size passthrough); content is open; motion is frame-driven only.
  */
 import type { CSSProperties, ReactNode } from 'react';
@@ -107,13 +109,34 @@ export function momentLoopExit(frame: number, durationInFrames: number, loop: bo
   return 1 - LOOP_EXIT(interpolate(frame, [from, end], [0, 1], clamp));
 }
 
+/** An entrance as style: its opacity and its rise/scale. */
+const entered = (entrance: Entrance): CSSProperties => ({
+  opacity: entrance.opacity, transform: `translateY(${entrance.translateY}px) scale(${entrance.scale})`,
+});
 /** A slot wrapper's style: absolute at its board rect, the entrance on it; the content inside stays free. */
 const slot = (rect: Rect, entrance: Entrance, zIndex: number): CSSProperties => ({
-  position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex,
-  opacity: entrance.opacity, transform: `translateY(${entrance.translateY}px) scale(${entrance.scale})`,
+  position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex, ...entered(entrance),
+});
+/**
+ * Task 9h H1: the focused card hugs its content. Its slot is the slot box, flex-centred, with no entrance of its own; it
+ * holds ONE box that hugs the card (the slot's width, the card's height, never more than the slot's), so the card is
+ * centred vertically on its slot. Everything attached to the card lives in that box, in the card's own px, and follows
+ * its real box without measuring the DOM: the card (its entrance), the result card off its lower-left edge, the badge
+ * on its top-right corner, the overlay over it, the cursor on top.
+ */
+const focusSlot = (r: Rect): CSSProperties => ({
+  position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, zIndex: 2,
+  display: 'flex', flexDirection: 'column', justifyContent: 'center',
+});
+const hugging = (r: Rect): CSSProperties => ({ position: 'relative', width: r.w, maxHeight: r.h });
+/** A piece attached to the card: absolute in the card's px (`at`), its own entrance. */
+const attached = (at: CSSProperties, entrance: Entrance, zIndex: number): CSSProperties => ({
+  position: 'absolute', ...at, zIndex, ...entered(entrance),
 });
 
 const box = (r: Rect): MomentBox => ({ w: r.w, h: r.h });
+/** The cursor's layer is the hugging box: the card's top-left is its origin. */
+const CARD_ORIGIN = Object.freeze({ x: 0, y: 0 });
 
 /** The first `share` of the text, by characters (a pair outside the BMP is never split). */
 const typedText = (text: string, share: number) => {
@@ -122,11 +145,18 @@ const typedText = (text: string, share: number) => {
 };
 
 export function MomentLayout({
-  layout, context, focus, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false, cursor,
+  layout, context, focus, focusOverlay, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false,
+  cursor,
 }: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
+  /** The focused card (a `FocusCard`): its box is the slot's width and MAX height; the card hugs its content and is
+   *  centred vertically on the slot. */
   focus?: (box: MomentBox) => ReactNode;
+  /** Drawn over the focused card in its px (top-left = the card's; the box: the slot's width × max height), NOT clipped
+   *  by it, with its entrance, above it and below the cursor: a `MenuList` (menu, select options, suggestions) placed at
+   *  its field's or button's edge, free to pass the card's edge (inside the board). Needs a `focus`; ignored on `prompt`. */
+  focusOverlay?: (box: MomentBox) => ReactNode;
   result?: (box: MomentBox) => ReactNode;
   /** `layout="prompt"` only: the request the pill types. */
   prompt?: { text: string };
@@ -162,15 +192,42 @@ export function MomentLayout({
         <div style={slot(a.context, e.context, 1)}>
           <WindowInset.Provider value={MOMENT_WINDOW_INSET}>{context(box(a.context))}</WindowInset.Provider>
         </div>
-        {!isPrompt && a.focus && focus ? <div style={slot(a.focus, e.focus, 2)}>{focus(box(a.focus))}</div> : null}
-        {/* The result card overlaps the focused card's lower edge and the badge sits on its corner: neither without it. */}
-        {!isPrompt && a.result && result && focus ? <div style={slot(a.result, e.result, 3)}>{result(box(a.result))}</div> : null}
-        {!isPrompt && a.badge && marker === 'badge' && badgeSrc && focus ? (
-          <div style={slot(a.badge, e.badge, 4)}>
-            {/* maxWidth/maxHeight 'none': the template CSS's `img { max-width: 100% }` would squash it (BadgeSlot). */}
-            <Img src={badgeSrc} style={{
-              position: 'absolute', left: 0, top: 0, width: a.badge.w, height: a.badge.h, maxWidth: 'none', maxHeight: 'none',
-            }} />
+        {!isPrompt && a.focus && focus ? (
+          <div style={focusSlot(a.focus)}>
+            <div style={hugging(a.focus)}>
+              <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>{focus(box(a.focus))}</div>
+              {/* The result card overlaps the card's real lower edge (the arrangement's offset from its bottom-left) and
+                  the badge sits on its real top-right corner: neither without the card. */}
+              {a.result && result ? (
+                <div style={attached({
+                  left: a.result.x - a.focus.x, bottom: a.focus.y + a.focus.h - (a.result.y + a.result.h),
+                  width: a.result.w, height: a.result.h,
+                }, e.result, 3)}>{result(box(a.result))}</div>
+              ) : null}
+              {a.badge && marker === 'badge' && badgeSrc ? (
+                <div style={attached({
+                  left: a.badge.x - a.focus.x, top: a.badge.y - a.focus.y, width: a.badge.w, height: a.badge.h,
+                }, e.badge, 4)}>
+                  {/* maxWidth/maxHeight 'none': the template CSS's `img { max-width: 100% }` would squash it (BadgeSlot). */}
+                  <Img src={badgeSrc} style={{
+                    position: 'absolute', left: 0, top: 0, width: a.badge.w, height: a.badge.h, maxWidth: 'none', maxHeight: 'none',
+                  }} />
+                </div>
+              ) : null}
+              {/* H2: menus, option and suggestion lists over the card, outside its clip (they may pass its edge), with the
+                  card's entrance; above the card, the result and the badge, below the cursor. */}
+              {focusOverlay ? (
+                <div style={attached({ left: 0, top: 0, width: a.focus.w, height: a.focus.h }, e.focus, 5)}>
+                  {focusOverlay(box(a.focus))}
+                </div>
+              ) : null}
+              {/* The cursor closes the box (above every card, inside the loop's fade), in the card's px; its clamp takes
+                  the slot as the card's maximum: the card's top lies anywhere in the slot's upper half. */}
+              {cursor ? (
+                <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
+                  focus={{ ...a.focus, slack: a.focus.h / 2 }} origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still} />
+              ) : null}
+            </div>
           </div>
         ) : null}
         {isPrompt && a.prompt && prompt ? (
@@ -179,11 +236,6 @@ export function MomentLayout({
             <PromptWindow variant="prompt-simple" brand="ionos" promptText={typedText(prompt.text, e.typed)}
               width={a.prompt.width} left={a.prompt.left} bottom={a.prompt.bottom} />
           </div>
-        ) : null}
-        {/* The cursor is the board's last child (above every card, inside the loop's fade); it acts on the focused card. */}
-        {!isPrompt && a.focus && focus && cursor ? (
-          <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
-            focus={a.focus} board={a.board} enter={e.focus} still={still} />
         ) : null}
       </div>
     </div>

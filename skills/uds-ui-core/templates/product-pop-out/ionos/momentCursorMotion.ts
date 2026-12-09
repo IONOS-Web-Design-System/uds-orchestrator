@@ -58,8 +58,14 @@ const CARRY_OFFSET = { x: -8, y: -6 } as const;
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 type Pt = { x: number; y: number };
-/** `focus` = the focused card's top-left on the board, and its size when known (MomentLayout passes it). */
-type Ctx = { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean };
+/** `focus` = the focused card's top-left on the board, and its size when known (MomentLayout passes it). `slack` (Task
+ *  9h H1): the card hugs its content and is centred on its slot, so its real top lies anywhere from `y` to `y + slack`
+ *  and `h` is its maximum height (MomentLayout passes the slot and h / 2). `low` (internal, `bounded`): the lowest tip
+ *  the board clamp allows. */
+type Ctx = {
+  focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
+  low?: number;
+};
 /** One point on the cursor's schedule, in arrival order: `i` = its index in the caller's list; frames are absolute. */
 export type CursorStop = CursorPoint & { i: number; start: number; arrive: number; press: number | null; free: number };
 
@@ -178,8 +184,19 @@ export function cursorPhases(points: readonly CursorPoint[], frame: number, dura
 /** The tip's allowed box (relative to the focus card): the CURSOR_SIZE sprite stays inside the board. */
 const inBoard = (p: Pt, c: Ctx): Pt => ({
   x: Math.min(c.board.w - c.focus.x - CURSOR_SIZE, Math.max(-c.focus.x, p.x)),
-  y: Math.min(c.board.h - c.focus.y - CURSOR_SIZE, Math.max(-c.focus.y, p.y)),
+  y: Math.min(c.low ?? c.board.h - c.focus.y - CURSOR_SIZE, Math.max(-c.focus.y, p.y)),
 });
+const slackOf = (c: Ctx) => Math.max(0, c.focus.slack ?? 0);
+/** A hugging card (slack > 0): the clamp holds for every top the card can have. The top edge as before (the highest top
+ *  is `y`); the lowest tip keeps the sprite in the board at the LOWEST top (`y + slack`), except down to the deepest
+ *  point: a point is drawn content (the card, or a menu in the overlay), inside the board, so the tip always reaches it.
+ *  Without slack the context is returned as is. */
+const bounded = (ctx: Ctx, points: readonly CursorPoint[]): Ctx => {
+  const s = slackOf(ctx);
+  if (s === 0 || points.length === 0) return ctx;
+  const lowest = ctx.board.h - ctx.focus.y - CURSOR_SIZE;
+  return { ...ctx, low: Math.min(lowest, Math.max(lowest - s, ...points.map((p) => p.y))) };
+};
 /** +1: the cursor enters from the lower right; −1: from the lower left (the point is near the board's right edge). */
 const entrySide = (p: Pt, c: Ctx) => (c.focus.x + p.x + CURSOR.entry.x > c.board.w - EDGE ? -1 : 1);
 /** The entry: `CURSOR.entry` from the point (mirrored near the board's right edge), pushed further along the same line
@@ -193,12 +210,22 @@ const entryOf = (p: Pt, c: Ctx) => {
     const ty = (c.focus.h + CARD_CLEARANCE - p.y) / dir.y;
     reach = Math.max(1, Math.min(tx, ty));
   }
-  return inBoard({ x: p.x + reach * dir.x, y: p.y + reach * dir.y }, c);
+  const e = inBoard({ x: p.x + reach * dir.x, y: p.y + reach * dir.y }, c);
+  const { w, h } = c.focus;
+  if (slackOf(c) === 0 || w === undefined || h === undefined) return e;
+  // A hugging card's real height is unknown (at most h): the entry is outside its real box only below the tallest card
+  // it can be, or beside it. When the clamp left it neither, it moves beside the card, CARD_CLEARANCE past its edge at
+  // the same height, on the side nearer the point that has the room.
+  if (e.y >= h || e.x >= w || e.x <= -CURSOR_SIZE || e.y <= -CURSOR_SIZE) return e;
+  const right = { x: w + CARD_CLEARANCE, y: e.y }, left = { x: -CARD_CLEARANCE, y: e.y };
+  const side = (p.x > w / 2 ? [right, left] : [left, right]).find((q) => inBoard(q, c).x === q.x);
+  return side ?? e;
 };
-/** Off the control to the lower right, mirrored on an axis where the sprite would leave the board. */
+/** Off the control to the lower right, mirrored on an axis where the sprite would leave the board (a hugging card: at
+ *  its lowest top). */
 const restOf = (p: Pt, c: Ctx) => inBoard({
   x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
-  y: p.y + (c.focus.y + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
+  y: p.y + (c.focus.y + slackOf(c) + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
 }, c);
 
 /** A point of the travel from → to at time share t: a quadratic Bézier bowed `bow × distance` toward the entry side
@@ -247,9 +274,10 @@ const heldAtEnd = (stops: readonly CursorStop[]) =>
 
 export function cursorPose(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  ctx: { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean },
+  context: { focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean },
 ): CursorPose {
   if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
+  const ctx = bounded(context, points);
   const { stops, clock } = plan(points, durationInFrames);
   const last = stops[stops.length - 1]!;
   const rest = restOf(last, ctx);
@@ -285,8 +313,9 @@ export function cursorPose(
  *  landed MomentCursor multiplies the card's entrance in. */
 export function cursorCarry(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
-  ctx: { focus: { x: number; y: number; w?: number; h?: number }; board: { w: number; h: number }; still?: boolean },
+  context: { focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean },
 ): { x: number; y: number; opacity: number } | null {
+  const ctx = bounded(context, points);
   const { stops, clock } = plan(points, durationInFrames);
   const f = clock(frame);
   const k = stops.findIndex((s) => s.act === 'down');

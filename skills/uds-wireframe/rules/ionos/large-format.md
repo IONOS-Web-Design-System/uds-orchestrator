@@ -51,7 +51,7 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 |---|---|---|---|
 | floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), holding one site layout | `FocusCard`, 335 × 206 | — |
-| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150, filled by its block (no head row over empty space) | — |
+| phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
 - The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the brief's kind of site
@@ -74,8 +74,8 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   language), the rest bars.
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
   full-width content runs edge to edge (`Bleed`).
-- `FocusCard` (padding 20, gap 12) is a fixed box that clips: fit the content to it (fewer rows),
-  never a taller card. Inside, in this order:
+- `FocusCard` (padding 20, gap 12) hugs its content up to the slot (`height={b.h}` is its maximum;
+  more is clipped): fewer rows, never a taller card. Inside, in this order:
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
@@ -113,12 +113,12 @@ uploading one into place → drag & drop; 2–4 visible values → option chips,
 select box; free text → type, a found item → search with suggestions.
 
 List-type interactions (select box, dropdown menu, search with suggestions, pick from a list, tick
-boxes, expand a section): in the 300 × 150 card the control replaces the head row (no title, or its
-own one-line title: a dropdown's item row with its `MoreButton`), starting at y 20; in 335 × 206 the
-head row stays. Caps: 3 menu options or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2
-when the picked row opens), 2 in 300 × 150. A `MenuList` is a popover over the card's content
-(`position: absolute`, `left`/`right` 20, `top` 4 below its field; it may cover the pill, never leave
-the card); with too little room below, `from="bottom"` and `bottom` 4 above the field.
+boxes, expand a section) keep the head row (a dropdown's `MoreButton` at its end), except `ListRows`
+and `AccordionRows` in the 300 × 150 card, which replace it (starting at y 20). Caps: 3 menu options
+or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the picked row opens), 2 in 300 ×
+150. A `MenuList` goes in `focusOverlay`, never in the card: a `div` with `position: absolute`,
+`left`/`right` 20, `top` 4 below its field or button (card px); it may pass the card's edge, inside
+the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − the field's top + 4.
 
 ## 4. The composition
 
@@ -171,6 +171,29 @@ const shown = Easing.bezier(0.16, 1, 0.3, 1)(Math.min(1, (btn?.since ?? 0) / 8))
     </FocusCard>
   )}
   marker="none" cursor={{ points /* + src: staticFile('cursor.png') when listed */ }} />
+```
+
+A select box: its menu in `focusOverlay`, past the card's edge.
+
+```tsx
+// + SelectField, MenuList: './uds/ionos/interactions'
+const pts = [{ x: 150, y: 86, at: 0.3, act: 'click' }, { x: 120, y: 148, at: 0.45, act: 'click' }] as const;
+const [field, pick] = useMomentCursor(pts);
+const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
+<MomentLayout layout="floating" transparent={transparent}
+  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      <SelectField value={(pick?.done ? texts.picked : texts.value) ?? ''} open={open} focused={open > 0} />
+    </FocusCard>
+  )}
+  focusOverlay={() => (
+    <div style={{ position: 'absolute', left: 20, right: 20, top: 108 }}>
+      <MenuList options={[texts.value ?? '', texts.picked ?? '', texts.other ?? '']} hover={(pick?.hover ?? 0) > 0.5 ? 1 : -1} open={open} />
+    </div>
+  )}
+  marker="none" cursor={{ points: pts }} />
 ```
 
 ## 5. Motion

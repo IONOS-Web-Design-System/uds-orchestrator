@@ -4,6 +4,7 @@ import {
   type CursorStop,
 } from '../../ionos/momentCursorMotion';
 import { MOMENT_REST_FROM, MOMENT_TIMING } from '../../ionos/MomentLayout';
+import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES } from '../../ionos/momentGeometry';
 
 // Round 2 §3.1 (spec 2026-12-08): IONOS large draws ONE natural cursor from a few points in the focused card's board px.
 // It enters from outside the card on a curve (the move curve, `Easing.bezier(0.45, 0, 0.55, 1)`, controller ruling
@@ -608,5 +609,119 @@ describe('travel and since', () => {
         }
       }
     }
+  });
+});
+
+// Task 9h H1: the focused card hugs its content and is centred on its slot, so its real top lies anywhere from the slot's
+// top (a full card) to the slot's middle (an empty one). MomentLayout hands the cursor the slot (x, y, its width, its
+// MAX height) plus `slack` = h / 2. The clamp holds for every such top: the top edge from the slot's top, the bottom
+// edge from the lowest top, except down to the deepest point (a point is drawn content, inside the board): the tip
+// reaches every point exactly; the entry starts outside the card's real box (below the tallest card it can be, or beside
+// it); the rest drifts up when, at the lowest top, it could leave the board. Without `slack` nothing changes.
+describe('a hugging card: the slot as a maximum (slack)', () => {
+  type Slot = { x: number; y: number; w: number; h: number };
+  const hugCtx = (f: Slot, board: { w: number; h: number }) => ({ focus: { ...f, slack: f.h / 2 }, board });
+  const ARRANGED = (['floating', 'frame', 'phone'] as const).flatMap((k) =>
+    MOMENT_FAMILIES.map((fam) => ({ name: `${k}/${fam}`, a: MOMENT_ARRANGEMENTS[k][fam] })));
+  /** Point sets in card px: a press under the head row, a select (field, then an option in the overlay below a
+   *  ~124 px card), a control at the top-left, a drag along a row, a hover then a click at the max box's lower right. */
+  const SETS = (f: Slot): Record<string, CursorPoint[]> => ({
+    press: [{ x: Math.round(f.w / 2), y: 86, at: 0.4, act: 'click' }],
+    select: [{ x: Math.round(f.w / 2), y: 86, at: 0.3, act: 'click' }, { x: 60, y: 148, at: 0.45, act: 'click' }],
+    topLeft: [{ x: 40, y: 30, at: 0.35, act: 'click' }],
+    drag: [{ x: 40, y: 80, at: 0.3, act: 'down' }, { x: f.w - 40, y: 80, at: 0.45, act: 'up' }],
+    corner: [{ x: f.w - 30, y: 60, at: 0.3 }, { x: f.w - 10, y: f.h - 10, at: 0.45, act: 'click' }],
+  });
+
+  test('without slack (or slack 0) every pose, phase and carry is exactly as before', () => {
+    for (const { a } of ARRANGED) {
+      const f = a.focus!;
+      for (const pts of Object.values(SETS(f))) {
+        const plain = { focus: { x: f.x, y: f.y, w: f.w, h: f.h }, board: a.board };
+        const zero = { focus: { ...plain.focus, slack: 0 }, board: a.board };
+        for (const fr of [0, 50, 72, 90, 110, 160, 239]) {
+          expect(cursorPose(pts, fr, D, zero)).toEqual(cursorPose(pts, fr, D, plain));
+          expect(cursorCarry(pts, fr, D, zero)).toEqual(cursorCarry(pts, fr, D, plain));
+        }
+        expect(cursorPose(pts, 0, D, { ...zero, still: true })).toEqual(cursorPose(pts, 0, D, { ...plain, still: true }));
+      }
+    }
+  });
+
+  test('inside the board for every card top in the slot\'s upper half, down to the deepest point; the tip reaches every point', () => {
+    for (const { name, a } of ARRANGED) {
+      const f = a.focus!;
+      const c = hugCtx(f, a.board);
+      for (const [set, pts] of Object.entries(SETS(f))) {
+        const deepest = Math.max(...pts.map((p) => p.y));
+        // the lowest tip that keeps the sprite in the board at the lowest top (an empty card centred on the slot)
+        const sure = a.board.h - CURSOR_SIZE - (f.y + f.h / 2);
+        const low = Math.min(a.board.h - CURSOR_SIZE - f.y, Math.max(sure, deepest));
+        const check = (p: { x: number; y: number }, at: string) => {
+          expect(f.x + p.x, `${name} ${set} ${at}`).toBeGreaterThanOrEqual(-1e-9);
+          expect(f.x + p.x + CURSOR_SIZE, `${name} ${set} ${at}`).toBeLessThanOrEqual(a.board.w + 1e-9);
+          expect(f.y + p.y, `${name} ${set} ${at}`).toBeGreaterThanOrEqual(-1e-9); // the highest top: the slot's
+          expect(p.y, `${name} ${set} ${at}`).toBeLessThanOrEqual(low + 1e-9);
+        };
+        for (let fr = 0; fr < D; fr++) check(cursorPose(pts, fr, D, c), `@${fr}`);
+        check(cursorPose(pts, 0, D, { ...c, still: true }), 'still');
+        // the points themselves are never pulled: on each arrival the tip is exactly on its point
+        for (const s of cursorTimeline(pts, D)) {
+          expect(cursorPose(pts, s.arrive, D, c), `${name} ${set} arrive ${s.i}`).toMatchObject({ x: s.x, y: s.y });
+        }
+      }
+    }
+  });
+
+  test('the entry starts outside the card\'s real box whatever its height: below the tallest card, or beside it', () => {
+    for (const { name, a } of ARRANGED) {
+      const f = a.focus!;
+      const c = hugCtx(f, a.board);
+      for (const [set, pts] of Object.entries(SETS(f))) {
+        const [s] = cursorTimeline(pts, D);
+        const e = cursorPose(pts, s!.start, D, c);
+        const outside = e.y >= f.h || e.x >= f.w || e.x <= -CURSOR_SIZE || e.y <= -CURSOR_SIZE;
+        expect(outside, `${name} ${set} ${JSON.stringify(e)}`).toBe(true);
+        expect(e.opacity).toBe(0);
+      }
+    }
+  });
+
+  test('beside the card when the board has no room below the tallest card: on the side nearer the point that has room', () => {
+    // floating/board: slot (255, 64) 300 × 150 on 618 × 285; a press at (260, 85): the plain line would end inside a
+    // tall card once clamped (y ≤ 122), so the entry moves beside the card, to the right (nearer, 63 px of room)
+    const a = MOMENT_ARRANGEMENTS.floating.board;
+    const c = hugCtx(a.focus!, a.board);
+    const pts: CursorPoint[] = [{ x: 260, y: 85, at: 0.35, act: 'click' }];
+    const [s] = cursorTimeline(pts, D);
+    expect(cursorPose(pts, s!.start, D, c)).toMatchObject({ x: a.focus!.w + 24, y: a.board.h - CURSOR_SIZE - a.focus!.y - a.focus!.h / 2 });
+    // a point on the card's left: the left side
+    const left: CursorPoint[] = [{ x: 30, y: 85, at: 0.35, act: 'click' }];
+    const [l] = cursorTimeline(left, D);
+    expect(cursorPose(left, l!.start, D, c).x).toBe(-24);
+  });
+
+  test('the rest drifts up off the control when, at the lowest top, it could leave the board; else as before', () => {
+    for (const { name, a } of ARRANGED) {
+      const f = a.focus!;
+      const c = hugCtx(f, a.board);
+      for (const [set, pts] of Object.entries(SETS(f))) {
+        const last = [...pts].sort((p, q) => p.at - q.at).at(-1)!;
+        const rest = cursorPose(pts, 0, D, { ...c, still: true });
+        const down = f.y + f.h / 2 + last.y + CURSOR.rest.y + CURSOR_SIZE > a.board.h;
+        expect(rest.y, `${name} ${set}`).toBeCloseTo(Math.min(last.y + (down ? -1 : 1) * CURSOR.rest.y, a.board.h - CURSOR_SIZE - f.y), 9);
+        expect(Math.hypot(rest.x - last.x, rest.y - last.y), `${name} ${set}`).toBeGreaterThan(20); // off the control
+      }
+    }
+  });
+
+  test('the carry waits and drops exactly at its points, offset from the tip', () => {
+    const a = MOMENT_ARRANGEMENTS.frame.board;
+    const f = a.focus!;
+    const c = hugCtx(f, a.board);
+    const pts: CursorPoint[] = [{ x: 40, y: 150, at: 0.3, act: 'down' }, { x: 200, y: 160, at: 0.45, act: 'up' }];
+    const [down, up] = cursorTimeline(pts, D);
+    expect(cursorCarry(pts, down!.press! - 1, D, c)).toMatchObject({ x: 40 - 8, y: 150 - 6, opacity: 1 });
+    expect(cursorCarry(pts, up!.press!, D, c)).toMatchObject({ x: 200 - 8, y: 160 - 6, opacity: 1 });
   });
 });

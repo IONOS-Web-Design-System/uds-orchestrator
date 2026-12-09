@@ -6,12 +6,16 @@ import { IONOS_AI_GLOW, IONOS_FLOAT_SHADOW, SURFACE_BASE } from '../../ionos/tok
 import { walk, type StyledEl } from './helpers';
 
 describe('FocusCard', () => {
-  it('is the board focus card: white, radius 16, padding 20, exact box', () => {
+  // Task 9h H1 (user, 2026-12-09: "fixed format … extreme empty with white space"): the card's height hugs its content,
+  // `height` (the layout's focus slot) is only its maximum; the width stays the slot's.
+  it('is the board focus card: white, radius 16, padding 20, the slot\'s width, its height a maximum (it hugs)', () => {
     const el = FocusCard({ ai: true, width: 300, height: 150 }) as StyledEl;
     expect(el.props.style).toMatchObject({
-      width: 300, height: 150, padding: 20, borderRadius: 16, background: SURFACE_BASE, boxShadow: IONOS_AI_GLOW,
+      width: 300, maxHeight: 150, padding: 20, borderRadius: 16, background: SURFACE_BASE, boxShadow: IONOS_AI_GLOW,
       boxSizing: 'border-box', overflow: 'hidden',
     });
+    expect(el.props.style).not.toHaveProperty('height');
+    expect(el.props.style).not.toHaveProperty('minHeight');
   });
   it('non-AI takes the float shadow and no glow', () => {
     expect((FocusCard({ ai: false, width: 335, height: 206 }) as StyledEl).props.style?.boxShadow).toBe(IONOS_FLOAT_SHADOW);
@@ -20,9 +24,9 @@ describe('FocusCard', () => {
     const nodes = walk(FocusCard({ ai: true, width: 300, height: 150 }) as StyledEl);
     expect(nodes.some((n) => n.type === SkeletonBar)).toBe(false);
   });
-  it('clips overflowing content inside its fixed box', () => {
+  it('clips content taller than the slot at the slot height (never a taller card)', () => {
     const children = Array.from({ length: 10 }, (_, i) => createElement('div', { key: i }, `row ${i}`));
     const el = FocusCard({ ai: true, width: 300, height: 150, children }) as StyledEl;
-    expect(el.props.style).toMatchObject({ overflow: 'hidden', height: 150, width: 300 });
+    expect(el.props.style).toMatchObject({ overflow: 'hidden', maxHeight: 150, width: 300, boxSizing: 'border-box' });
   });
 });

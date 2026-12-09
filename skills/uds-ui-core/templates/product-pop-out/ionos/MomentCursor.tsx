@@ -1,6 +1,7 @@
 /**
  * The IONOS large natural cursor's sprite and hook (round 2, spec 2026-12-08 §3.1). MomentLayout draws it from its
- * `cursor` prop as the board's last child, above every card; the motion is `momentCursorMotion.ts`. A composition never
+ * `cursor` prop above every card (Task 9h: the last child of the box that hugs the focused card, in the card's px); the
+ * motion is `momentCursorMotion.ts`. A composition never
  * draws or animates a cursor itself: it passes the points to MomentLayout and reads `useMomentCursor` to change its
  * controls' state (hover while the tip rests on a point, the press curve, `done` from the press's first frame) and
  * any continuous value that follows the cursor (`travel` into a point, frames `since` its `done`), on the cursor's own
@@ -27,15 +28,19 @@ export function useMomentCursor(points: readonly CursorPoint[], still = false): 
 /** The template's plain arrow (no `cursor.png` listed): ink with a white outline, its tip on the box's top-left. */
 const ARROW = 'M0 0 L0 18 L5 13.5 L8.5 21 L11.5 19.6 L8 12.3 L14.5 12 Z';
 
-/** Drawn by MomentLayout (board px): the carried element, then the sprite on top. `focus` is the focused card's box
- *  (its size keeps the entry outside the card), `board` the board's size, `enter` the card's entrance: the carry, which
- *  waits on the board from frame 0, enters with the card (hidden on frame 0, so a loop's seam stays empty). */
-export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, board, enter, still = false }: {
+/** Drawn by MomentLayout: the carried element, then the sprite on top. `focus` is the focused card's box on the board
+ *  (its size keeps the entry outside the card; `slack`: a hugging card's top lies anywhere from `y` to `y + slack`, so
+ *  `h` is its maximum), `board` the board's size, `enter` the card's entrance: the carry, which waits from frame 0,
+ *  enters with the card (hidden on frame 0, so a loop's seam stays empty). `origin` is where the drawing layer has the
+ *  card's top-left: by default `focus`'s x/y (a board-wide layer); MomentLayout draws it inside the box that hugs the
+ *  card, `{ x: 0, y: 0 }` (Task 9h H1). */
+export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, origin, board, enter, still = false }: {
   points: readonly CursorPoint[];
   src?: string;
   size?: number;
   carry?: ReactNode;
-  focus: { x: number; y: number; w?: number; h?: number };
+  focus: { x: number; y: number; w?: number; h?: number; slack?: number };
+  origin?: { x: number; y: number };
   board: { w: number; h: number };
   enter?: { opacity: number; translateY: number };
   still?: boolean;
@@ -47,18 +52,19 @@ export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, bo
   const ctx = { focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still };
   const pose = cursorPose(points, frame, durationInFrames, ctx);
   const held = carry ? cursorCarry(points, frame, durationInFrames, ctx) : null;
+  const o = origin ?? focus;
   return (
     <>
       {held ? (
         <div style={{
-          position: 'absolute', left: focus.x + held.x, top: focus.y + held.y + (enter?.translateY ?? 0), zIndex: 6,
+          position: 'absolute', left: o.x + held.x, top: o.y + held.y + (enter?.translateY ?? 0), zIndex: 6,
           opacity: held.opacity * (enter?.opacity ?? 1),
         }}>
           {carry}
         </div>
       ) : null}
       <div style={{
-        position: 'absolute', left: focus.x + pose.x, top: focus.y + pose.y, width: size, height: size, zIndex: 7,
+        position: 'absolute', left: o.x + pose.x, top: o.y + pose.y, width: size, height: size, zIndex: 7,
         opacity: pose.opacity, transform: `scale(${pose.scale})`, transformOrigin: '0 0',
       }}>
         {src ? (
