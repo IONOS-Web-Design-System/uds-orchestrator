@@ -74,3 +74,23 @@ describe('window inset (T12 F7)', () => {
     expect(bodyOf(html)).toContain('box-sizing:border-box;padding:20px');
   });
 });
+
+// Task 9i R8 (lg3 e2e ix-list: the product bar read "IONOS IONOS Webmail", the logo beside a productName that repeats the
+// brand): in MomentLayout's context slot (IONOS large only) a leading "IONOS " in productName is not drawn beside the
+// logo; everywhere else the name is drawn as given (the pre-T12 fixture above holds every other window byte for byte).
+describe('the product bar never repeats the brand beside its logo, under MomentLayout only (Task 9i R8)', () => {
+  const name = (html: string) => [...html.matchAll(/text-overflow:ellipsis">([^<]*)<\/div>/g)].map((m) => m[1]);
+  const app = (productName: string) => createElement(AppWindow, { productName, width: 240, height: 174 }, site);
+  it('MomentLayout\'s frame: "IONOS Webmail" reads "Webmail" beside the logo; a name without the brand word is as given', () => {
+    expect(name(inMoment('frame', app('IONOS Webmail')))).toEqual(['Webmail']);
+    expect(name(inMoment('frame', app('ionos  Cloud Panel')))).toEqual(['Cloud Panel']);
+    expect(name(inMoment('frame', app('Managed Nextcloud')))).toEqual(['Managed Nextcloud']);
+    expect(name(inMoment('frame', app('IONOS')))).toEqual(['IONOS']); // the brand word alone is the name
+    expect(name(inMoment('frame', app('IONOSphere')))).toEqual(['IONOSphere']);
+  });
+  it('outside MomentLayout the name is drawn as given, byte for byte', () => {
+    for (const n of ['IONOS Webmail', 'ionos  Cloud Panel', 'IONOS']) {
+      expect(name(renderToStaticMarkup(app(n))), n).toEqual([n]);
+    }
+  });
+});

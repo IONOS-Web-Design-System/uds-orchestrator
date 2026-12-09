@@ -28,7 +28,7 @@ import {
 import { hyphenate, SHY } from '../../ionos/hyphenate';
 import { AI_THINKING_FROM, aiResultWindow, aiThinkingWindow } from '../../ionos/parts';
 import { AI_END, AI_START, TEXT_INVERT } from '../../ionos/tokens';
-import { kids, walk, type StyledEl } from './helpers';
+import { kids, visible, walk, type StyledEl } from './helpers';
 
 const style = (el: StyledEl) => (el.props.style ?? {}) as Record<string, unknown>;
 const html = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(ChatBubble as never, props as never));
@@ -737,5 +737,74 @@ describe('R32: the transition is continuous in the PNG and in the delivered SVG'
         }
       }
     }
+  });
+});
+
+// Task 9i R9 (prod replay e29aa418 / a36e3855: head row + a 2-line person's bubble + the AI reply in the 300 × 150 card, the
+// reply cut at the card's edge 2/2, and the generator shortened the copy's quoted request to make it fit): `lines` clamps a
+// bubble to that many lines with an ellipsis, so the person's bubble carries the request verbatim and the clamp is the
+// only cut. Absent, every bubble is today's markup, byte for byte (`fixtures/chatBubble-pre-9i.json`: rendered at the
+// 9h head 1d4ab14, before `lines`, at 12 frames of the 5 s clock and 4 frozen shimmers): IONOS small and every other user
+// are unchanged.
+describe('lines: the bubble clamps to `lines` with an ellipsis (Task 9i R9)', () => {
+  const PRE9I = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'chatBubble-pre-9i.json'), 'utf8')) as Record<string, string>;
+  const PRE_CASES: Record<string, Record<string, unknown>> = {
+    aiShort: CASES.aiShort!, aiLong: CASES.aiLong!, aiLong200: CASES.aiLong200!, aiEn: CASES.aiEn!, aiSkeleton: CASES.aiSkeleton!,
+    aiNarrowText: CASES.aiNarrowText!, selfShort: CASES.selfShort!, selfLong: CASES.selfLong!, selfSkeleton: CASES.selfSkeleton!,
+  };
+  const REQUEST = 'Welche .de-Domains mit dem Wort Bäckerei sind noch frei?';
+  const clampOf = (t: StyledEl) => walk(t).filter((n) => n.props.lang !== undefined).map((n) => style(n).WebkitLineClamp);
+
+  it('absent (and lines={3}) is the pre-9i markup at every frame and frozen shimmer, byte for byte', () => {
+    let n = 0;
+    for (const [key, markup] of Object.entries(PRE9I)) {
+      const [, k, sep, v] = /^(\w+)([@~])([\d.]+)$/.exec(key)!;
+      const props = sep === '~' ? { ...PRE_CASES[k!], shimmer: Number(v) } : PRE_CASES[k!]!;
+      if (sep === '@') clock.frame = Number(v);
+      expect(html(props), key).toBe(markup);
+      expect(html({ ...props, lines: undefined }), `${key} lines undefined`).toBe(markup);
+      expect(html({ ...props, lines: 3 }), `${key} lines 3`).toBe(markup);
+      n++;
+    }
+    expect(n).toBe(9 * 16);
+  });
+
+  it('lines 1 and 2: every text box (the rest, the live copies) clamps to that many lines', () => {
+    for (const lines of [1, 2]) {
+      expect(clampOf(ChatBubble({ from: 'self', text: REQUEST, maxWidth: 260, lines }) as StyledEl)).toEqual([lines]);
+      expect(clampOf(ChatBubble({ from: 'ai', text: LONG, maxWidth: 260, lines, shimmer: 0 }) as StyledEl)).toEqual([lines]);
+      clock.frame = 80;
+      const live = liveTree({ text: LONG, maxWidth: 260, lines });
+      const c = clampOf(live);
+      expect(c.length).toBeGreaterThan(1);
+      for (const v of c) expect(v).toBe(lines);
+      expect(html({ from: 'self', text: REQUEST, lines })).toContain(`-webkit-line-clamp:${lines}`);
+    }
+  });
+
+  it('the copy is never shortened: the text node is the whole request; the clamp\'s ellipsis is the only cut', () => {
+    for (const lines of [1, 2]) {
+      const t = ChatBubble({ from: 'self', text: REQUEST, lines }) as StyledEl;
+      expect(visible(textBox(t).props.children)).toBe(REQUEST);
+      expect(style(textBox(t)).textOverflow).toBe('ellipsis');
+    }
+  });
+
+  it('a clamped AI reply streams over its own lines: one band per line, swept across the whole beat', () => {
+    const bandsOf = (t: StyledEl) => kids(walk(t).find((n) => style(n).containerType !== undefined)!);
+    for (const lines of [1, 2]) {
+      clock.frame = 80;
+      expect(bandsOf(liveTree({ text: LONG, maxWidth: 260, lines })), `lines ${lines}`).toHaveLength(lines);
+      expect(streamLines(1, lines)).toEqual(Array.from({ length: lines }, () => 1 + STREAM_EDGE));
+      expect(streamLines(0, lines)).toEqual(Array.from({ length: lines }, () => 0));
+      // half the beat: a one-line reply is half streamed (its one line takes the whole beat), not done at a third
+      if (lines === 1) expect(streamLines(0.5, 1)[0]).toBeCloseTo(0.5 * (1 + STREAM_EDGE), 9);
+    }
+    expect(streamLines(0.5)).toEqual(streamLines(0.5, 3));
+  });
+
+  it('a value outside 1..3 is held to it (a number of lines, never 0 or more than the clamp)', () => {
+    expect(clampOf(ChatBubble({ from: 'self', text: LONG, lines: 0 }) as StyledEl)).toEqual([1]);
+    expect(clampOf(ChatBubble({ from: 'self', text: LONG, lines: 7 }) as StyledEl)).toEqual([3]);
   });
 });

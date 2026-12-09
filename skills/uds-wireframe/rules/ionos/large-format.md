@@ -80,11 +80,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
   - then ONE block: `InlineAiThinking focused={false} compact width={b.w - 40}` (62px, AI work), or
-    `ChatBubble`s (`maxWidth={b.w - 40}`, 43px a line; `from="self"` the person, `from="ai"` the
-    AI's reply, last), or a brand moment's ONE interaction (below), or a `KitProgress` (`./kit`) for a
-    progress with no action; never hand-built.
-  - 300 × 150 holds the head row + one block (or two one-line bubbles); 335 × 206 the head row + two
-    one-line bubbles or a taller block. A claim card: the object's head row (no pill; a listed
+    `ChatBubble`s (`maxWidth={b.w - 40}`, `lines`: 43px one line, 62px two; `from="self"` the
+    person, `from="ai"` the AI's reply, last), or a brand moment's ONE interaction (below), or a
+    `KitProgress` (`./kit`) for a progress with no action; never hand-built.
+  - 300 × 150 holds the head row + one block, or a chat without the head row; 335 × 206 the head
+    row + a chat or a taller block. A chat: the person's bubble is the copy's quoted request verbatim
+    (never shortened or paraphrased; the clamp's ellipsis is the only cut), `lines={2}` in 335 × 206
+    and `lines={1}` in 300 × 150; the AI reply is ONE line (`lines={1}`), the copy's own outcome
+    words (or what the assistant does, in the copy's words), never an invented success sentence.
+    A claim card: the object's head row (no pill; a listed
     `certificate-*` icon the copy names takes the disc's place), then the claim as
     `StatusPill size="l" tone="success"`.
 
@@ -99,13 +103,13 @@ clicks the control unless the row says more:
 | choose an option | pick a slot, plan, size | `OptionChips` (a hover pass first) |
 | drag & drop | upload, move, sort, attach | `DropZone`; `FileChip` as `carry`, `down` at it, `up` on the zone |
 | pick from a list | open a mail, order, contact | `ListRows` |
-| type | search, enter a domain, fill a form | `KitInput` (`value`, `caret`); no press after the click |
+| type | search, enter a domain, fill a form | `TextField` (`value` as typed, `caret`); a click into it, the copy's value typed; ends on the typed value: no send or submit press, no button the copy does not name |
 | drag a control | set storage, budget, quantity | `Slider`; `down` on the handle, `up` at the value |
 | select box | a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
 | dropdown menu | share, download, move, archive an item | `MoreButton` + `MenuList`; a click opens, one picks |
 | switch tabs | view by day, week, month | `KitTabs` |
 | tick boxes | add-ons, packages, permissions | `CheckRows`; a click each (≤ 2) |
-| search with suggestions | find an address, product, contact | `KitInput` + `MenuList`; a click into it, one on a suggestion |
+| search with suggestions | find an address, product, contact | `TextField search` + `MenuList`; a click into it, one on a suggestion |
 | expand a section | FAQ, details, a settings group | `AccordionRows` |
 
 Overlaps: acting on an existing item (share, move, download, archive) → dropdown menu; moving or
@@ -119,6 +123,15 @@ or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the picked 
 150. A `MenuList` goes in `focusOverlay`, never in the card: a `div` with `position: absolute`,
 `left`/`right` 20, `top` 4 below its field or button (card px); it may pass the card's edge, inside
 the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − the field's top + 4.
+
+- A text field is `TextField`, never `KitSearchInput` or `KitDomainSearch` (they draw an `<input>`,
+  which the vector loses).
+- Switch tabs: under `KitTabs` a small view (2 rows or a few bars) shows the first tab's sample
+  content and crossfades (≤ 8 frames) to the picked tab's on its `done`.
+- A menu: after a menu pick the menu closes and the picked action shows on its item (a row state, a
+  chip or the result card); the card's content never fades, dims or dismisses.
+- Selection: nothing is selected before the press; `OptionChips` and `ListRows` take `selected` from
+  the point's `done`.
 
 ## 4. The composition
 
@@ -136,10 +149,10 @@ const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
   context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
   focus={(b) => (
     <FocusCard ai width={b.w} height={b.h}>
-      <HeadRow name={texts.contact ?? ''} line={texts.address ?? ''} pill={
+      <HeadRow name={texts.contact ?? ''} line={texts.address ?? ''} pill={texts.status ? (
         <div style={{ opacity: fade, transform: `translateY(${6 * (1 - fade)}px)` }}>
-          <StatusPill tone="success" size="s" label={texts.status ?? ''} />
-        </div>} />
+          <StatusPill tone="success" size="s" label={texts.status} />
+        </div>) : undefined} />
       <InlineAiThinking focused={false} compact width={b.w - 40} />
     </FocusCard>
   )}
@@ -163,10 +176,10 @@ const shown = Easing.bezier(0.16, 1, 0.3, 1)(Math.min(1, (btn?.since ?? 0) / 8))
   context={(b) => <BrowserWindow url={texts.domain ?? ''} width={b.w} height={b.h}><SiteHero name={texts.site ?? ''} headline={texts.headline ?? ''} /></BrowserWindow>}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} pill={
+      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} pill={texts.status ? (
         <div style={{ opacity: shown, transform: `translateY(${6 * (1 - shown)}px)` }}>
-          <StatusPill tone="success" size="s" label={texts.status ?? ''} />
-        </div>} />
+          <StatusPill tone="success" size="s" label={texts.status} />
+        </div>) : undefined} />
       <IllustrationButton size="m" label={texts.verb ?? ''} press={btn?.press} />
     </FocusCard>
   )}
@@ -227,6 +240,9 @@ template's arrow); an AI block, a chat and the prompt layout have none. One curs
   ~0.15 of the clip) and the `open` of a menu, an `AccordionRows` or a `ListRows` row
   (`Math.min(1, since / 6)`; suggestions once typed) from the `since` of the point that starts them; a
   menu closes on the chosen option's `done`.
+- `rest`: for row pieces (tick boxes, list rows, sections, a menu pick) pass the cursor's `rest` in
+  the clear space right of the rows, `{ x: b.w - 36, y: <the last row's centre + 10> }`, so the tip
+  never covers a label; without it the template drifts it off the control.
 
 Nothing else animates: no entrance, loop, transform or CSS animation of your own.
 
@@ -235,14 +251,15 @@ Nothing else animates: no entrance, loop, transform or CSS animation of your own
 Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim: the
 `StatusPill` label, the result card's title and subtitle (the body's outcome phrase, split at its
 natural break), a site or product the copy names. A pill only when the copy states that status word
-or phrase; never a participle made from its verb ("leitet weiter" is no "Weitergeleitet"), else no
-pill. The result title is the count phrase alone (count, noun, participle as written; no prefix like
-"Heute:"), ≤ 26 characters, else the shortest verbatim count phrase. A button's label is the copy's
-verb as written (its own form: no synonym, participle or status), quoted in the sentence. In the
+or phrase (`pill={texts.status ? … : undefined}`); never a participle made from its verb ("leitet
+weiter" is no "Weitergeleitet"): with no status in the copy the outcome is the control's own new
+state (switch on, field filled, row open, headline changed), never a pill. The result title is the
+count phrase alone (count, noun, participle as written; no prefix like "Heute:"), ≤ 26 characters,
+else the shortest verbatim count phrase. A button's label is the copy's verb as written (its own
+form: no synonym, participle or status), quoted in the sentence. In the
 focused card and the window plausible sample content may fill what the copy implies: a contact's
-name and address, a chat (at most two bubbles, each ≤ 40 characters, one line; a longer reply is cut
-to its first clause), a file name, a site's name, headline and items (a shop's prices, a dashboard's
-figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
+name and address, a chat (section 3's), a file name, a site's name, headline and items (a shop's
+prices, a dashboard's figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
 never a status. Never, in the focused card, a price, count or claim the copy does not state, the
 heading or the body sentence.
 

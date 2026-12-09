@@ -9,11 +9,11 @@
  */
 import type { ReactNode } from 'react';
 import { Img, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, type CursorPhase, type CursorPoint } from './momentCursorMotion';
+import { CURSOR_SIZE, cursorCarry, cursorPhases, cursorPose, type CursorPhase, type CursorPoint, type CursorRest } from './momentCursorMotion';
 import { INK, SURFACE_BASE } from './tokens';
 
 export {
-  CURSOR, cursorPhases, cursorPose, type CursorAction, type CursorPhase, type CursorPoint, type CursorPose,
+  CURSOR, cursorPhases, cursorPose, type CursorAction, type CursorPhase, type CursorPoint, type CursorPose, type CursorRest,
 } from './momentCursorMotion';
 
 /** Each point's phase at the current frame: `{ hover, press, done, travel, since }` (`CursorPhase`). A slider's value
@@ -33,8 +33,8 @@ const ARROW = 'M0 0 L0 18 L5 13.5 L8.5 21 L11.5 19.6 L8 12.3 L14.5 12 Z';
  *  `h` is its maximum), `board` the board's size, `enter` the card's entrance: the carry, which waits from frame 0,
  *  enters with the card (hidden on frame 0, so a loop's seam stays empty). `origin` is where the drawing layer has the
  *  card's top-left: by default `focus`'s x/y (a board-wide layer); MomentLayout draws it inside the box that hugs the
- *  card, `{ x: 0, y: 0 }` (Task 9h H1). */
-export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, origin, result, board, enter, still = false }: {
+ *  card, `{ x: 0, y: 0 }` (Task 9h H1). `rest` (Task 9i R2): where the tip rests after the last action, in card px. */
+export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, origin, result, rest, board, enter, still = false }: {
   points: readonly CursorPoint[];
   src?: string;
   size?: number;
@@ -43,6 +43,7 @@ export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, or
   origin?: { x: number; y: number };
   /** The result card's horizontal extent in card px, when MomentLayout draws one: the rest keeps off it. */
   result?: { x: number; w: number };
+  rest?: CursorRest;
   board: { w: number; h: number };
   enter?: { opacity: number; translateY: number };
   still?: boolean;
@@ -51,7 +52,10 @@ export function MomentCursor({ points, src, size = CURSOR_SIZE, carry, focus, or
   const { durationInFrames } = useVideoConfig();
   if (points.length === 0) return null;
   // The pose keeps a CURSOR_SIZE sprite inside the board: any other size gets a board smaller (or larger) by the difference.
-  const ctx = { focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still, ...(result ? { result } : {}) };
+  const ctx = {
+    focus, board: { w: board.w - (size - CURSOR_SIZE), h: board.h - (size - CURSOR_SIZE) }, still, ...(result ? { result } : {}),
+    ...(rest ? { rest } : {}),
+  };
   const pose = cursorPose(points, frame, durationInFrames, ctx);
   const held = carry ? cursorCarry(points, frame, durationInFrames, ctx) : null;
   const o = origin ?? focus;

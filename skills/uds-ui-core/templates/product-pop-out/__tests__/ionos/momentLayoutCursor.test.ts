@@ -252,6 +252,25 @@ describe('MomentLayout with a cursor', () => {
     for (const layout of ['frame', 'phone'] as const) expect(props(full(layout, { cursor: { points: CLICK } })), layout).not.toHaveProperty('result');
   });
 
+  // Task 9i R2: `cursor.rest` (card px) reaches MomentCursor as given; the sprite rests there on the last frame and on a
+  // still; without it MomentCursor gets no `rest` prop at all.
+  test('cursor.rest reaches the cursor; the sprite rests there (last frame and still); absent: no rest prop', () => {
+    const props = (p: Props) => kids(hug(tree(p))).at(-1)!.props as Record<string, unknown>;
+    const rest = { x: 199, y: 108 };
+    for (const layout of ['floating', 'frame', 'phone'] as const) {
+      clock.frame = 239;
+      expect(props(full(layout, { cursor: { points: CLICK, rest } })).rest, layout).toEqual(rest);
+      expect(props(full(layout, { cursor: { points: CLICK } })), layout).not.toHaveProperty('rest');
+      const a = momentPlacement(layout, clock.width, clock.height).arrangement;
+      // the rule's spot (w − 36, a row's centre + 10), clear of the floating result's span
+      const spot = { x: a.focus!.w - 36, y: 108 };
+      for (const still of [false, true]) {
+        const [sprite] = drawn(tree(full(layout, { still, cursor: { points: CLICK, rest: spot } })));
+        expect(style(sprite!), `${layout} still=${still}`).toMatchObject({ left: spot.x, top: spot.y });
+      }
+    }
+  });
+
   test('a carry without a down point is not drawn', () => {
     clock.frame = 100;
     expect(drawn(tree(full('floating', { cursor: { points: CLICK, carry: createElement('b') } })))).toHaveLength(1);

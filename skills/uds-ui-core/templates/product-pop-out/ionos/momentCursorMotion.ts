@@ -5,8 +5,8 @@
  * quadratic curve on the shared move curve (accelerate, decelerate), overshoots ≤ 2 px and settles on its arrival frame,
  * hovers, presses (1 → 0.86 in 4 frames, back in 7), holds the pressed scale through a drag (travelling straight while
  * held, so the tip stays on the knob or the carried chip), and after the last action
- * drifts off the control and rests there, by the Hold (70 %) when the clip allows, always by its last frame. A still is
- * that rest: every point done.
+ * drifts off the control and rests there (or where the composition says: `rest`), by the Hold (70 %) when the clip
+ * allows, always by its last frame. A still is that rest: every point done.
  */
 import { Easing, interpolate } from 'remotion';
 
@@ -22,6 +22,8 @@ export type CursorPoint = { x: number; y: number; at: number; act?: CursorAction
 export type CursorPhase = { hover: number; press: number; done: boolean; travel: number; since: number };
 /** Board px of the tip relative to the focused card. */
 export type CursorPose = { x: number; y: number; scale: number; opacity: number };
+/** Task 9i R2: where the tip rests after the last action, in the focused card's px (MomentLayout's `cursor.rest`). */
+export type CursorRest = { x: number; y: number };
 
 export const CURSOR = {
   entry: { x: 140, y: 110 }, bow: 0.12, overshoot: 2, hoverFrames: 6, pressDown: 4, pressUp: 7, pressScale: 0.86,
@@ -66,7 +68,7 @@ type Pt = { x: number; y: number };
  *  the board clamp allows. */
 type Ctx = {
   focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
-  result?: { x: number; w: number }; low?: number;
+  result?: { x: number; w: number }; rest?: CursorRest; low?: number;
 };
 /** One point on the cursor's schedule, in arrival order: `i` = its index in the caller's list; frames are absolute. */
 export type CursorStop = CursorPoint & { i: number; start: number; arrive: number; press: number | null; free: number };
@@ -192,12 +194,14 @@ const slackOf = (c: Ctx) => Math.max(0, c.focus.slack ?? 0);
 /** A hugging card (slack > 0): the clamp holds for every top the card can have. The top edge as before (the highest top
  *  is `y`); the lowest tip keeps the sprite in the board at the LOWEST top (`y + slack`), except down to the deepest
  *  point: a point is drawn content (the card, or a menu in the overlay), inside the board, so the tip always reaches it.
+ *  Task 9i R2: the composition's own `rest` counts as such a point (it is placed by the rows it names, as a point is).
  *  Without slack the context is returned as is. */
 const bounded = (ctx: Ctx, points: readonly CursorPoint[]): Ctx => {
   const s = slackOf(ctx);
   if (s === 0 || points.length === 0) return ctx;
   const lowest = ctx.board.h - ctx.focus.y - CURSOR_SIZE;
-  return { ...ctx, low: Math.min(lowest, Math.max(lowest - s, ...points.map((p) => p.y))) };
+  const deepest = ctx.rest ? [...points.map((p) => p.y), ctx.rest.y] : points.map((p) => p.y);
+  return { ...ctx, low: Math.min(lowest, Math.max(lowest - s, ...deepest)) };
 };
 /** +1: the cursor enters from the lower right; −1: from the lower left (the point is near the board's right edge). */
 const entrySide = (p: Pt, c: Ctx) => (c.focus.x + p.x + CURSOR.entry.x > c.board.w - EDGE ? -1 : 1);
@@ -224,11 +228,12 @@ const entryOf = (p: Pt, c: Ctx) => {
   return side ?? e;
 };
 /** Off the control to the lower right, mirrored on an axis where the sprite would leave the board (a hugging card: at
- *  its lowest top). With a result card (`result`: its horizontal extent in card px; MomentLayout draws it overlapping
- *  the card's bottom edge, right under this rest) a rest whose sprite reaches into the result's span drifts right past
- *  it, RESULT_CLEARANCE clear, at the same height: the arrow never covers the outcome's title. */
+ *  its lowest top). Task 9i R2: the composition's own `rest` (card px), when it gives one, replaces that default (the
+ *  board clamp still holds). With a result card (`result`: its horizontal extent in card px; MomentLayout draws it
+ *  overlapping the card's bottom edge, right under this rest) a rest whose sprite reaches into the result's span drifts
+ *  right past it, RESULT_CLEARANCE clear, at the same height: the arrow never covers the outcome's title. */
 const restOf = (p: Pt, c: Ctx) => {
-  const rest = inBoard({
+  const rest = inBoard(c.rest ?? {
     x: p.x + (c.focus.x + p.x + CURSOR.rest.x + CURSOR_SIZE > c.board.w ? -1 : 1) * CURSOR.rest.x,
     y: p.y + (c.focus.y + slackOf(c) + p.y + CURSOR.rest.y + CURSOR_SIZE > c.board.h ? -1 : 1) * CURSOR.rest.y,
   }, c);
@@ -286,7 +291,7 @@ export function cursorPose(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
   context: {
     focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
-    result?: { x: number; w: number };
+    result?: { x: number; w: number }; rest?: CursorRest;
   },
 ): CursorPose {
   if (points.length === 0) return { x: 0, y: 0, scale: 1, opacity: 0 };
@@ -328,7 +333,7 @@ export function cursorCarry(
   points: readonly CursorPoint[], frame: number, durationInFrames: number,
   context: {
     focus: { x: number; y: number; w?: number; h?: number; slack?: number }; board: { w: number; h: number }; still?: boolean;
-    result?: { x: number; w: number };
+    result?: { x: number; w: number }; rest?: CursorRest;
   },
 ): { x: number; y: number; opacity: number } | null {
   const ctx = bounded(context, points);

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
-  AccordionRows, CheckRows, DropZone, FileChip, ListRows, MenuList, MoreButton, OptionChips, SelectField, Slider,
+  AccordionRows, CheckRows, DropZone, FileChip, ListRows, MenuList, MoreButton, OptionChips, SelectField, Slider, TextField,
   INTERACTION_CONTENT_W, INTERACTION_METRICS,
 } from '../../ionos/interactions';
 import { SkeletonBar } from '../../ionos/parts';
@@ -171,6 +171,8 @@ const ALL = () => [
   Slider({ value: 0.5, valueLabel: '50' }),
   AccordionRows({ rows: [{ title: 'a', body: 'x' }, { title: 'b', body: 'y' }], openIndex: 1, open: 1 }),
   CheckRows({ rows: ['a', 'b', 'c'], checked: [true, false], hover: 1 }),
+  TextField({ value: 'v', placeholder: 'p', caret: true, search: true }),
+  TextField({ value: '', placeholder: 'p' }),
 ];
 /** The element whose own style a piece's row has: the nearest styled ancestor of the text with `height`. */
 const rowWith = (root: unknown, text: string, key = 'height') => rowOf(root, text, key);
@@ -178,7 +180,7 @@ const rowWith = (root: unknown, text: string, key = 'height') => rowOf(root, tex
 describe('pinned metrics (fix wave W3)', () => {
   it('INTERACTION_METRICS holds the numbers the props block publishes', () => {
     expect(M).toEqual({
-      chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
+      chip: 32, chipGap: 8, field: 36, textField: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
       listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkRow: 20, checkGap: 10, checkBox: 18,
       dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
     });
@@ -250,7 +252,7 @@ describe('the caps fit (Task 9h H3)', () => {
     for (const { name, a } of ARRANGED) {
       const b = a.board.h;
       expect(menuBottom(a, BLOCK + M.field + PAD, BLOCK + M.field, 3), `${name} select`).toBeLessThanOrEqual(b);
-      expect(menuBottom(a, BLOCK + M.input + PAD, BLOCK + M.input, 3), `${name} search`).toBeLessThanOrEqual(b);
+      expect(menuBottom(a, BLOCK + M.textField + PAD, BLOCK + M.textField, 3), `${name} search`).toBeLessThanOrEqual(b);
       // a dropdown: the item is the head row, its MoreButton centred at its end; the card is the head row alone
       const moreBottom = PAD + (HEAD + M.more.h) / 2;
       expect(menuBottom(a, PAD + HEAD + PAD, moreBottom, 3), `${name} dropdown`).toBeLessThanOrEqual(b);
@@ -258,7 +260,7 @@ describe('the caps fit (Task 9h H3)', () => {
   });
   it('such a menu passes the card\'s edge: why it is drawn over the card, not in it', () => {
     expect(card.small.top + M.field + M.menuGap + menu(3)).toBeGreaterThan(150);
-    expect(card.big.top + M.input + M.menuGap + menu(3)).toBeGreaterThan(BLOCK + M.input + PAD); // past the hugging card
+    expect(card.big.top + M.textField + M.menuGap + menu(3)).toBeGreaterThan(BLOCK + M.textField + PAD); // past the hugging card
   });
   it('rows: 3 in the 335 card (2 when the picked one opens), 2 in the 300 card', () => {
     expect(card.big.top + 3 * M.listRow).toBeLessThanOrEqual(card.big.content);
@@ -349,5 +351,68 @@ describe('CheckRows', () => {
     expect(hits).toHaveLength(1);
     const s = style(hits[0]!);
     expect([s.whiteSpace, s.overflow, s.textOverflow]).toEqual(['nowrap', 'hidden', 'ellipsis']);
+  });
+});
+
+// Task 9i R1 (lg3 e2e F1 + F2): `KitInput` was removed from the kit on purpose (remotion-starter 1c9ed45: "text fields are
+// drawn"), so type and search failed tsc 3/3, and the kit's KitSearchInput draws an `<input>` whose value the SVG capture
+// loses. IONOS large draws its text field: `TextField`, the KIT.md recipe, the value and the placeholder as plain text
+// nodes (never an `<input>` or a `value=` attribute), the caret a 2 px bar whose opacity the caller blinks.
+describe('TextField (Task 9i R1)', () => {
+  const field = (p: Parameters<typeof TextField>[0]) => TextField(p) as StyledEl;
+  const html = (p: Parameters<typeof TextField>[0]) => renderToStaticMarkup(createElement(TextField, p));
+  const caretOf = (t: StyledEl) => walk(t).find((n) => style(n).width === 2) as StyledEl;
+  it('the KIT.md recipe: input border and surface tokens, rounded-md, space-2 / space-3 padding, the metric height', () => {
+    const s = style(field({ value: 'Ostf' }));
+    expect(s.border).toBe('1px solid var(--border-input-default, #718095)');
+    expect(s.background).toBe('var(--surface-input-default, #fff)');
+    expect(s.borderRadius).toBe('var(--rounded-md)');
+    expect(s.padding).toBe('var(--space-2) var(--space-3)');
+    expect([s.height, s.boxSizing, s.display, s.alignItems]).toEqual([M.textField, 'border-box', 'flex', 'center']);
+    expect(M.textField).toBe(40);
+  });
+  it('the value and the placeholder are plain text nodes: no <input>, no value attribute', () => {
+    for (const p of [{ value: 'Ostfriesentee' }, { value: '', placeholder: 'Sorte suchen' }, { value: 'An', caret: true, search: true }]) {
+      const h = html(p);
+      expect(h).not.toMatch(/<input|<textarea|\bvalue=/);
+    }
+    expect(words(createElement(TextField, { value: 'Ostf', placeholder: 'Sorte suchen' }))).toEqual(['Ostf']);
+    expect(words(createElement(TextField, { value: '', placeholder: 'Sorte suchen' }))).toEqual(['Sorte suchen']);
+    expect(words(createElement(TextField, { value: '' }))).toEqual([]);
+  });
+  it('every text line has an explicit px line height; the value ellipsises inside the field', () => {
+    const t = field({ value: LONG_DE, caret: true, search: true });
+    const v = holding(t, LONG_DE);
+    expect(String(style(v).lineHeight)).toMatch(/^\d+px$/);
+    expect([style(v).whiteSpace, style(v).overflow, style(v).textOverflow]).toEqual(['nowrap', 'hidden', 'ellipsis']);
+    const ph = holding(field({ value: '', placeholder: 'Sorte suchen' }), 'Sorte suchen');
+    expect(String(style(ph).lineHeight)).toMatch(/^\d+px$/);
+  });
+  it('the caret: a 2 px bar right after the value, its opacity from `caret` (the caller blinks it), always in the tree', () => {
+    const on = field({ value: 'Ostf', caret: true });
+    const off = field({ value: 'Ostf', caret: false });
+    const none = field({ value: 'Ostf' });
+    expect(style(caretOf(on)).opacity).toBe(1);
+    expect(style(caretOf(off)).opacity).toBe(0);
+    expect(style(caretOf(none)).opacity).toBe(0);
+    // right after the value: the caret is the value's next sibling
+    const row = walk(on).find((n) => Array.isArray(n.props.children) && (n.props.children as unknown[]).includes(holding(on, 'Ostf')))!;
+    const sib = (row.props.children as StyledEl[]).filter(Boolean);
+    expect(sib.indexOf(caretOf(on))).toBe(sib.indexOf(holding(on, 'Ostf')) + 1);
+    // the same element tree on and off (only the opacity changes): the SVG capture keeps one node
+    expect(renderToStaticMarkup(createElement(TextField, { value: 'Ostf', caret: true })).replace(/opacity:1/, 'opacity:0'))
+      .toBe(renderToStaticMarkup(createElement(TextField, { value: 'Ostf', caret: false })));
+  });
+  it('search: a drawn magnifier leads (a 2 px ring and a handle, no icon import, no glyph); none without it', () => {
+    const t = field({ value: 'An', search: true });
+    const ring = walk(t).find((n) => String(style(n).border ?? '').startsWith('2px solid') && style(n).borderRadius === '50%');
+    expect(ring).toBeDefined();
+    expect(walk(field({ value: 'An' })).find((n) => style(n).borderRadius === '50%')).toBeUndefined();
+    expect(words(createElement(TextField, { value: 'An', search: true }))).toEqual(['An']);
+  });
+  it('width: 100 % by default, a number as given, never wider than the card content', () => {
+    expect(style(field({ value: 'x' })).width).toBe('100%');
+    expect(style(field({ value: 'x', width: 180 })).width).toBe(180);
+    expect(style(field({ value: 'x' })).maxWidth).toBe(INTERACTION_CONTENT_W);
   });
 });

@@ -14,7 +14,7 @@ import { aiGradient, FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_INVERT } from './tok
  *
  * Text: Overpass 15, line height auto (19 px: Chromium's rounded ascent 13 + descent 6), self Regular text/base, ai
  * SemiBold white. A long message wraps with German hyphenation (soft hyphens from `./hyphenate`, the render's market
- * language, or `lang`) and clamps to 3 lines. As the AiThinkingCard title, the clamp does not clip: a box around it
+ * language, or `lang`) and clamps to 3 lines (or `lines`). As the AiThinkingCard title, the clamp does not clip: a box around it
  * reaches `HEADROOM` above line 1 (É rises 0.8 px over the 19 px line) and ends `TRIM` above line 3's end, so line 3's
  * descenders stay and the clamped line 4's accents do not show. Its margins cancel both.
  *
@@ -175,14 +175,15 @@ export function useChatReply(start: number = AI_THINKING_FROM.card): ChatReplySt
 export const STREAM_EDGE = 0.2;
 
 /**
- * The reply's three line bands at stream head `stream` (0..1): each band's edge, from 0 (nothing of its line shows) to
- * `1 + STREAM_EDGE` (all of it), in shares of the text's width. One head sweeps line 1, then 2, then 3 at constant
- * speed, a line's soft edge still finishing as the next begins; a line the reply does not have sweeps empty space.
+ * The reply's line bands at stream head `stream` (0..1), one per line of the clamp (`lines`, default 3): each band's edge,
+ * from 0 (nothing of its line shows) to `1 + STREAM_EDGE` (all of it), in shares of the text's width. One head sweeps
+ * line 1, then 2, then 3 at constant speed, a line's soft edge still finishing as the next begins; a line the reply does
+ * not have sweeps empty space. Task 9i R9: a reply clamped to fewer lines sweeps only those, over the whole beat.
  */
-export function streamLines(stream: number): [number, number, number] {
-  const head = Math.min(1, Math.max(0, stream)) * (LINES + STREAM_EDGE);
+export function streamLines(stream: number, lines: number = LINES): number[] {
+  const head = Math.min(1, Math.max(0, stream)) * (lines + STREAM_EDGE);
   const edge = (i: number) => Math.min(1 + STREAM_EDGE, Math.max(0, head - i));
-  return [edge(0), edge(1), edge(2)];
+  return Array.from({ length: lines }, (_, i) => edge(i));
 }
 
 /**
@@ -202,15 +203,19 @@ export function streamBars(widths: readonly number[], stream: number): number[] 
 
 // ------------------------------------------------------------------------------------------------ drawing
 
-type Props = { text?: string; maxWidth: number; lang?: string };
+/** `lines`: the clamp, 1..3 (Task 9i R9; `LINES` when the caller gives none). */
+type Props = { text?: string; maxWidth: number; lang?: string; lines?: number };
+/** A caller's `lines` held to 1..LINES; none: LINES (today's clamp). */
+const clampLines = (lines: number | undefined) =>
+  (lines === undefined || Number.isNaN(lines) ? LINES : Math.max(1, Math.min(LINES, Math.round(lines))));
 
 /** The bars' height: 8 px pills. */
 const BAR_H = 8;
 
-/** The text box's styles (R8), in the order the sheet's markup has them. */
-const textStyle = (type: (typeof SPEC)['self' | 'ai']['type']) => ({
+/** The text box's styles (R8), in the order the sheet's markup has them; clamped to `lines` (Task 9i R9: 3 by default). */
+const textStyle = (type: (typeof SPEC)['self' | 'ai']['type'], lines: number = LINES) => ({
   fontFamily: FONT_FAMILY, ...type, fontSize: 15, lineHeight: `${LINE}px`,
-  letterSpacing: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: LINES,
+  letterSpacing: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines,
   textOverflow: 'ellipsis', hyphens: 'manual', overflowWrap: 'anywhere', marginBottom: -TRIM,
 } as const);
 /** The clip box around it (see the header: HEADROOM above line 1, TRIM above line 3's end). */
@@ -230,7 +235,7 @@ const KEY = {
 } as const;
 
 /** The bubble exactly as the sheet draws it (R8): the rest, every still, and the self bubble always. */
-function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
+function drawRest(from: 'self' | 'ai', { text, maxWidth, lang, lines }: Props) {
   const s = SPEC[from];
   const inner = Math.max(0, maxWidth - 2 * PAD_X);
   const bar = (w: number) => Math.max(0, Math.min(w, inner));
@@ -246,7 +251,7 @@ function drawRest(from: 'self' | 'ai', { text, maxWidth, lang }: Props) {
           : <div key={KEY.rest.bars[i]} style={{ width: bar(w), height: BAR_H, borderRadius: 999, backgroundColor: AI_BAR, flexShrink: 0 }} />))
       ) : (
         <div key={KEY.rest.reply} style={CLIP}>
-          <div lang={language} style={textStyle(s.type)}>{hyphenate(text, language)}</div>
+          <div lang={language} style={textStyle(s.type, clampLines(lines))}>{hyphenate(text, language)}</div>
         </div>
       )}
     </div>
@@ -284,7 +289,7 @@ const grown = (c: number, g: number) => (g >= 1 ? '100%' : `calc(${c}px + (100% 
  * entered by less than its height is an 8 px dot at that share of its opacity, never a narrower sliver (R32). Only
  * width, height, left, opacity and the dots' translateY change; each band's mask and size are constant: export-safe.
  */
-function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
+function drawLive({ text, maxWidth, lang, lines }: Props, st: ChatReplyState) {
   const s = SPEC.ai;
   const inner = Math.max(0, maxWidth - 2 * PAD_X);
   const bar = (w: number) => Math.max(0, Math.min(w, inner));
@@ -302,18 +307,19 @@ function drawLive({ text, maxWidth, lang }: Props, st: ChatReplyState) {
     ))
     : [(() => {
       const copy = hyphenate(text, language);
-      const edges = streamLines(st.stream);
+      const n = clampLines(lines);
+      const edges = streamLines(st.stream, n);
       return (
         <div key={KEY.live.reply} style={{ ...CLIP, position: 'relative' }}>
-          <div lang={language} style={{ ...textStyle(s.type), color: 'transparent' }}>{copy}</div>
+          <div lang={language} style={{ ...textStyle(s.type, n), color: 'transparent' }}>{copy}</div>
           <div style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, containerType: 'inline-size' }}>
-            {BANDS.map((b, i) => (
+            {BANDS.slice(0, n).map((b, i) => (
               <div key={i} style={{
                 position: 'absolute', top: b.top, height: b.height, left: cqw(edges[i]! - 1 - STREAM_EDGE),
                 width: cqw(1 + STREAM_EDGE), maskImage: EDGE_MASK, WebkitMaskImage: EDGE_MASK,
               }}>
                 <div lang={language} style={{
-                  ...textStyle(s.type), position: 'absolute', top: HEADROOM - b.top, left: cqw(1 + STREAM_EDGE - edges[i]!),
+                  ...textStyle(s.type, n), position: 'absolute', top: HEADROOM - b.top, left: cqw(1 + STREAM_EDGE - edges[i]!),
                   width: '100cqw',
                 }}>{copy}</div>
               </div>
@@ -353,23 +359,24 @@ const drawAi = (props: Props, st: ChatReplyState) => (isRest(st) ? drawRest('ai'
 
 /** The AI bubble on the template clock (`useChatReply`, its thinking beat from `start`): what an omitted `shimmer`
  *  renders. */
-export function AnimatedChatBubble({ text, maxWidth = 260, lang, start }: {
-  text?: string; maxWidth?: number; lang?: string; start?: number;
+export function AnimatedChatBubble({ text, maxWidth = 260, lang, start, lines }: {
+  text?: string; maxWidth?: number; lang?: string; start?: number; lines?: number;
 }) {
-  return drawAi({ text, maxWidth, lang }, useChatReply(start));
+  return drawAi({ text, maxWidth, lang, lines }, useChatReply(start));
 }
 
 /**
  * The chat bubble. `from="ai"` with no `shimmer` thinks and replies by itself on the template clock: its dots wave in
  * the thinking beat from `start` (a share of the clip, default `AI_THINKING_FROM.card` 15 %; moment in app 25 %), it grows
  * and streams the reply 45 % → 60 %, and rests from 60 %. A number freezes it (`chatReplyFrozen`): `0` = the sheet,
- * `1` = the thinking dots. The self bubble ignores both.
+ * `1` = the thinking dots. The self bubble ignores both. `lines` (Task 9i R9): the clamp, 1..3 lines with an ellipsis
+ * (default 3, today's): a bubble that must fit a card carries the whole text and clamps it, never a shortened copy.
  */
-export function ChatBubble({ from, text, maxWidth = 260, lang, shimmer, start }: {
-  from: 'self' | 'ai'; text?: string; maxWidth?: number; lang?: string; shimmer?: number; start?: number;
+export function ChatBubble({ from, text, maxWidth = 260, lang, shimmer, start, lines }: {
+  from: 'self' | 'ai'; text?: string; maxWidth?: number; lang?: string; shimmer?: number; start?: number; lines?: number;
 }) {
   const reply = text?.trim() ? text : undefined;
-  if (from === 'self') return drawRest('self', { text: reply, maxWidth, lang });
-  if (shimmer === undefined) return <AnimatedChatBubble text={reply} maxWidth={maxWidth} lang={lang} start={start} />;
-  return drawAi({ text: reply, maxWidth, lang }, chatReplyFrozen(shimmer));
+  if (from === 'self') return drawRest('self', { text: reply, maxWidth, lang, lines });
+  if (shimmer === undefined) return <AnimatedChatBubble text={reply} maxWidth={maxWidth} lang={lang} start={start} lines={lines} />;
+  return drawAi({ text: reply, maxWidth, lang, lines }, chatReplyFrozen(shimmer));
 }

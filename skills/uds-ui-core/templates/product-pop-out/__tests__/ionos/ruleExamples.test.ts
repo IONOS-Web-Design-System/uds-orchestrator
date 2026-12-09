@@ -112,3 +112,64 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     expect(typecheck({ [name1]: src1.replace('<MomentLayout ', '<MomentLayout bogus ') }).join('\n')).toMatch(/bogus/);
   }, 120_000);
 });
+
+// Task 9i (lg3 e2e findings F1–F9 and the prod replay): what the rule must say, each pinned so a ruling cannot silently
+// fall out of the rule. `flat` is the rule with its line breaks folded (the rule wraps at ~100 columns).
+describe('Task 9i rulings in the rule', () => {
+  const rule = readFileSync(RULE, 'utf8');
+  const flat = rule.replace(/\s+/g, ' ');
+  const s3 = flat.slice(flat.indexOf('## 3. The slots'), flat.indexOf('## 4. The composition'));
+  const row = (name: string) => new RegExp(`\\| ${name} \\| [^|]+ \\| ([^|]+) \\|`).exec(s3)?.[1] ?? '';
+
+  it('R1: type and search are the drawn TextField; no removed kit component is named anywhere', () => {
+    expect(row('type')).toContain('`TextField`');
+    expect(row('search with suggestions')).toContain('`TextField search` + `MenuList`');
+    for (const gone of ['KitInput', 'KitPromptBar']) expect(rule, gone).not.toMatch(new RegExp(`\\b${gone}\\b`));
+    expect(flat).toMatch(/never `KitSearchInput` or `KitDomainSearch`[^.]*`<input>`/);
+  });
+
+  it('R2: row pieces rest the cursor right of the rows (`cursor.rest`)', () => {
+    expect(flat).toContain('`rest`');
+    expect(flat).toMatch(/tick boxes, list rows, sections, a menu pick[^.]*`\{ x: b\.w - 36, y: <the last row's centre \+ 10> \}`/);
+  });
+
+  it('R3: every StatusPill in an example is conditional on the copy\'s status text; no status → no pill', () => {
+    const blocks = ruleExamples(rule);
+    let pills = 0;
+    for (const b of blocks) {
+      const all = [...b.matchAll(/<StatusPill\b[^>]*label=\{texts\.(\w+)[^}]*\}/g)];
+      pills += all.length;
+      for (const m of all) {
+        // the pill is drawn only when its text is set: `texts.<key> ? … <StatusPill … label={texts.<key>} … : undefined`
+        expect(b, m[1]).toMatch(new RegExp(`texts\\.${m[1]} \\? [\\s\\S]*?<StatusPill[^>]*label=\\{texts\\.${m[1]}\\}[\\s\\S]*?: undefined`));
+        expect(b).not.toContain(`label={texts.${m[1]} ?? ''}`);
+      }
+    }
+    expect(pills).toBeGreaterThanOrEqual(2);
+    expect(flat).toContain("with no status in the copy the outcome is the control's own new state (switch on, field filled, row open, headline changed), never a pill");
+  });
+
+  it('R3: type ends on the typed value, no send or submit press, no button the copy does not name', () => {
+    expect(row('type')).toMatch(/ends on the typed value: no send or submit press, no button the copy does not name/);
+  });
+
+  it('R5: switching tabs redraws a small view under KitTabs', () => {
+    expect(flat).toMatch(/under `KitTabs` a small view \(2 rows or a few bars\) shows the first tab's sample content and crossfades \(≤ 8 frames\) to the picked tab's on its `done`/);
+  });
+
+  it('R6: a menu pick never dims the card', () => {
+    expect(flat).toContain("after a menu pick the menu closes and the picked action shows on its item (a row state, a chip or the result card); the card's content never fades, dims or dismisses");
+  });
+
+  it('R8: nothing is selected before the press', () => {
+    expect(flat).toContain('nothing is selected before the press');
+    expect(flat).toMatch(/`OptionChips` and `ListRows` take `selected` from the point's `done`/);
+  });
+
+  it('R9: the person\'s bubble is the copy\'s request verbatim, clamped by `lines`; the AI reply one line of the copy\'s words', () => {
+    expect(flat).toMatch(/the person's bubble is the copy's quoted request verbatim \(never shortened or paraphrased; the clamp's ellipsis is the only cut\), `lines=\{2\}` in 335 × 206 and `lines=\{1\}` in 300 × 150/);
+    expect(flat).toMatch(/the AI reply is ONE line \(`lines=\{1\}`\), the copy's own outcome words[^.]*never an invented success sentence/);
+    // the round-1 cap that made the generator shorten the request is gone
+    expect(flat).not.toContain('each ≤ 40 characters');
+  });
+});

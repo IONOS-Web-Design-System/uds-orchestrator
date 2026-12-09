@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { createElement } from 'react';
-import { Img } from 'remotion';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Img, staticFile } from 'remotion';
 import { DeviceApp, parseScreen, parseSize } from '../../ionos/DeviceApp';
 import { AppWindow, DEVICE_BLEED, deviceKind } from '../../ionos/AppWindow';
 import { ChatBubble } from '../../ionos/ChatBubble';
@@ -239,5 +241,51 @@ describe('DeviceApp: size and screen as numbers too (T12 F9)', () => {
     expect(parseSize(size)).toEqual({ width: 543, height: 1118 });
     expect(parseScreen(screen)).toEqual(parseScreen('4.4%,2.1%,90.8%,95.7%'));
     expect(() => parseSize('big')).toThrow(/size=/);
+  });
+});
+
+// Task 9i R4 (lg3 e2e F5: mob-960 / mob-650 crashed the still gate 2/2): codegen passed `staticFile('device-phone-….png')`
+// and DeviceApp prefixed it again, which Remotion refuses inside a render ("already prefixed with the static base"). A
+// `file` that already carries the render's static base is used as is; every well-formed `file` (the catalog name) renders
+// exactly as before (`fixtures/deviceApp-pre-9i.json`: the element trees at the 9h head 1d4ab14).
+describe('DeviceApp file: the catalog name, or already through staticFile (Task 9i R4)', () => {
+  const PRE9I = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'deviceApp-pre-9i.json'), 'utf8')) as Record<string, string>;
+  const FIX_ROWS = ROWS.filter(([f]) => ['device-phone-flat-portrait.png', 'device-phone-realistic-portrait.png', 'apple-ipad-pro-11-space-gray-landscape.png'].includes(f));
+  const ser = (el: unknown): unknown => {
+    if (Array.isArray(el)) return el.map(ser);
+    if (!el || typeof el !== 'object') return el ?? null;
+    const e = el as { type: unknown; props: Record<string, unknown> };
+    const { children, ...props } = e.props ?? {};
+    const t = typeof e.type === 'string' ? e.type : (e.type as { displayName?: string })?.displayName ?? (e.type as { name?: string })?.name ?? '?';
+    return { t, props, children: ser(children) };
+  };
+  const g = globalThis as { window?: { remotion_staticBase?: string } };
+  const had = 'window' in g;
+  afterEach(() => { if (!had) delete g.window; else delete g.window!.remotion_staticBase; });
+  const src = (file: string) => (parts(DeviceApp({ file, size: '543×1118 rgba', screen: '4.4%,2.1%,90.8%,95.7%', height: 300, productName: 'A' })).png.props as { src: string }).src;
+
+  it('a well-formed file renders exactly as at the 9h head (every fixture case)', () => {
+    let n = 0;
+    for (const [file, size, screen] of FIX_ROWS) for (const layout of [undefined, 'list', 'chat'] as const) for (const height of [300, 520]) {
+      const key = `${file} ${layout ?? 'plain'} h${height}`;
+      expect(JSON.stringify(ser(DeviceApp({ file, size, screen, height, productName: 'IONOS Mail', layout, children: createElement('i', { id: 'c' }) }))), key).toBe(PRE9I[key]);
+      n++;
+    }
+    expect(n).toBe(Object.keys(PRE9I).length);
+  });
+
+  it('inside a render (a static base): the catalog name goes through staticFile; staticFile(name) is used as is', () => {
+    g.window = { ...(g.window ?? {}), remotion_staticBase: '/static-4f1c' };
+    expect(src('device-phone-flat-portrait.png')).toBe('/static-4f1c/device-phone-flat-portrait.png');
+    expect(() => staticFile(staticFile('device-phone-flat-portrait.png'))).toThrow(/already prefixed/); // why
+    expect(src(staticFile('device-phone-flat-portrait.png'))).toBe('/static-4f1c/device-phone-flat-portrait.png');
+    // the slug (the app's device class) is the same either way
+    const win = (file: string) => parts(DeviceApp({ file, size: '543×1118 rgba', screen: '4.4%,2.1%,90.8%,95.7%', height: 300, productName: 'A' })).win.props as { device: string };
+    expect(win(staticFile('device-phone-flat-portrait.png')).device).toBe('device-phone-flat-portrait');
+  });
+
+  it('outside a render (no static base) both forms resolve to the same path, as before', () => {
+    expect(src('device-phone-flat-portrait.png')).toBe('/device-phone-flat-portrait.png');
+    expect(src(staticFile('device-phone-flat-portrait.png'))).toBe('/device-phone-flat-portrait.png');
   });
 });

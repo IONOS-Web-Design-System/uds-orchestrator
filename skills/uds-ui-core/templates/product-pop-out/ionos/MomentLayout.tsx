@@ -12,7 +12,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { PromptWindow } from '../PromptWindow';
 import { MomentCursor } from './MomentCursor';
-import type { CursorPoint } from './momentCursorMotion';
+import type { CursorPoint, CursorRest } from './momentCursorMotion';
 import { momentPlacement, type MomentKind, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
@@ -174,8 +174,9 @@ export function MomentLayout({
   loop?: boolean;
   /** The natural cursor: points in the focused card's board px (`at` = the clip fraction the tip arrives, `act` =
    *  `click`, or `down` then `up` for a drag); `src` = `staticFile('cursor.png')` when listed (else the plain arrow);
-   *  `size` in board px (24); `carry` = the dragged element. Needs a `focus`; ignored on `prompt`. */
-  cursor?: { points: readonly CursorPoint[]; src?: string; size?: number; carry?: ReactNode };
+   *  `size` in board px (24); `carry` = the dragged element; `rest` = where the tip rests after the last action (card
+   *  px; default: a short drift off the control). Needs a `focus`; ignored on `prompt`. */
+  cursor?: { points: readonly CursorPoint[]; src?: string; size?: number; carry?: ReactNode; rest?: CursorRest };
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
@@ -233,7 +234,8 @@ export function MomentLayout({
               {cursor ? (
                 <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
                   focus={{ ...a.focus, slack: a.focus.h / 2 }} origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still}
-                  {...(a.result && result ? { result: { x: a.result.x - a.focus.x, w: a.result.w } } : {})} />
+                  {...(a.result && result ? { result: { x: a.result.x - a.focus.x, w: a.result.w } } : {})}
+                  {...(cursor.rest ? { rest: cursor.rest } : {})} />
               ) : null}
             </div>
           </div>

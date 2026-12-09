@@ -5,7 +5,8 @@ import { AppWindow } from './AppWindow';
 /**
  * A listed device mockup with its app on its screen (R21c). It owns all of the device's physics, so a composition
  * writes no device geometry: copy the catalog row's values and place the box.
- * - `file`, `size`, `screen`: the row's file name (`apple-ipad-pro-11-space-gray-landscape.png`), its `size=`
+ * - `file`, `size`, `screen`: the row's file name (`apple-ipad-pro-11-space-gray-landscape.png`; Task 9i R4: one already
+ *   passed through `staticFile()` is used as is, never prefixed twice), its `size=`
  *   (`5576×4136 rgba`) and its `screen=` (`7.2%,9.7%,85.7%,80.8%`), copied as printed. T12 F9: the printed numbers as
  *   an object or array work too (`{ w: 5576, h: 4136 }`, `{ x: 7.2, y: 9.7, w: 85.7, h: 80.8 }`, `[7.2, 9.7, 85.7, 80.8]`;
  *   the screen in percent as printed, or shares when its w and h are both ≤ 1): codegen's first draft wrote them so.
@@ -44,11 +45,19 @@ export function DeviceApp({ file, size, screen, left = 0, top = 0, width, height
           {children}
         </AppWindow>
       </div>
-      <Img src={src ?? staticFile(file)} style={{
+      <Img src={src ?? deviceSrc(file)} style={{
         position: 'absolute', left: 0, top: 0, width: w, height: h, maxWidth: 'none', zIndex: 1, pointerEvents: 'none',
       }} />
     </div>
   );
+}
+
+/** Task 9i R4 (lg3 e2e mob-960 / mob-650: the still gate crashed 2/2): codegen wrapped the catalog name in `staticFile()`
+ *  and this component called it again, which Remotion refuses inside a render ("already prefixed with the static base").
+ *  A `file` that already starts with the render's static base is the URL; any other is the catalog name, as before. */
+function deviceSrc(file: string): string {
+  const base = typeof window === 'undefined' ? undefined : (window as { remotion_staticBase?: string }).remotion_staticBase;
+  return base && file.startsWith(`${base}/`) ? file : staticFile(file);
 }
 
 /** The row's `size=`: the printed string, or its two numbers (T12 F9). */

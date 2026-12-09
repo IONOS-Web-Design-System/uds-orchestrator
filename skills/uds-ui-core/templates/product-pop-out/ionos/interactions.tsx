@@ -21,11 +21,10 @@ export const INTERACTION_CONTENT_W = 295;
  *   open body `accordionOpen`); `checkRow` (gap `checkGap`, its box `checkBox`): CheckRows.
  * - `slider`: `h` high, its track at y `trackY`, from x `trackX` to width − `trackRight` (knob x = trackX + value ×
  *   (width − trackX − trackRight)).
- * - `input`: a `KitInput` without a label, measured with the workspace CSS (UDS react 0.41 / core 0.39, IONOS
- *   comfortable, 2026-12-08), not set here.
+ * - `textField`: TextField (Task 9i R1: the drawn text field of type and search; the kit has no text field).
  */
 export const INTERACTION_METRICS = {
-  chip: 32, chipGap: 8, field: 36, input: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
+  chip: 32, chipGap: 8, field: 36, textField: 40, option: 24, menuPad: 4, menuGap: 4, more: { w: 24, h: 22 },
   listRow: 38, listOpen: 28, accordionRow: 32, accordionOpen: 22, checkRow: 20, checkGap: 10, checkBox: 18,
   dropZone: 60, fileChip: 28, slider: { h: 20, trackY: 10, trackX: 10, trackRight: 82 },
 } as const;
@@ -272,6 +271,43 @@ export function CheckRows({ rows, checked, hover = -1 }: { rows: readonly string
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** The magnifier of a search field: a drawn 2 px ring and its handle (no icon import, no glyph). */
+const magnifier = (
+  <div style={{ position: 'relative', width: 14, height: 14, flexShrink: 0 }}>
+    <div style={{ position: 'absolute', left: 0, top: 0, width: 10, height: 10, boxSizing: 'border-box', border: `2px solid ${CHEVRON}`, borderRadius: '50%' }} />
+    <div style={{ position: 'absolute', left: 8.5, top: 9.5, width: 5.5, height: 2, borderRadius: 1, backgroundColor: CHEVRON, transform: 'rotate(45deg)', transformOrigin: '0 50%' }} />
+  </div>
+);
+
+/**
+ * Task 9i R1 (lg3 e2e F1/F2): the drawn text field of the type and search interactions — the kit has no text field
+ * (remotion-starter 1c9ed45: "text fields are drawn"), and the kit's search bars draw an `<input>`, whose value the SVG
+ * capture loses. KIT.md's recipe: the input border and surface tokens, `rounded-md`, `space-2` / `space-3` padding, an
+ * explicit row height (`textField`) and line height. `value` is what shows now (the caller slices the typed text); the
+ * value, or with none the `placeholder`, is a plain text node. `caret`: a 2 px bar right after the value whose opacity the
+ * caller blinks (true / false per frame; always in the tree, so the SVG keeps one node). `search` leads with a drawn
+ * magnifier. `width`: the card's content width by default.
+ */
+export function TextField({ value, placeholder, caret = false, search = false, width = '100%' }: {
+  value: string; placeholder?: string; caret?: boolean; search?: boolean; width?: number | '100%';
+}) {
+  const empty = value.length === 0;
+  return (
+    <div style={{
+      boxSizing: 'border-box', width, maxWidth: INTERACTION_CONTENT_W, height: M.textField, display: 'flex', alignItems: 'center', gap: 8,
+      border: '1px solid var(--border-input-default, #718095)', background: 'var(--surface-input-default, #fff)',
+      borderRadius: 'var(--rounded-md)', padding: 'var(--space-2) var(--space-3)', minWidth: 0,
+    }}>
+      {search ? magnifier : null}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+        {empty ? null : <div style={{ ...text(13, 500), ...clip({ flexShrink: 1 }) }}>{value}</div>}
+        <div style={{ width: 2, height: 17, flexShrink: 0, marginLeft: 1, borderRadius: 1, backgroundColor: INK, opacity: caret ? 1 : 0 }} />
+        {empty && placeholder ? <div style={{ ...text(13, 400, CHEVRON), ...clip({ flexShrink: 1, marginLeft: 2 }) }}>{placeholder}</div> : null}
+      </div>
     </div>
   );
 }

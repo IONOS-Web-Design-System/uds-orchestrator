@@ -187,6 +187,9 @@ export function AppWindow({ productName, width, height, device = false, layout, 
   // The body provides `BleedInset` = the inset it applies (the sheet's plain body: `inset`; every other body: none, 0)
   // whenever that is > 0 or an enclosing card/window handed down a non-zero value; else the tree is untouched.
   const sheetBody = !device && (layout === undefined || layout === 'fill') && footer === undefined;
+  // Task 9i R8 (lg3 e2e: "IONOS IONOS Webmail"): beside the IONOS logo a leading brand word is not repeated, in MomentLayout's
+  // context slot only (IONOS large; `inset` > 0 there and nowhere else, so every other window draws the name as given).
+  const shownName = inset > 0 ? productName.replace(/^IONOS\s+(?=\S)/i, '') : productName;
   const provide = (el: ReactElement) => (inset > 0 || outer !== 0
     ? <BleedInset.Provider value={sheetBody ? inset : 0}>{el}</BleedInset.Provider> : el);
   const bar = (m: BarMetrics, top: number) => (
@@ -199,7 +202,7 @@ export function AppWindow({ productName, width, height, device = false, layout, 
       <div style={{
         fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: m.font, lineHeight: `${m.line}px`,
         color: TEXT_INVERT, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
-      }}>{productName}</div>
+      }}>{shownName}</div>
     </div>
   );
   const chat = layout === 'chat';

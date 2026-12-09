@@ -804,3 +804,100 @@ describe('the rest keeps off the result card', () => {
     }
   });
 });
+
+// Task 9i R2 (lg3 e2e F3: in tick boxes the +26/+18 drift landed the arrow on the next row's label 2/2): the composition
+// can say where the cursor rests (`rest`, card px), replacing the default drift's end; same timing and easing, a still
+// uses it too; without it every pose is today's. With a result card it keeps off the result as the default rest does.
+describe('an explicit rest (Task 9i R2)', () => {
+  const PAD = 20, BLOCK = 68;
+  const box = PAD + M.checkBox / 2;
+  const row = (i: number) => BLOCK + i * (M.checkRow + M.checkGap) + M.checkRow / 2; // the i-th tick row's centre
+  const TICKS: CursorPoint[] = [{ x: box, y: row(0), at: 0.35, act: 'click' }, { x: box, y: row(1), at: 0.45, act: 'click' }];
+  const ALL = (['floating', 'frame', 'phone'] as const).flatMap((k) =>
+    MOMENT_FAMILIES.map((fam) => ({ name: `${k}/${fam}`, a: MOMENT_ARRANGEMENTS[k][fam] })));
+  /** The rule's rest for row pieces: the clear space right of the rows, 10 below the last row's centre. */
+  const ruleRest = (w: number) => ({ x: w - 36, y: row(1) + 10 });
+  const ctxOf = (a: (typeof ALL)[number]['a'], result = false) => ({
+    focus: { ...a.focus!, slack: a.focus!.h / 2 }, board: a.board,
+    ...(result && a.result ? { result: { x: a.result.x - a.focus!.x, w: a.result.w } } : {}),
+  });
+
+  test('with `rest` the last frame\'s tip and the still are exactly at it, in every arrangement', () => {
+    for (const { name, a } of ALL) {
+      const rest = ruleRest(a.focus!.w);
+      const c = { ...ctxOf(a), rest };
+      expect(cursorPose(TICKS, D - 1, D, c), name).toMatchObject({ x: rest.x, y: rest.y });
+      expect(cursorPose(TICKS, 0, D, { ...c, still: true }), name).toEqual({ x: rest.x, y: rest.y, scale: 1, opacity: 1 });
+      // never on a row's label: right of the rows' labels area, below the last row's centre
+      expect(rest.x, name).toBeGreaterThan(box + 60);
+    }
+  });
+
+  test('same timing and easing as the drift: every frame is the default drift\'s share of the way to `rest`', () => {
+    const a = MOMENT_ARRANGEMENTS.frame.fourThree;
+    const base = ctxOf(a);
+    const rest = ruleRest(a.focus!.w);
+    const last = TICKS[1]!;
+    let moving = 0;
+    for (let f = 0; f < D; f++) {
+      const def = cursorPose(TICKS, f, D, base);
+      const own = cursorPose(TICKS, f, D, { ...base, rest });
+      const end = cursorPose(TICKS, D - 1, D, base);
+      const t = (def.x - last.x) / (end.x - last.x);
+      if (f > cursorTimeline(TICKS, D).at(-1)!.free) {
+        expect(own.x, `f${f}`).toBeCloseTo(last.x + (rest.x - last.x) * t, 6);
+        expect(own.y, `f${f}`).toBeCloseTo(last.y + (rest.y - last.y) * t, 6);
+        if (t > 0 && t < 1) moving++;
+      } else {
+        expect(own, `f${f}`).toEqual(def); // until the drift starts, nothing changes
+      }
+      expect([own.scale, own.opacity]).toEqual([def.scale, def.opacity]);
+    }
+    expect(moving).toBeGreaterThanOrEqual(CURSOR.restFrames - 2);
+  });
+
+  test('without `rest` every pose, the still and the carry are exactly today\'s', () => {
+    const DRAG: CursorPoint[] = [{ x: 40, y: 80, at: 0.3, act: 'down' }, { x: 200, y: 84, at: 0.45, act: 'up' }];
+    for (const { a } of ALL) {
+      for (const r of [false, true]) {
+        const base = ctxOf(a, r);
+        for (const pts of [TICKS, DRAG]) {
+          for (const f of [0, 60, 100, 130, 160, 239]) {
+            expect(cursorPose(pts, f, D, { ...base, rest: undefined })).toEqual(cursorPose(pts, f, D, base));
+            expect(cursorCarry(pts, f, D, { ...base, rest: undefined })).toEqual(cursorCarry(pts, f, D, base));
+          }
+          expect(cursorPose(pts, 0, D, { ...base, rest: undefined, still: true })).toEqual(cursorPose(pts, 0, D, { ...base, still: true }));
+        }
+      }
+    }
+  });
+
+  test('an explicit rest never lands in the result card\'s box either (pushed right past it, as the default rest)', () => {
+    const CLEAR = 4;
+    let pushed = 0;
+    for (const fam of MOMENT_FAMILIES) {
+      const a = MOMENT_ARRANGEMENTS.floating[fam];
+      const f = a.focus!, r = a.result!;
+      const c = ctxOf(a, true);
+      const H = BLOCK + 2 * M.checkRow + M.checkGap + PAD; // the hugging card with two tick rows
+      const top = H + Math.max(r.y - (f.y + f.h), -PAD);
+      const rb = { l: r.x - f.x - CLEAR, r: r.x - f.x + r.w + CLEAR, t: top - CLEAR, b: top + r.h + CLEAR };
+      for (const rest of [ruleRest(f.w), { x: 40, y: H - 10 }, { x: 100, y: H }]) {
+        for (const p of [cursorPose(TICKS, 0, D, { ...c, rest, still: true }), cursorPose(TICKS, D - 1, D, { ...c, rest })]) {
+          const meets = p.x < rb.r && p.x + CURSOR_SIZE > rb.l && p.y < rb.b && p.y + CURSOR_SIZE > rb.t;
+          expect(meets, `${fam} rest ${JSON.stringify(rest)} → ${JSON.stringify(p)} vs ${JSON.stringify(rb)}`).toBe(false);
+          expect(f.x + p.x + CURSOR_SIZE, fam).toBeLessThanOrEqual(a.board.w);
+          if (p.x !== rest.x) pushed++;
+        }
+      }
+    }
+    expect(pushed).toBeGreaterThan(0); // not vacuous: some rests reached into the result's span
+  });
+
+  test('a rest outside the board is clamped into it', () => {
+    const a = MOMENT_ARRANGEMENTS.frame.fourThree;
+    const p = cursorPose(TICKS, D - 1, D, { ...ctxOf(a), rest: { x: 5000, y: -5000 } });
+    expect(a.focus!.x + p.x + CURSOR_SIZE).toBeLessThanOrEqual(a.board.w);
+    expect(a.focus!.y + p.y).toBeGreaterThanOrEqual(0);
+  });
+});
