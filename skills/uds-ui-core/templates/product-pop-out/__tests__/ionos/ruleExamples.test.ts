@@ -156,6 +156,11 @@ describe('Task 9i rulings in the rule', () => {
     expect(row('type')).toMatch(/ends on the typed value: no send or submit press, no button the copy does not name/);
   });
 
+  // fix round 1 (review minor 9): the caret blinks while typing
+  it('the type row: the caret blinks while typing, 15 frames on, 15 off', () => {
+    expect(row('type')).toContain('`caret` blinking while typing: 15 frames on, 15 off');
+  });
+
   it('R5: switching tabs redraws a small view under KitTabs', () => {
     expect(flat).toMatch(/under `KitTabs` a small view \(2 rows or a few bars\) shows the first tab's sample content and crossfades \(≤ 8 frames\) to the picked tab's on its `done`/);
   });
@@ -173,7 +178,8 @@ describe('Task 9i rulings in the rule', () => {
   // line): a copy naming the IONOS product the moment happens in is its main frame; abstract → floating only without one.
   it('R7: precedence (3): the product the moment happens in picks the main frame; an abstract source floats only without one', () => {
     const s2 = flat.slice(flat.indexOf('## 2. How the copy becomes the moment'), flat.indexOf('## 3. The slots'));
-    expect(s2).toContain('(3) a copy naming the IONOS product the moment happens in ("in Ihrer Managed Nextcloud", "im Webmail") is the main frame with its app (`AppDashboard`, `MailPanes`) on every canvas; an abstract source is floating elements only when no product is named.');
+    // fix round 1 (review minors 2 and 3): "IONOS product" in the second clause; canvas SIZES, the phone frame stays
+    expect(s2).toContain('(3) a copy naming the IONOS product the moment happens in ("in Ihrer Managed Nextcloud", "im Webmail") is the main frame with its app (`AppDashboard`, `MailPanes`) on every canvas size; a phone or mobile app the copy names stays the phone frame; an abstract source is floating elements only when no IONOS product is named.');
     expect(flat).not.toContain('a named IONOS product whose moment is an abstract source is floating elements');
   });
 

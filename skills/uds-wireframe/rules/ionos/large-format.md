@@ -41,7 +41,8 @@ Layout test:
   the window shows it, no result card; (2) any other stated outcome is floating elements, even on a
   named site or product; (3) a copy naming the IONOS product the moment happens in ("in Ihrer
   Managed Nextcloud", "im Webmail") is the main frame with its app (`AppDashboard`, `MailPanes`) on
-  every canvas; an abstract source is floating elements only when no product is named.
+  every canvas size; a phone or mobile app the copy names stays the phone frame; an abstract source
+  is floating elements only when no IONOS product is named.
 
 ## 3. The slots
 
@@ -105,7 +106,7 @@ clicks the control unless the row says more:
 | choose an option | pick a slot, plan, size | `OptionChips` (a hover pass first) |
 | drag & drop | upload, move, sort, attach | `DropZone`; `FileChip` as `carry`, `down` at it, `up` on the zone |
 | pick from a list | open a mail, order, contact | `ListRows` |
-| type | search, enter a domain, fill a form | `TextField` (`value` as typed, `caret`); a click into it, the copy's value typed; ends on the typed value: no send or submit press, no button the copy does not name |
+| type | search, enter a domain, fill a form | `TextField` (`value` as typed, `caret` blinking while typing: 15 frames on, 15 off); a click into it, the copy's value typed; ends on the typed value: no send or submit press, no button the copy does not name |
 | drag a control | set storage, budget, quantity | `Slider`; `down` on the handle, `up` at the value |
 | select box | a billing period, plan, region, language | `SelectField` + `MenuList`; a click opens, one picks |
 | dropdown menu | share, download, move, archive an item | `MoreButton` + `MenuList`; a click opens, one picks |

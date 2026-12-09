@@ -290,12 +290,15 @@ const magnifier = (
  * explicit row height (`textField`) and line height. `value` is what shows now (the caller slices the typed text); the
  * value, or with none the `placeholder`, is a plain text node. `caret`: a 2 px bar right after the value whose opacity the
  * caller blinks (true / false per frame; always in the tree, so the SVG keeps one node). `search` leads with a drawn
- * magnifier. `width`: the card's content width by default.
+ * magnifier. `width`: the card's content width by default. Fix round 1: a value longer than the field keeps the typing
+ * head in view, as a real field scrolls: the row aligns to its end and clips, so the value's tail and the caret stay at the
+ * field's end and its start is cut at the left (no ellipsis); a growing spacer after the caret keeps a value that fits at
+ * the start. An unset value (undefined, empty) shows the placeholder.
  */
 export function TextField({ value, placeholder, caret = false, search = false, width = '100%' }: {
   value: string; placeholder?: string; caret?: boolean; search?: boolean; width?: number | '100%';
 }) {
-  const empty = value.length === 0;
+  const empty = !value;
   return (
     <div style={{
       boxSizing: 'border-box', width, maxWidth: INTERACTION_CONTENT_W, height: M.textField, display: 'flex', alignItems: 'center', gap: 8,
@@ -303,10 +306,11 @@ export function TextField({ value, placeholder, caret = false, search = false, w
       borderRadius: 'var(--rounded-md)', padding: 'var(--space-2) var(--space-3)', minWidth: 0,
     }}>
       {search ? magnifier : null}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
-        {empty ? null : <div style={{ ...text(13, 500), ...clip({ flexShrink: 1 }) }}>{value}</div>}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
+        {empty ? null : <div style={{ ...text(13, 500), whiteSpace: 'nowrap', flexShrink: 0 }}>{value}</div>}
         <div style={{ width: 2, height: 17, flexShrink: 0, marginLeft: 1, borderRadius: 1, backgroundColor: INK, opacity: caret ? 1 : 0 }} />
         {empty && placeholder ? <div style={{ ...text(13, 400, CHEVRON), ...clip({ flexShrink: 1, marginLeft: 2 }) }}>{placeholder}</div> : null}
+        <div style={{ flex: '1 0 0' }} />
       </div>
     </div>
   );

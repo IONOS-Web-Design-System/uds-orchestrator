@@ -380,13 +380,40 @@ describe('TextField (Task 9i R1)', () => {
     expect(words(createElement(TextField, { value: '', placeholder: 'Sorte suchen' }))).toEqual(['Sorte suchen']);
     expect(words(createElement(TextField, { value: '' }))).toEqual([]);
   });
-  it('every text line has an explicit px line height; the value ellipsises inside the field', () => {
+  it('every text line has an explicit px line height; the placeholder ellipsises inside the field', () => {
     const t = field({ value: LONG_DE, caret: true, search: true });
     const v = holding(t, LONG_DE);
     expect(String(style(v).lineHeight)).toMatch(/^\d+px$/);
-    expect([style(v).whiteSpace, style(v).overflow, style(v).textOverflow]).toEqual(['nowrap', 'hidden', 'ellipsis']);
-    const ph = holding(field({ value: '', placeholder: 'Sorte suchen' }), 'Sorte suchen');
+    const ph = holding(field({ value: '', placeholder: LONG_DE }), LONG_DE);
     expect(String(style(ph).lineHeight)).toMatch(/^\d+px$/);
+    expect([style(ph).whiteSpace, style(ph).overflow, style(ph).textOverflow]).toEqual(['nowrap', 'hidden', 'ellipsis']);
+  });
+  // Fix round 1 (review minor 4): a typed value longer than the field keeps the typing head in view — its tail and the
+  // caret at the field's end, its start cut off at the left — never an ellipsis at its end with the caret behind it.
+  // The row aligns to its end and clips; a growing spacer after the caret keeps a value that fits at the start. (The
+  // render measures it in Chromium with a 60-character value: t-2c.png, "type: a 60-character value".)
+  it('a long value: its tail and the caret stay in view (no ellipsis at its end); a short one stays at the start', () => {
+    const SIXTY = 'Bitte rufen Sie mich zurück, die Dachrinne ist undicht, danke'.slice(0, 60);
+    expect(SIXTY).toHaveLength(60);
+    const t = field({ value: SIXTY, caret: true });
+    const v = holding(t, SIXTY);
+    expect(style(v).textOverflow).toBeUndefined();
+    expect([style(v).whiteSpace, style(v).flexShrink]).toEqual(['nowrap', 0]);
+    const row = walk(t).find((n) => Array.isArray(n.props.children) && (n.props.children as unknown[]).includes(v))!;
+    expect([style(row).justifyContent, style(row).overflow, style(row).minWidth]).toEqual(['flex-end', 'hidden', 0]);
+    const kids = (row.props.children as StyledEl[]).filter(Boolean);
+    expect(kids.indexOf(caretOf(t))).toBe(kids.indexOf(v) + 1);
+    // the spacer: last, growing from 0, never shrinking, so free space goes to it while the value fits
+    const spacer = kids.at(-1)!;
+    expect(style(spacer).flex).toBe('1 0 0');
+    expect(kids.indexOf(spacer)).toBeGreaterThan(kids.indexOf(caretOf(t)));
+  });
+  // Fix round 1 (review minor 5): an unset `texts.*` arrives as undefined (Record<string, string> hides it from tsc).
+  it('an undefined or empty value never throws: the placeholder shows', () => {
+    for (const value of [undefined, '', null] as unknown as string[]) {
+      expect(() => TextField({ value, placeholder: 'Ihre Nachricht', caret: true }), String(value)).not.toThrow();
+      expect(words(createElement(TextField, { value, placeholder: 'Ihre Nachricht' })), String(value)).toEqual(['Ihre Nachricht']);
+    }
   });
   it('the caret: a 2 px bar right after the value, its opacity from `caret` (the caller blinks it), always in the tree', () => {
     const on = field({ value: 'Ostf', caret: true });
