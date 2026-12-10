@@ -56,7 +56,7 @@ import { VariantSchema, type VariantProps } from './schema';
 // assignable to type …".
 const DEFAULT_PROPS = {
   variantId: 'v1',         // required: leaving it out fails tsc
-  brand: '{brand}',        // this render's brand
+  brand: 'ionos',
   platform: 'comfortable',
   colorScheme: 'light',
   texts: {
