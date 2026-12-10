@@ -80,6 +80,15 @@ edited concurrently when it was written; its eventual home is
 `image-svc/src/craft/__tests__/minimalConflict.test.ts`, where it can import `minimalRules` and the
 marker vocabularies instead of duplicating them. See the handoff note at the foot of the script.
 
+`scripts/check-codegen-omit.mjs` — every `<!-- codegen:omit -->` … `<!-- /codegen:omit -->` block (text hidden from
+agent-svc's codegen prompt) is balanced, never nested, each marker a line of its own and never inside a code fence or
+code span. Wired into CI (`.github/workflows/skills-guards.yml`) on every skills change:
+
+```bash
+node scripts/check-codegen-omit.mjs [--verbose]   # 0 green, 1 violation, 2 cannot determine
+node scripts/check-codegen-omit.mjs --self-test   # every rule fails on its own fixture
+```
+
 ## Release Workflow
 
 Releases are automated via [release-please](https://github.com/googleapis/release-please).

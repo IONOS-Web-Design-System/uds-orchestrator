@@ -1,0 +1,29 @@
+# Skills guards that need nothing but node and this repo. The other scripts/check-*.mjs guards read sibling
+# checkouts (image-svc, uds-moderator) and are run by hand; this one is self-contained, so it runs on every skills
+# change. scripts/check-codegen-omit.mjs: every <!-- codegen:omit --> block is well formed (agent-svc keeps a
+# malformed block's whole file in the codegen prompt, so a typo here silently undoes the context diet).
+name: skills-guards
+on:
+  # The workflow's own path is in the filter so an edit to it re-runs it; workflow_dispatch runs it on demand.
+  push:
+    paths:
+      - 'skills/**'
+      - 'scripts/check-codegen-omit.mjs'
+      - '.github/workflows/skills-guards.yml'
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'scripts/check-codegen-omit.mjs'
+      - '.github/workflows/skills-guards.yml'
+  workflow_dispatch:
+jobs:
+  codegen-omit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # The guard's own fixtures first: a guard that cannot fail is not a guard.
+      - run: node scripts/check-codegen-omit.mjs --self-test
+      - run: node scripts/check-codegen-omit.mjs --verbose
