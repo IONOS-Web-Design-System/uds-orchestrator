@@ -1,3 +1,4 @@
+<!-- codegen:omit -->
 # Brand Overview — All 8 Brands
 
 The UDS supports 8 brands across the IONOS Group. Each brand targets a different market and carries a distinct personality, but all share the same component library and token system. The active brand is set via `data-brand` on the root element and controls which CSS tokens are resolved.
@@ -54,9 +55,9 @@ document.documentElement.dataset.brand = 'homepl';
 | Brand | Colors | Typography | Identity Principles | Figma Source |
 |-------|--------|------------|---------------------|--------------|
 | ionos | ✓ Full | ✓ Full | ✓ Full | Style Guide v2.2 |
-| strato | — | Font only | — | Needed |
+| strato | ✓ Full | ✓ Full | ✓ Brand personality | Documented in `strato.md` |
 | fasthosts | — | Font only | — | Needed |
-| homepl | — | Font only | — | Needed |
+| homepl | ✓ Full | ✓ Full | ✓ Brand personality | `homepl.light.css` tokens (`homepl.md`) |
 | strefa | — | Font only | — | Needed |
 | udag | — | Font only | — | Needed |
 | world4you | — | Font only | — | Needed |
@@ -78,3 +79,4 @@ What stays consistent across all brands:
 - **Spacing and layout** — controlled by `data-platform` (comfortable / compact), not by brand
 - **Color scheme** — controlled by `data-color-scheme` (light / dark), not by brand
 - **Component API** — same props across all brands unless explicitly noted
+<!-- /codegen:omit -->

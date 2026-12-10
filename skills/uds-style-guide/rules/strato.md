@@ -127,6 +127,7 @@ STRATO's AI signature is a separate **blue→cyan** gradient (`#0000FF → #00FF
 
 ---
 
+<!-- codegen:omit -->
 ## Photography & Image Guidelines
 
 Strato imagery centres on **real, relatable people** — warm, natural, and progress-oriented, reflecting the brand value "ORANGE is positive." All motifs should feel like a moment from real life, never staged or stock-photo stiff.
@@ -227,6 +228,7 @@ Used in: social posts, display ads, banners, out-of-home.
 | Clean foreground, unobstructed path to subject | Blurred objects in the foreground (website context) |
 
 ---
+<!-- /codegen:omit -->
 
 ## Quick Summary — Primary Brand Colors
 

@@ -42,7 +42,7 @@ Three files are owned by the template and must **never** appear in your output. 
 
 ## Root.tsx — Write It in Exactly This Shape
 
-Write `src/Root.tsx` for every job, alongside `src/Composition.tsx`. It registers the one composition and exports `RemotionRoot`. `./schema` exports exactly two names, `VariantSchema` (capital V) and `VariantProps`; import them as written here:
+Write `src/Root.tsx` for every job, alongside `src/Composition.tsx`. It registers the one composition and exports `RemotionRoot`. From `./schema` import exactly `VariantSchema` (capital V) and the type `VariantProps`, as written here; its other exports (`BRANDS`, `PLATFORMS`, `COLOR_SCHEMES`) are the lists the schema is built from:
 
 ```tsx
 import { Composition } from 'remotion';

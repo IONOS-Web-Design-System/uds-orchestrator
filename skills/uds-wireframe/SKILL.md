@@ -15,20 +15,3 @@ A small canvas (both sides ≤ 512px) has no product frame: it draws one highlig
 `rules/shared/small-format.md`.
 Kit components for every element the kit covers; text fields are drawn (see "# UDS kit").
 Spacing uses `var(--space-N)` tokens.
-
-| Rule file | Covers |
-|---|---|
-| `shared/demonstration-frame.md` | One frame, skeleton around one real feature, ≤ ~8 real kit elements, drawn hero prompt |
-| `shared/placeholder-bars.md` | Placeholder bars for non-feature content |
-| `shared/floating-card.md` | Floating highlight anatomy and panel chrome |
-| `shared/constrained-viewport.md` | Cropping: bottom bleed, zoom-to-highlight, square, counterbalance |
-| `shared/connector-line.md` | Pop-out with an axis-aligned connector |
-| `ionos/feature-pop-out.md` | INPUT pops out from OUTPUT |
-| `shared/motion-choreography.md` | Every animation: the beats, one timing vocabulary, the pattern menu, export-safe motion |
-| `ionos/ai-animations.md` | IONOS AI moments |
-| `shared/small-format.md` | Small canvases (both sides ≤ 512px): the highlight moment — one central object, scattered satellites, one glowing highlight, colours from tokens |
-| `shared/small-format-motion.md` | Animated small canvases: the three highlight-moment types (story with a climax, UI interaction, icon story with background motion) |
-| `ionos/decorative-mode.md` + decorative primitives | Decorative mode (not reachable today) |
-
-When `dimensions.w <= 512 AND dimensions.h <= 512` and no `Composition pattern:` is set,
-default to `small-highlight-moment` for every small illustration, product or abstract.

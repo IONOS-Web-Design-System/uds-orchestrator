@@ -12,6 +12,7 @@ description: >
   code patterns, see uds-usage-best-practices.
 ---
 
+<!-- codegen:omit -->
 # UDS Style Guide — Multi-Brand
 
 The UDS supports 8 brands. Each brand has its own color palette, typeface, and personality — but all share the same underlying design principles: **purposeful color**, **typographic clarity**, and **restraint over decoration**.
@@ -32,21 +33,21 @@ Identify the target brand first, then go to the matching rule file:
 | **arsys** | Open Sans / FS Blake | `rules/arsys.md` | Stub |
 
 "Full" = Figma-sourced colors + typography + principles documented.  
-"Stub" = font known; colors and detailed guidelines need Figma data to complete. For stub brands, read `rules/shared-identity-principles.md` for universal principles and note that brand-specific color data is not yet available.
+"Stub" = font known; colors and detailed guidelines need Figma data to complete. For stub brands, note that brand-specific color data is not yet available, and do not carry IONOS's identity principles (`rules/ionos-identity-principles.md`) over to another brand.
 
 Per-brand fonts/markets: see `rules/shared-brand-overview.md` (authoritative) and each brand's rule file.
 
 ## Reading Order
 
-1. **`rules/shared-identity-principles.md`** — Principles that apply to all brands. Read this first regardless of target brand.
+1. **`rules/ionos-identity-principles.md`** (IONOS only) — IONOS's brand philosophy: purposeful colour, the IONOS Blue anchor, restraint. Read it first for an IONOS asset; it does not apply to the other brands.
 2. **Brand-specific rule files** — Navigate via the table above for colors and typography.
 3. **AI feature color language**: read the active brand's file when building any AI affordance.
    - ionos: **`rules/ionos-ai-features.md`** (blue→magenta gradient, AI tokens, Button `ai` concept).
    - strato: **`rules/strato-ai-features.md`** (blue→cyan gradient with white label text, dark-blue text-gradient for secondary AI actions, yellow→orange thinking state). AI CTAs and AI icon actions come from the UDS kit (`KitButton concept="ai"`, `KitIconButton ai`); the hex values are for shapes you draw yourself.
+<!-- /codegen:omit -->
 
+<!-- codegen:omit -->
 ## Quick Reference — IONOS Brand
-
-The three primary IONOS colors:
 
 The three primary IONOS colors (the `Figma token` column is **reference notation only — not a CSS variable**):
 
@@ -103,7 +104,9 @@ See `rules/strato.md` for the full palette, usage rules, and contrast-approved c
 home.pl typeface: **Azo Sans** for both headings and body.
 
 Brand identity principle: **one red accent per composition, maximum** — never a red background, never multiple red elements. Warmth comes from the subject's expression and attire, not from lighting colour. See `rules/homepl.md` for the full palette and the three image rules (Timeless, Warmth over Tech, Red Accent).
+<!-- /codegen:omit -->
 
+<!-- codegen:omit -->
 ## CSS Import Pattern
 
 Each brand ships its own CSS file. Import only the active brand:
@@ -125,3 +128,4 @@ Activate a brand via HTML attribute:
 ## Scope
 
 For technical implementation (React components, Tailwind variants, token names in code), see `uds-usage-best-practices`. This skill covers visual identity: which colors, which fonts, and why.
+<!-- /codegen:omit -->

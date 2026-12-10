@@ -1,3 +1,7 @@
+---
+styles: [opaque-embed, composite]
+---
+
 # Shared wireframe embed contract (all brands)
 
 Applies when the brief contains a `[HYBRID EMBED CONTRACT]` section, for **any** brand.

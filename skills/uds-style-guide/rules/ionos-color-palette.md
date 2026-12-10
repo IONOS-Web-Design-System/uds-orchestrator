@@ -98,6 +98,4 @@ brand-scale colour:
 ```
 
 Always pair a `--surface-*` background with its matching `--text-*` foreground so contrast holds.
-For Tailwind mappings and component-level implementation, see `uds-usage-best-practices`.
-
 For Tailwind CSS mappings and component-level implementation, see `uds-usage-best-practices`.

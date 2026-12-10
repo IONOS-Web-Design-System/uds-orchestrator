@@ -19,7 +19,7 @@ World4You uses two typefaces: Satoshi for headings (Fontshare) and Inter for bod
 
 ## Colors, Identity Principles
 
-> **Figma source needed.** Pull the World4You brand styleguide from Figma and populate the color palette table and identity principles following the IONOS files (`ionos-color-palette.md`, `shared-identity-principles.md`) as templates.
+> **Figma source needed.** Pull the World4You brand styleguide from Figma and populate the color palette table and identity principles following the IONOS files (`ionos-color-palette.md`, `ionos-identity-principles.md`) as templates.
 
 Sections to complete:
 - Primary color palette (hex, CSS tokens, usage rules)

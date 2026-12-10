@@ -5,6 +5,7 @@ metadata:
   tags: remotion, video, react, animation, composition
 ---
 
+<!-- codegen:omit -->
 ## When to use
 
 Use this skill whenever you are dealing with Remotion code to obtain the domain-specific knowledge.
@@ -12,6 +13,7 @@ Use this skill whenever you are dealing with Remotion code to obtain the domain-
 `rules/shared-uds-icons.md` and `rules/shared-motion-text.md` are always in effect. Other
 `rules/*.md` (audio, video, captions, 3D, maps, …) are out of scope for silent interface
 illustrations — load one only if a brief genuinely needs it (index at the bottom).
+<!-- /codegen:omit -->
 
 ## Required file structure
 
@@ -132,6 +134,7 @@ const Main = () => {
 };
 ```
 
+<!-- codegen:omit -->
 ## Composition metadata — `src/Root.tsx`
 
 Width, height, fps and duration are defined in `src/Root.tsx`. Set `width`/`height` from the
@@ -149,7 +152,9 @@ export const RemotionRoot = () => (
 
 For data-driven or dynamically sized compositions, use `calculateMetadata` — see
 [rules/calculate-metadata.md](rules/calculate-metadata.md).
+<!-- /codegen:omit -->
 
+<!-- codegen:omit -->
 ## Preview
 
 `npx remotion studio`; one frame: `npx remotion still [composition-id] --scale=0.25 --frame=30`
@@ -172,3 +177,4 @@ Out of scope for silent interface illustrations (present in `rules/` but normall
 audio, video, captions/subtitles, ffmpeg, silence-detection, audio-visualization, sfx, 3d,
 gifs, lottie, light-leaks, maps, voiceover, html-in-canvas, measuring-dom-nodes,
 get-audio/video-duration, get-video-dimensions, google-fonts.
+<!-- /codegen:omit -->

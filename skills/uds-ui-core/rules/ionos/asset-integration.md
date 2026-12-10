@@ -3,32 +3,6 @@
 Pixel images make a wireframe feel real — a hero photo, a client UI screenshot, a device mockup.
 Use them deliberately (≤2–3 per composition); a wall of pasted screenshots is not a wireframe.
 
-There are two ways images arrive: **user-provided** (interactive use) and the **pipeline catalog**
-(codegen). The catalog is the main path for the pipeline.
-
----
-
-## User-provided images (interactive)
-
-**Local file path** (`/Users/.../hero.jpg`, `./assets/x.png`)
-Use Remotion's `<Img>` (it waits for the image before the frame renders); plain `<img>` is
-acceptable for a static sketch.
-```tsx
-import { Img } from 'remotion';
-<Img src="/Users/you/hero.jpg" style={{ width: '100%', height: 384, objectFit: 'cover', borderRadius: 8 }} />
-```
-Local paths only resolve in a dev server with filesystem access; `public/` paths are reliable.
-
-**Figma URL** (`figma.com/design/:fileKey/:name?node-id=1-2`)
-Extract `fileKey` + `nodeId` (`node-id=1-2` → `1:2`), call
-`mcp__plugin_figma_figma__get_screenshot(fileKey, nodeId)` for a 7-day URL, embed via `<img>`, and
-leave a comment with the source URL so it can be re-fetched when it expires.
-
-**Placement quick-reference:** Hero — full-width `object-cover`, centered headline (`KitText`) / CTA (`KitButton`) made legible with a local panel behind them (NEVER a dark overlay/scrim over the image).
-Card — `object-cover object-top`, caption below. Aside — rounded + bordered, small caption.
-
----
-
 ## Pipeline catalog assets
 
 The pipeline pre-copies matched assets into the workspace `public/` folder and injects a
@@ -70,23 +44,6 @@ The description may start with a type prefix in brackets: `[photo]`, `[website]`
 4. **Skip the catalog if nothing fits.** It is always correct to build from Remotion primitives and
    UDS tokens instead of forcing a poorly-matched asset.
 
-### When the brief gives raw Figma nodeIds (no descriptions)
-
-If the brief lists `[figma: nodeId=…]` without descriptions, enrich once before writing layout code:
-call `get_design_context(fileKey: "StkUOHcGRMDXOZWT0E2nft", nodeId: "0:1")` **once**, read each
-frame's `description` (fall back to its `name`), and classify into a layout role:
-
-| Description keywords | Role / placement |
-|---|---|
-| `overview`, `dashboard`, `main`, `home` | **Hero panel** — largest slot, center |
-| `panel`, `sidebar`, `detail`, `assistant` | **Secondary panel** — floats beside/below |
-| `badge`, `notification`, `status`, `done` | **Pop-out** — small, absolute, outside frame edge |
-| `card`, `upload`, `progress`, `form` | **Inline card** — inside the content grid |
-| `logo`, `brand`, `nav`, `header` | **Nav asset** — top strip |
-
-First match wins. On timeout/error, infer positionally: first = hero, middle = panels, last = pop-out.
-Never call Figma MCP inside a Remotion render function — asset lookup is a codegen-time step.
-
 ### Animate: staggered reveal
 
 Reveal assets in sequence for progressive disclosure (hero → panels → cards → pop-out):
@@ -127,8 +84,3 @@ import { KitIcon } from './kit';
   <div style={{ opacity: 0.3 }}><KitIcon icon={image} size="xLarge" /></div>
 </div>
 ```
-
----
-
-> **Designers — authoring asset metadata:** the full guide for writing descriptions lives in the
-> Figma asset library. Source doc: `docs/asset-metadata-authoring.md`.

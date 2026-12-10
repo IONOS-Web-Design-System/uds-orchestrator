@@ -82,15 +82,3 @@ paths):
 If the icon you need isn't in the package at all (e.g. `filter` — confirmed
 missing as of this writing): use a semantic neighbor. For "filter" reach for
 `bars` or `gear`. Never improvise an SVG.
-
----
-
-## Feature-highlight composition
-
-In a demonstration wireframe, the IONOS pop-out pattern (INPUT pops out from OUTPUT) applies — see the feature-pop-out rule of the uds-wireframe skill.
-
-## Reserved for future rules
-
-This file is the home for further IONOS-specific asset rules as they're
-identified. Planned sections (added as iteration surfaces them):
-motion pacing, depth & layering.

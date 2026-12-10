@@ -1,8 +1,8 @@
-# Shared Brand Identity Principles
+# IONOS Brand Identity Principles
 
 Source: IONOS Style Guide Version 2.2 — Brand Philosophy
 
-These principles apply across **all 8 UDS brands**. Understanding them is what separates consistent, trustworthy design from technically-correct-but-off-brand design. Specific color values and typography differ per brand — these principles do not.
+These are **IONOS's** principles (`data-brand="ionos"`). Understanding them is what separates consistent, trustworthy design from technically-correct-but-off-brand design. They name IONOS's colours and typefaces, so they do not carry over to the other UDS brands.
 
 ---
 

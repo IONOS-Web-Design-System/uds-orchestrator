@@ -37,11 +37,11 @@ Overpass catches the eye and is certain to guide and impress. It has high legibi
 **Do not use Overpass for:**
 - Running body copy (legibility degrades at small sizes)
 - UI labels and button text (Open Sans is more neutral and universal here)
-- Any text smaller than ~20px
+- Any text smaller than 16px
 
 ### Overpass Mono
 
-Available for specific technical contexts. Use for code snippets in communications, specification documents, and monospaced annotations. CSS token: `--font/code-font`.
+Available for specific technical contexts. Use for code snippets in communications, specification documents, and monospaced annotations. CSS token: `--font-code`.
 
 ---
 
