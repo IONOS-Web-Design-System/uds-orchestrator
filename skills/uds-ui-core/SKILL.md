@@ -18,7 +18,7 @@ wireframe, uds-interface for a realistic interface) decides HOW MUCH interface t
 
 ## Output Format
 
-Produce `src/Composition.tsx` and `src/Root.tsx` (see `ionos/remotion-template.md`). Structure:
+Produce `src/Composition.tsx` and `src/Root.tsx` (see `shared/root-contract.md`). Structure:
 
 ```tsx
 import ThemeProvider from '@ionos-web-design-system/react/theme-provider';  // subpath import only
@@ -36,7 +36,7 @@ export const MyComposition: React.FC<VariantProps> = ({ brand, platform, colorSc
 
 | Rule file | Covers |
 |---|---|
-| `ionos/remotion-template.md` | VariantProps, Root.tsx contract, tsc triage |
+| `shared/root-contract.md` | VariantProps, Root.tsx contract, tsc triage |
 | `ionos/composition.md` | Mental model, setup, icons, placeholder content, colours |
 | `ionos/product-frame-color.md` | Product-shell colours, brandmark and system icon imports, AI icons |
 | `shared/frame-anatomy.md` | Contrast, frame layout, base plate, animated overflow, surface separation |
