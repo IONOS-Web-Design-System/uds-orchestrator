@@ -1,5 +1,68 @@
 # Changelog
 
+## [3.12.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.11.0...v3.12.0) (2026-12-10)
+
+
+### Features
+
+* **ionos:** a natural cursor for IONOS large — curve, hover, press, drag, rest ([4eea432](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4eea43222b12ca2d48e1483ab7842f0b212f0eb3))
+* **ionos:** Bleed — full-width content inside padded cards and windows; SkeletonBar takes a percentage ([632e05b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/632e05be2d76a87fcc766ec63196b145fc36ebbe))
+* **ionos:** CheckRows — IONOS large's tick boxes (UDS's Checkbox drops KitCheckbox's label) ([f858612](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/f8586123ca1e97790a02ab30dbea13bd262b75ef))
+* **ionos:** cursor phases carry travel and since — continuous values follow the cursor's real timeline ([c345517](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c345517e735bbf668a0168c883ec1f5a97f0499d))
+* **ionos:** FocusCard (board focus card, no title row) and a compact InlineAiThinking ([9cc0dfd](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9cc0dfd4c6893855ea7c1ab576c13690c40c3262))
+* **ionos:** interaction pieces — chips, menu, select, more button, drop zone, list rows, slider, accordion ([eef8638](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/eef863807b91276f3520216300650f9764db014c))
+* **ionos:** IONOS large focused card hugs its content; menus open over it (focusOverlay) ([b0e8f58](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b0e8f58a16f9a16d6d2f99d8646b8971210d8f76))
+* **ionos:** large-format rule — two board layouts from MomentLayout, replacing the product frame ([4524816](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4524816a0521365ee6f4fd28851f36ca27f17384))
+* **ionos:** large-format rule round 2 — natural cursor, interactions, layouts, margins ([e8b1986](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/e8b1986d034c7bfaa6f2ba4aeb27bd75700c6723))
+* **ionos:** MomentLayout — the large-format layouts own their arrangement, canvas and entrances ([636a0ef](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/636a0efe9ae5d414909f5bd6ab4f900ff0ae1e1e))
+* **ionos:** MomentLayout geometry — the approved arrangements per canvas shape ([1c5c4e7](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1c5c4e7ed8b7784d6d4c42742ab441119127a985))
+* **ionos:** six condensed site and app layouts for the window behind the card ([984e311](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/984e311f508396b04d9ee12ce266be82f7a18cdb))
+
+
+### Bug Fixes
+
+* **ionos:** a window resets the inherited Bleed inset to what its own body applies ([2c2e678](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2c2e678137dd801aecf042f7d121f2bf220c2a16))
+* **ionos:** booking columns compact top-aligned, dark hero gradient opt-in, muted day token ([d29a967](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/d29a9679082fa3cfe872978185d5ef916f4e77f6))
+* **ionos:** booking service list is natural-height cards, right column clips ([1586109](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1586109be991b7e2002da5bc0f242cce7536ac14))
+* **ionos:** cursor review round 1 — carry enters with the card, entry outside the card, arrivals after landing, carry clamp ([7321c2b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7321c2bf3ba17d3e27a6965cd5e4e44ed7604f9f))
+* **ionos:** fit the cursor's arrivals into the clip — the rest by the Hold, never past the last frame ([bf0b05b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/bf0b05bba56f7bd70c9cc26c5ab20e5d00ba4bf8))
+* **ionos:** IONOS large 9i fix round — precedence (3) agrees with R7; the small chat card keeps the request on two lines ([ca41000](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/ca4100099aaecd38c76fe31b94f4e1dd5dafef8d))
+* **ionos:** IONOS large 9i fix round 1 — TextField keeps the typing head in view and takes an unset value; rule wording ([6b69967](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6b69967529a946eeed2fde0d029862f9eeb0de8c))
+* **ionos:** IONOS large 9j fix round — b.h stays the slot's height (FocusCard's limit by context); neutral placeholders in a MomentLayout window ([5bed5dd](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/5bed5ddf6e1d4fd41dc859579125d0df16784393))
+* **ionos:** IONOS large cursor rest keeps off the result card's title ([1d4ab14](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1d4ab144437c596bd87a56b5b8377844b56126ce))
+* **ionos:** IONOS large result card overlaps the hugging card's padding at most, never its content ([250701d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/250701dda824009a9fe4dbd3dd7d8ca55d385370))
+* **ionos:** IONOS large round 2c — drawn TextField, cursor rest, ChatBubble lines, DeviceApp file, no "IONOS IONOS" ([994e447](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/994e4479d7e56af6cd669e9b3fa0f562a0844e15))
+* **ionos:** IONOS large round 2d — the focused card fits its content and grows within the canvas; neutral placeholders ([6910887](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6910887d3b17cb5c70f91dafd21d63fe964fe7b3))
+* **ionos:** IONOS large round 2e — a copy with no action is a show moment (no button, cursor or invented verb) ([a876e93](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/a876e93449b083ecd205ddc6d18f05e243bcef71))
+* **ionos:** keep uds-wireframe SKILL.md byte-identical — every low-fidelity prompt inlines it ([33e4a00](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/33e4a0060ad6fdbe9a14c836fb083ccc89cce1dd))
+* **ionos:** large round 2 fix wave — straight held drag, pinned interaction metrics, list-type fit, BookingSplit photo ([eaf52f8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/eaf52f8af2baa3409ca40450e4ec81aa7b025ff7))
+* **ionos:** large-format rule — a brand interaction's outcome fades in on the action's since ([9a7a7d1](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9a7a7d1a288b8ea26eab73eddb617ffdea286118))
+* **ionos:** large-format rule — a kit control in the focused card; it replaces the hybrid embed geometry ([88024cd](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/88024cd4e9225ce86b5b2b6fcac76616414ccb8c))
+* **ionos:** large-format rule — a result card only when the sentence names one (the gate's wording) ([90eccfa](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/90eccfa2afe3580ba39fcd7d9f46c958ad639058))
+* **ionos:** large-format rule — continuous values follow the cursor's travel and since ([a345b35](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/a345b3560c5e134ade8b722fc38cbdd135ccb4d2))
+* **ionos:** large-format rule — layout precedence, a typechecking example, the context row, cursor and loop ([763e36d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/763e36d2fed3567ec802b5ae71b456b38eb5a059))
+* **ionos:** large-format rule also replaces embed-inline-asset; budget 12,500 ([162130c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/162130cd487a6184a780f732e4bf37b7aa695043))
+* **ionos:** large-format rule review cleanup — brand timeline example, tie-breaks, plain AppWindow, trims ([a05279c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/a05279c774ae1fa0c8ae986962d00b9e962be16b))
+* **ionos:** MomentLayout loop exit, light-scheme board, badge and result only with a focus ([33bcbd1](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/33bcbd183abdd7b4c0888cccc12e22fecdc9b2b4))
+* **ionos:** MoreButton is the approved ghost button; accordion open title blue; clamp NaN ([d022b59](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/d022b59ac0a9a3bd61042e38f3ef741cbd9f1a82))
+* **ionos:** site layouts - hero bleeds and fills, booking calendar digits and spread columns, scrim ([3a60750](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3a60750427ef69c6857826a32cb1735fb4eef339))
+* **ionos:** T12 fix round 1 — the tall phone 360 high and centred, the phone card filled by its block ([6db3880](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6db3880194b566c16a2864cc398fc041ed40ecbf))
+* **ionos:** T12 fix wave — window inset under MomentLayout, DeviceApp number forms, slotted rule examples and label caps ([4056073](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/405607357bdb761014a6f722afd06bfea2516b3a))
+* **ionos:** the prompt pill sits on the approved pill's centre line; README lists InlineAiThinking compact ([19b7c9f](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/19b7c9fceac793abea56b5397d2dea648f6a3a0d))
+* **skills:** the Root contract drops its repeated passages; agent-svc fills its {brand} ([9eb9cbc](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9eb9cbcf21e67b9ef004854d78a69440d8c2b0ff))
+* **skills:** the Root contract's DEFAULT_PROPS brand is a valid literal, brand: 'ionos' ([9353011](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9353011c4b985e7bef0c1b2fbf9bf20a5fc79051))
+* **skills:** the Root/VariantProps contract reaches every brand ([5bdeb04](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/5bdeb04e0d0ea4d0a960ee4123fea3e66683a5ff))
+
+
+### Documentation
+
+* **skills:** uds-ui-core and uds-wireframe keep their rule tables, hidden from codegen ([6dd4c41](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6dd4c4110249cbde5758e656f261429445879f2d))
+
+
+### Miscellaneous
+
+* **skills:** codegen sees no navigation, MCP or other-brand text; the identity principles are IONOS's ([8d33598](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8d335980e95142daed7fceee4c9bff36325c01e4))
+
 ## [3.11.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.10.0...v3.11.0) (2026-12-03)
 
 
