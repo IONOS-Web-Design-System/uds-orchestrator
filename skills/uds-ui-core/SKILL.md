@@ -31,3 +31,23 @@ export const MyComposition: React.FC<VariantProps> = ({ brand, platform, colorSc
   </div>
 );
 ```
+
+<!-- codegen:omit -->
+## Rules in this skill
+
+| Rule file | Covers |
+|---|---|
+| `shared/root-contract.md` | VariantProps, Root.tsx contract, tsc triage (every brand) |
+| `ionos/composition.md` | Mental model, setup, icons, placeholder content, colours |
+| `ionos/product-frame-color.md` | Product-shell colours, brandmark and system icon imports, AI icons |
+| `shared/frame-anatomy.md` | Contrast, frame layout, base plate, animated overflow, surface separation |
+| `shared/surface-theme.md`, `shared/no-marketing-heading.md` | Canvas surface, no marketing headline in UI |
+| `ionos/asset-integration.md` | Local/Figma/catalog asset selection and placement |
+| `shared/embed-preamble.md` + `shared/embed-*.md`, `ionos/image-backdrop.md`, `shared/product-pop-out/*.md`, `ionos/product-pop-out/*.md` | Hybrid embed contracts and the product-pop-out module |
+| `shared/wide-format.md` | Extended-landscape canvases (≥ 2.2:1), every brand |
+
+When the brief contains `[HYBRID EMBED CONTRACT]`, load `shared/embed-preamble.md` first, then the
+file(s) for the contract's `Style:` line (or every `shared/product-pop-out/` file for
+`[PRODUCT-POP-OUT COMPOSITE]`, `embed-device-mockup.md` for `[DEVICE-MOCKUP COMPOSITE]`). The
+five opaque styles also load `shared/embed-color-harmony.md`.
+<!-- /codegen:omit -->
