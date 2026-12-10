@@ -96,12 +96,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
     `certificate-*` icon the copy names takes the disc's place), then the claim as
     `StatusPill size="l" tone="success"`.
 
-The interaction is the one the copy's action names (none fits: a press); pieces from
-`./uds/ionos/interactions`, `Kit*` from `./kit`, `IllustrationButton` from its own file. The cursor
-clicks the control unless the row says more:
+The interaction is the one the copy's action names (an action no row fits: a press, labelled with
+the copy's verb as written); pieces from `./uds/ionos/interactions`, `Kit*` from `./kit`,
+`IllustrationButton` from its own file. The cursor clicks the control unless the row says more. A
+copy that names no action the reader performs is a show moment (the first row): never a button, a
+cursor or a verb the copy does not say.
 
 | Interaction | The copy's action | Pieces |
 |---|---|---|
+| show (no action) | none: a claim, a feature, a number | the claim card: the copy's claim (a stated number too) verbatim as `StatusPill size="l" tone="success"`; a stated progress `KitProgress`; no cursor |
 | press | start, export, send, book, publish | `IllustrationButton size="m"` |
 | switch on | activate, enable, turn on | `KitSwitch` |
 | choose an option | pick a slot, plan, size | `OptionChips` (a hover pass first) |
@@ -212,6 +215,26 @@ const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
   marker="none" cursor={{ points: pts }} />
 ```
 
+A show moment (the copy names no action): the claim card, no button and no cursor.
+
+```tsx
+const frame = useCurrentFrame();
+const { durationInFrames: d } = useVideoConfig();
+const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
+  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+<MomentLayout layout="floating" transparent={transparent}
+  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      {texts.claim ? (<div style={{ opacity: shown, transform: `translateY(${6 * (1 - shown)}px)` }}>
+        <StatusPill tone="success" size="l" label={texts.claim} />
+      </div>) : undefined}
+    </FocusCard>
+  )}
+  marker="none" />
+```
+
 ## 5. Motion
 
 `MomentLayout` runs every entrance (the focused card lands 10–25 %, the result card 60–70 %; prompt:
@@ -226,7 +249,7 @@ looping render: `loop` on `MomentLayout` (it fades the board out at the end).
 
 The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
 `cursor={{ points }}`, plus `src: staticFile('cursor.png')` only when `cursor.png` is listed (else the
-template's arrow); an AI block, a chat and the prompt layout have none. One cursor, one interaction
+template's arrow); an AI block, a chat, a show moment and the prompt layout have none. One cursor, one interaction
 (its row's clicks):
 
 - `points`: each target's centre in the focused card's px from the props block's metrics (a row's top
@@ -259,7 +282,8 @@ weiter" is no "Weitergeleitet"): with no status in the copy the outcome is the c
 state (switch on, field filled, row open, headline changed), never a pill. The result title is the
 count phrase alone (count, noun, participle as written; no prefix like "Heute:"), ≤ 26 characters,
 else the shortest verbatim count phrase. A button's label is the copy's verb as written (its own
-form: no synonym, participle or status), quoted in the sentence. In the
+form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a
+show moment). In the
 focused card and the window plausible sample content may fill what the copy implies: a contact's
 name and address, a chat (section 3's), a file name, a site's name, headline and items (a shop's
 prices, a dashboard's figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
@@ -317,8 +341,9 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
-  the select box.
-- `labels`: section 6's verbatim words (a button's verb too); sample content is not a label.
+  the select box; a show moment as the claim card showing "<the copy's claim>".
+- `labels`: section 6's verbatim words (a button's verb, a show moment's claim); sample content is not
+  a label.
 
 Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names are invented fresh for each brief,
 never taken from an example.

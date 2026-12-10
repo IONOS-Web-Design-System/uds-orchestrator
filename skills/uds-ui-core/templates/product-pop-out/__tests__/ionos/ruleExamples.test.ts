@@ -272,3 +272,45 @@ describe('the chat card fits its content (Task 9j J2)', () => {
     expect(usual).toBeGreaterThan(150);
   });
 });
+
+// Task 9k K1 (the 12 prod replays on r4: "Weiter", "Bereitstellen", "Prüfen", "Registrieren" pressed on copies that name
+// no action — the old fallback "none fits: a press" forced a verb the copy lacks): a copy with no action the reader
+// performs is a SHOW moment — the claim card (the object's head row, the copy's claim as the l pill), no button, no cursor,
+// no invented verb; a press only when the copy names the verb. Each pinned so the ruling cannot silently fall out.
+describe('Task 9k rulings in the rule', () => {
+  const rule = readFileSync(RULE, 'utf8');
+  const flat = rule.replace(/\s+/g, ' ');
+  const section = (n: number) => flat.slice(flat.indexOf(`## ${n}. `), flat.indexOf(`## ${n + 1}. `));
+  const s3 = section(3);
+  const row = (name: string) => new RegExp(`\\| ${name} \\| ([^|]+) \\| ([^|]+) \\|`).exec(s3);
+  it('K1: the interaction paragraph: a press only for the copy\'s verb; no action is a show moment; the old fallback is gone', () => {
+    expect(s3).toContain("The interaction is the one the copy's action names (an action no row fits: a press, labelled with the copy's verb as written);");
+    expect(s3).toContain('A copy that names no action the reader performs is a show moment (the first row): never a button, a cursor or a verb the copy does not say.');
+    expect(flat).not.toContain('none fits: a press');
+  });
+  it('K1: the table\'s first row is the show moment: the claim card, the claim verbatim on the l pill, no cursor', () => {
+    const show = row('show \\(no action\\)');
+    expect(show, 'the show row').not.toBeNull();
+    expect(show![1]).toBe('none: a claim, a feature, a number');
+    expect(show![2]).toBe('the claim card: the copy\'s claim (a stated number too) verbatim as `StatusPill size="l" tone="success"`; a stated progress `KitProgress`; no cursor');
+    // it is the first row, before press
+    expect(s3.indexOf('| show (no action) |')).toBeLessThan(s3.indexOf('| press |'));
+  });
+  it('K1: no cursor on a show moment; a button only for the copy\'s verb; the plan sentence carries the claim', () => {
+    expect(section(5)).toContain('an AI block, a chat, a show moment and the prompt layout have none.');
+    expect(section(6)).toContain("A button's label is the copy's verb as written (its own form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a show moment).");
+    const s10 = section(10);
+    expect(s10).toContain('a show moment as the claim card showing "<the copy\'s claim>"');
+    expect(s10).toContain("`labels`: section 6's verbatim words (a button's verb, a show moment's claim);");
+  });
+  it('K1: a show-moment example: the claim on the l pill, no button, no cursor', () => {
+    const show = ruleExamples(rule).filter((b) => b.includes('size="l"'));
+    expect(show).toHaveLength(1);
+    const b = show[0]!;
+    expect(b).toMatch(/<StatusPill tone="success" size="l" label=\{texts\.claim\} \/>/);
+    expect(b).toContain('marker="none"');
+    for (const gone of ['IllustrationButton', 'cursor=', 'useMomentCursor', 'act:']) expect(b, gone).not.toContain(gone);
+    // the claim fades in at 25–40 % (section 5: a claim's pill), through a wrapping div
+    expect(b).toContain('[0.25 * d, 0.4 * d]');
+  });
+});

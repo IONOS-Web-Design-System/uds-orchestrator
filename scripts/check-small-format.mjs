@@ -90,7 +90,7 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 24,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 25,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
@@ -717,7 +717,10 @@ const IONOS_LARGE_FRONTMATTER =
 // Task 9j (the card fits its content and grows within the canvas, every card keeps its head row, the chat's 3 + 2 lines
 // in an 8 px stack without the fit arithmetic, neutral placeholders): measured 23,246 bytes + 500 = 23,746, the same
 // bucket: 24,000 stays. Its fix round (`b.h` stays the slot's; the FocusCard sentence reworded): 23,238, the same bucket.
-const IONOS_LARGE_MAX_BYTES = 24000;
+// 24,000 -> 25,500 (Task 9k K1: a copy with no action is a show moment — the interaction paragraph, the table's show row,
+// no cursor, no button without the copy's verb, the plan sentence's claim, and a show-moment example; measured 24,649
+// bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 25500;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 const IONOS_LARGE_SENTENCE =
