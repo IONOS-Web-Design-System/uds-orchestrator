@@ -15,16 +15,6 @@ export const MyComposition: React.FC<VariantProps> = ({
 };
 ```
 
-**❌ NEVER do this — custom prop types break the Root.tsx `<Composition>` typing:**
-```tsx
-// ❌ Inventing props not in VariantSchema:
-type MyCompositionProps = { tone: string; generatedText: string };
-export const MyComposition: React.FC<MyCompositionProps> = ({ tone, generatedText }) => { ... };
-
-// ❌ Extending or partially redefining VariantProps:
-type MyCompositionProps = { textToType: string };
-```
-
 ## Available Props
 
 | Prop | Type | Purpose |
@@ -44,7 +34,7 @@ Three files are owned by the template and must **never** appear in your output. 
 
 | File | Why protected |
 |---|---|
-| `src/schema.ts` | Defines `VariantSchema` / `VariantProps` — the pipeline contract. A single wrong Zod call here (`z.record(z.string())` instead of `z.record(z.string(), z.string())`) collapses `texts` to `{}` and cascades TypeScript errors into every prop access in `Composition.tsx`. |
+| `src/schema.ts` | Defines `VariantSchema` / `VariantProps` — the pipeline contract (an emitted copy breaks it: the last triage row) |
 | `src/index.ts` | Bundle entry point: it registers `RemotionRoot` from `./Root` and hosts `loadBrandFonts()` — dropping it causes all renders to use system fallback fonts. |
 | `src/index.css` | UDS + Tailwind CSS import order is load-order-sensitive; reordering silently breaks token resolution. |
 
@@ -66,7 +56,7 @@ import { VariantSchema, type VariantProps } from './schema';
 // assignable to type …".
 const DEFAULT_PROPS = {
   variantId: 'v1',         // required: leaving it out fails tsc
-  brand: '{brand}',        // replace {brand} with this render's brand literal
+  brand: '{brand}',        // this render's brand
   platform: 'comfortable',
   colorScheme: 'light',
   texts: {
@@ -89,15 +79,13 @@ export const RemotionRoot: React.FC = () => (
 );
 ```
 
-The `schema` prop is what makes `component={MyComposition}` type-safe. If you define `MyComposition` with a props type other than `VariantProps`, TypeScript will error at the `component=` assignment in Root.tsx. **The fix is always to change your component's props type back to `VariantProps`** — never to add a type cast or `// @ts-ignore` in Root.tsx.
-
 ## TypeScript Error Triage
 
 | Error | Cause | Fix |
 |---|---|---|
 | `'"./schema"' has no exported member named 'variantSchema'. Did you mean 'VariantSchema'?` | Guessed the schema's export name | `import { VariantSchema, type VariantProps } from './schema'` — those two names, exactly |
 | `Property 'variantId' is missing in type … but required in type …` (in Root.tsx) | `DEFAULT_PROPS` left out a required field | Add `variantId: 'v1'`; `brand`, `platform`, `colorScheme` and `texts` are required too |
-| `Type 'FC<X>' is not assignable to type 'LooseComponentType<Record<string, unknown>>'` | Component props type is not `VariantProps` | Change component to `React.FC<VariantProps>` |
+| `Type 'FC<X>' is not assignable to type 'LooseComponentType<Record<string, unknown>>'` | Component props type is not `VariantProps` | Change component to `React.FC<VariantProps>` — never a type cast or `// @ts-ignore` in Root.tsx |
 | `Object literal may only specify known properties, and 'X' does not exist in type 'VariantProps'` | Added unknown prop to `defaultProps` in Root.tsx | Remove the prop; only standard `VariantProps` fields allowed |
 | `Expected 2 type arguments, but got 1` | Tried to use `Composition<SomeType>` generic | Don't use generics on `<Composition>`; use `schema=` instead |
 | `Module '"remotion"' has no exported member 'z'` | `z` (Zod) is not exported from `remotion` in this version | Import from `zod` directly: `import { z } from 'zod'` — never `import { z } from 'remotion'` |
